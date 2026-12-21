@@ -307,8 +307,10 @@
     background:#f7f8fa; color:#10141a; border-radius:22px;
     padding:16px 20px; box-shadow:0 18px 50px rgba(0,0,0,.45);
     font-size:clamp(17px, 2.2vh, 22px); font-weight:650; line-height:1.28;
-    white-space:pre-wrap;
   }
+  /* pre-wrap only for plain text: the rich (announce) block has HTML indentation newlines */
+  #m-bubble-plain{white-space:pre-wrap;}
+  #m-bubble-rich{white-space:normal;}
   #m-bubble.on{opacity:1; pointer-events:auto; animation:kwPop .18s ease-out;}
   #m-bubble.big{font-size:clamp(24px, 3.6vh, 34px);}
   #m-bubble::before{
@@ -2057,7 +2059,7 @@ document.addEventListener("pointerdown", () => { if (current === "idle") { masco
 armIdle();
 mascotInit();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-s";
+const WALL_VER = "2026-12-21-t";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
