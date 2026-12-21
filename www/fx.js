@@ -179,16 +179,26 @@
     var y = clientY - rect.top;
     var size = Math.max(rect.width, rect.height) * 1.2;
     var st = window.getComputedStyle(el).position;
-    if (st === "static") el.style.position = "relative";
+    if (st === "static") {
+      el.style.position = "relative";
+      el.classList.add("fx-ripple-host");
+    } else if (el.tagName === "BUTTON") {
+      el.classList.add("fx-ripple-host");
+    }
     var span = document.createElement("span");
     span.className = "fx-ripple";
     span.style.width = span.style.height = size + "px";
     span.style.left = (x - size / 2) + "px";
     span.style.top = (y - size / 2) + "px";
-    el.appendChild(span);
-    span.addEventListener("animationend", function () {
+    var gone = false;
+    function dropRipple() {
+      if (gone) return;
+      gone = true;
       try { span.remove(); } catch (e) {}
-    });
+    }
+    el.appendChild(span);
+    span.addEventListener("animationend", dropRipple);
+    setTimeout(dropRipple, 460);
   }
 
   var SEL = "button, [role=\"button\"], a, .card-chip, .help-row, .tile, .apptile, .chip, .nav-item, #nav button";

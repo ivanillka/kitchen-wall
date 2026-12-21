@@ -3,6 +3,10 @@
   to { transform: scale(1); opacity: 0; }
 }
 
+.fx-ripple-host {
+  overflow: hidden;
+}
+
 .fx-ripple {
   position: absolute;
   border-radius: 50%;

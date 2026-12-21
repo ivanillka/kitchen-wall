@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-21-ab">
-<link rel="stylesheet" href="fx.css?v=2026-12-21-ac">
+<link rel="stylesheet" href="mascot.css?v=2026-12-21-ad">
+<link rel="stylesheet" href="fx.css?v=2026-12-21-ad">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -640,8 +640,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-21-ab"></script>
-<script src="fx.js?v=2026-12-21-ab"></script>
+<script src="mascot.js?v=2026-12-21-ad"></script>
+<script src="fx.js?v=2026-12-21-ad"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -924,16 +924,29 @@ function mascotSyncState(){
   if (announceActive || cardOn || mascotSayActive) { Mascot.setState("responding"); return; }
   Mascot.sync();
 }
+let _bubbleSz = null, _placeRaf = 0;
+function invalidateBubbleSz(){ _bubbleSz = null; }
 function mascotOnMove(){
-  if ($("#m-bubble") && $("#m-bubble").classList.contains("on")) bubblePlace();
-  cardAnchorPlace();
+  if (_placeRaf) return;
+  _placeRaf = requestAnimationFrame(() => {
+    _placeRaf = 0;
+    if ($("#m-bubble") && $("#m-bubble").classList.contains("on")) bubblePlace();
+    cardAnchorPlace();
+  });
 }
 function anchorBox(el){
   const margin = 12, gap = 10;
   const r = Mascot.rect();
   const vw = window.innerWidth, vh = window.innerHeight;
   if (!r || !el) return { centered: true };
-  const w = el.offsetWidth || 280, h = el.offsetHeight || 120;
+  let w, h;
+  if (el.id === "m-bubble" && _bubbleSz) {
+    w = _bubbleSz.w; h = _bubbleSz.h;
+  } else {
+    w = el.offsetWidth || 280;
+    h = el.offsetHeight || 120;
+    if (el.id === "m-bubble") _bubbleSz = { w: w, h: h };
+  }
   const preferLeft = r.left + r.width / 2 > vw / 2;
   let left = preferLeft ? r.left - gap - w : r.right + gap;
   let top = r.bottom - h;
@@ -1047,6 +1060,7 @@ function mascotSay(text, opts){
   plain.style.display = "";
   b.classList.remove("big");
   b.classList.add("on");
+  invalidateBubbleSz();
   requestAnimationFrame(() => bubblePlace());
   mascotSayActive = true;
   Mascot.setState("responding");
@@ -1055,6 +1069,20 @@ function mascotSay(text, opts){
   if (!opts.sticky) mascotSayT = setTimeout(mascotHush, Math.max(500, Number(opts.ttl) || 9000));
 }
 let _lipCtx = null, _lipAn = null, _lipSrcMap = null, _lipRaf = 0, _lipEl = null, _lipOnEnd = null, _lipOnPause = null;
+function ensureLipCtx(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  if (!_lipCtx) {
+    _lipCtx = new AC();
+    _lipAn = _lipCtx.createAnalyser();
+    _lipAn.fftSize = 256;
+    _lipAn.smoothingTimeConstant = 0.6;
+    _lipSrcMap = new WeakMap();
+  }
+  if (_lipCtx.state === "suspended") _lipCtx.resume().catch(() => {});
+  return _lipCtx.state === "running";
+}
+document.addEventListener("pointerdown", () => { ensureLipCtx(); }, { capture: true, passive: true, once: false });
 function mascotLipStop(){
   if (_lipRaf) { cancelAnimationFrame(_lipRaf); _lipRaf = 0; }
   if (_lipEl) {
@@ -1066,33 +1094,25 @@ function mascotLipStop(){
   if (mouth) mouth.style.transform = "";
   const m = $("#mascot");
   if (m) m.classList.remove("lip");
+  if (window.Mascot && Mascot.setTalk) Mascot.setTalk(null);
 }
 function mascotLip(audioEl){
   if (!audioEl) return;
   mascotLipStop();
   const mouth = document.getElementById("m-mouth");
   const m = $("#mascot");
-  if (!mouth || !m) return;
+  if (!m) return;
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!_lipCtx) {
-      _lipCtx = new AC();
-      _lipAn = _lipCtx.createAnalyser();
-      _lipAn.fftSize = 256;
-      _lipAn.smoothingTimeConstant = 0.6;
-      _lipSrcMap = new WeakMap();
-    }
-    if (_lipCtx.state === "suspended") _lipCtx.resume().catch(() => {});
+    if (!ensureLipCtx() || _lipCtx.state !== "running") return;
     let src = _lipSrcMap.get(audioEl);
     if (!src) {
       src = _lipCtx.createMediaElementSource(audioEl);
       _lipSrcMap.set(audioEl, src);
+      src.connect(_lipCtx.destination);
       src.connect(_lipAn);
-      _lipAn.connect(_lipCtx.destination);
     }
     _lipEl = audioEl;
-    m.classList.add("lip");
+    if (mouth) m.classList.add("lip");
     const buf = new Uint8Array(_lipAn.fftSize);
     const tick = () => {
       if (!_lipEl || _lipEl !== audioEl) return;
@@ -1105,10 +1125,14 @@ function mascotLip(audioEl){
           sum += d * d;
         }
         const rms = Math.sqrt(sum / buf.length);
-        let v = 0.65 + rms * 2.2;
-        if (v < 0.65) v = 0.65;
-        else if (v > 1.45) v = 1.45;
-        mouth.style.transform = "scaleY(" + v + ")";
+        let talk = Math.min(1, Math.max(0, rms * 3));
+        if (window.Mascot && Mascot.setTalk) Mascot.setTalk(talk);
+        if (mouth) {
+          let v = 0.65 + rms * 2.2;
+          if (v < 0.65) v = 0.65;
+          else if (v > 1.45) v = 1.45;
+          mouth.style.transform = "scaleY(" + v + ")";
+        }
       } catch (e) {}
       _lipRaf = requestAnimationFrame(tick);
     };
@@ -1146,8 +1170,9 @@ function tickClock(){
 
 /* ---------- screens ---------- */
 let current = "kitchen";
-function show(scr){
-  if (scr !== current && window.FX && FX.swoosh) FX.swoosh();
+function show(scr, opts){
+  opts = opts || {};
+  if (scr !== current && window.FX && FX.swoosh && opts.swoosh !== false) FX.swoosh();
   current = scr;
   mascotAwake = false;
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
@@ -1490,6 +1515,7 @@ function announceShow(opts){
   if (bb) {
     bb.classList.toggle("big", opts.big !== false);
     bb.classList.add("on");
+    invalidateBubbleSz();
     requestAnimationFrame(() => bubblePlace());
   }
 }
@@ -1953,7 +1979,7 @@ function armIdle(){
   clearTimeout(idleT);
   idleT = setTimeout(() => {
     const bubbleOn = $("#m-bubble") && $("#m-bubble").classList.contains("on");
-  if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on") && !bubbleOn) show("idle");
+  if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on") && !bubbleOn) show("idle", { swoosh: false });
   }, 120000);
 }
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
@@ -1966,7 +1992,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-ac";
+const WALL_VER = "2026-12-21-ad";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
