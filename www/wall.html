@@ -335,6 +335,66 @@
   }
   #toast.on{opacity:1; transform:translateX(-50%) translateY(0);}
 
+  /* ---------- mascot (Franky) ---------- */
+  #mascot{
+    position:fixed; left:0; top:0; z-index:45;
+    width:150px; height:150px; touch-action:none; cursor:grab; user-select:none;
+    transform:translate3d(var(--mx, 0px), var(--my, 0px), 0);
+    filter:drop-shadow(0 6px 24px rgba(140,90,255,.45));
+  }
+  #mascot.dragging{ cursor:grabbing; }
+  #mascot.snap{ transition:transform .22s ease; }
+  #mascot-svg{ width:100%; height:100%; display:block; overflow:visible; }
+  @keyframes m-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.025)}}
+  #m-rig{ transform-origin:100px 118px; animation:m-breathe 3.2s ease-in-out infinite; }
+  #mascot.poked #m-rig{ animation:m-breathe 3.2s ease-in-out infinite, m-poke .5s ease; }
+  @keyframes m-poke{0%,100%{transform:scaleY(1)}35%{transform:scaleY(.92) scaleX(1.06)}}
+  #m-antenna-l,#m-antenna-r{ transform-origin:100px 34px; }
+  #m-antenna-l{ animation:m-sway-l 3s ease-in-out infinite alternate; }
+  #m-antenna-r{ animation:m-sway-r 3s ease-in-out infinite alternate; }
+  @keyframes m-sway-l{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+  @keyframes m-sway-r{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}
+  #m-eye-l,#m-eye-r{ transform-origin:center; transform-box:fill-box; transition:transform .08s ease; }
+  #mascot.blink #m-eye-l,#mascot.blink #m-eye-r{ transform:scaleY(.08); }
+  #m-pupil-l,#m-pupil-r{ transition:transform .12s ease-out; }
+  #m-dots{ opacity:0; pointer-events:none; }
+  #m-dots .md{ fill:var(--txt); opacity:.85; }
+  @keyframes m-dot-b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+  #m-dots .md1{ animation:m-dot-b 1s ease infinite; }
+  #m-dots .md2{ animation:m-dot-b 1s ease .15s infinite; }
+  #m-dots .md3{ animation:m-dot-b 1s ease .3s infinite; }
+  #m-mouth{ transform-origin:100px 88px; transition:d .2s ease; }
+  #m-head{ transform-origin:100px 68px; }
+  #mascot.st-listening{ filter:drop-shadow(0 6px 28px rgba(108,182,255,.55)); }
+  #mascot.st-listening #m-eye-l,#mascot.st-listening #m-eye-r{ transform:scale(1.15); }
+  #mascot.st-listening #m-antenna-l{ transform:rotate(-12deg); animation:none; }
+  #mascot.st-listening #m-antenna-r{ transform:rotate(12deg); animation:none; }
+  #mascot.st-listening #m-visor{ filter:drop-shadow(0 0 10px rgba(108,182,255,.7)); }
+  #mascot.st-listening #m-head{ animation:m-tilt-listen 4s ease-in-out infinite; }
+  @keyframes m-tilt-listen{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+  #mascot.st-thinking{ filter:drop-shadow(0 6px 24px rgba(242,178,92,.4)); }
+  #mascot.st-thinking #m-head{ transform:rotate(6deg); }
+  #mascot.st-thinking #m-dots{ opacity:1; }
+  #mascot.st-thinking #m-pupil-l{ transform:translate(3px,-3px); }
+  #mascot.st-thinking #m-pupil-r{ transform:translate(3px,-3px); }
+  #mascot.st-responding{ filter:drop-shadow(0 6px 28px rgba(95,211,155,.5)); }
+  #mascot.st-responding #m-mouth{ animation:m-talk .35s steps(2) infinite; }
+  @keyframes m-talk{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1.4)}}
+  #mascot.st-responding #m-antenna-l{ animation:m-ant-bounce .45s ease infinite; }
+  #mascot.st-responding #m-antenna-r{ animation:m-ant-bounce .45s ease .12s infinite; }
+  @keyframes m-ant-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  #mascot.st-error{ filter:drop-shadow(0 6px 28px rgba(255,115,115,.55)); }
+  #mascot.st-error #m-pupil-l,#mascot.st-error #m-pupil-r{ transform:translateY(3px); }
+  #mascot.sleepy #m-rig{ animation-duration:5.5s; }
+  #mascot.sleepy #m-antenna-l,#mascot.sleepy #m-antenna-r{ transform:rotate(14deg); animation:none; }
+  #mascot.sleepy #m-antenna-r{ transform:rotate(-14deg); }
+  #mascot.sleepy #m-eye-l,#mascot.sleepy #m-eye-r{ transition-duration:.22s; }
+  #mascot.sleepy.blink #m-eye-l,#mascot.sleepy.blink #m-eye-r{ transform:scaleY(.08); }
+  #mascot.sleepy #m-dots{ opacity:1; }
+  #mascot.sleepy #m-dots .md{ opacity:0; }
+  #mascot.sleepy #m-dots .m-zzz{ opacity:1; font-size:14px; font-weight:700; fill:var(--violet); font-family:system-ui,sans-serif; }
+  #m-dots .m-zzz{ opacity:0; }
+
   /* ---------- responsive ---------- */
   @media (max-width: 1100px){
     #scr-kitchen .grid{grid-template-columns: 300px minmax(0,1fr) 320px;}
@@ -566,6 +626,46 @@
     </div>
   </div>
   <div id="toast"></div>
+
+  <div id="mascot" aria-hidden="true">
+    <svg id="mascot-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="m-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b07cff"/>
+          <stop offset="100%" stop-color="#6f36e8"/>
+        </linearGradient>
+      </defs>
+      <g id="m-rig">
+        <g id="m-antenna-l">
+          <line x1="82" y1="36" x2="72" y2="12" stroke="url(#m-grad)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="70" cy="9" r="7" fill="#b07cff"/>
+        </g>
+        <g id="m-antenna-r">
+          <line x1="118" y1="36" x2="128" y2="12" stroke="url(#m-grad)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="130" cy="9" r="7" fill="#b07cff"/>
+        </g>
+        <ellipse id="m-foot-l" cx="82" cy="168" rx="16" ry="9" fill="url(#m-grad)"/>
+        <ellipse id="m-foot-r" cx="118" cy="168" rx="16" ry="9" fill="url(#m-grad)"/>
+        <rect id="m-body" x="68" y="108" width="64" height="52" rx="18" fill="url(#m-grad)"/>
+        <rect id="m-arm-l" x="48" y="114" width="22" height="12" rx="6" fill="url(#m-grad)" transform="rotate(-18 59 120)"/>
+        <rect id="m-arm-r" x="130" y="114" width="22" height="12" rx="6" fill="url(#m-grad)" transform="rotate(18 141 120)"/>
+        <circle id="m-head" cx="100" cy="68" r="40" fill="url(#m-grad)"/>
+        <ellipse id="m-visor" cx="100" cy="70" rx="30" ry="20" fill="#0d0b14"/>
+        <circle id="m-eye-l" cx="88" cy="68" r="7" fill="#fff"/>
+        <circle id="m-eye-r" cx="112" cy="68" r="7" fill="#fff"/>
+        <circle id="m-pupil-l" cx="89" cy="69" r="3.5" fill="#0d0b14"/>
+        <circle id="m-pupil-r" cx="113" cy="69" r="3.5" fill="#0d0b14"/>
+        <path id="m-mouth" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"
+          d="M 88 86 Q 100 96 112 86"/>
+        <g id="m-dots">
+          <circle class="md md1" cx="118" cy="42" r="3"/>
+          <circle class="md md2" cx="128" cy="42" r="3"/>
+          <circle class="md md3" cx="138" cy="42" r="3"/>
+          <text class="m-zzz" x="108" y="40">z z z</text>
+        </g>
+      </g>
+    </svg>
+  </div>
 </div>
 
 <script>
@@ -817,6 +917,214 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2200);
 }
 
+/* ---------- mascot companion ---------- */
+const MASCOT_SZ = 150;
+const MOUTH_D = {
+  idle: "M 88 86 Q 100 96 112 86",
+  listening: "M 95 86 A 5 5 0 1 1 105 86 A 5 5 0 1 1 95 86",
+  thinking: "M 92 88 L 108 88",
+  responding: "M 90 84 Q 100 98 110 84",
+  error: "M 88 92 Q 100 82 112 92"
+};
+let mascotErrUntil = 0, mascotErrT = null, mascotBlinkT = null, mascotGazeT = null;
+let mascotGx = 0, mascotGy = 0, mascotAwake = false;
+
+function mascotBounds(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  return { minX: 8, minY: 8, maxX: Math.max(8, vw - MASCOT_SZ - 8), maxY: Math.max(8, vh - MASCOT_SZ - 8), vw, vh };
+}
+function mascotDefaultXY(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  return { x: vw - 16 - MASCOT_SZ, y: vh - 96 - MASCOT_SZ };
+}
+function mascotSetXY(x, y){
+  const b = mascotBounds();
+  const nx = Math.min(b.maxX, Math.max(b.minX, x));
+  const ny = Math.min(b.maxY, Math.max(b.minY, y));
+  const m = $("#mascot");
+  if (!m) return { x: nx, y: ny };
+  m.style.setProperty("--mx", nx + "px");
+  m.style.setProperty("--my", ny + "px");
+  return { x: nx, y: ny };
+}
+function mascotSavePos(x, y){
+  const b = mascotBounds();
+  const fx = b.maxX > b.minX ? (x - b.minX) / (b.maxX - b.minX) : 1;
+  const fy = b.maxY > b.minY ? (y - b.minY) / (b.maxY - b.minY) : 1;
+  try { localStorage.setItem("kw_mascot_pos", JSON.stringify({ x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) })); } catch (e) {}
+}
+function mascotRestorePos(){
+  let x, y;
+  try {
+    const raw = localStorage.getItem("kw_mascot_pos");
+    if (raw) {
+      const j = JSON.parse(raw);
+      const b = mascotBounds();
+      x = b.minX + (Number(j.x) || 0) * (b.maxX - b.minX);
+      y = b.minY + (Number(j.y) || 0) * (b.maxY - b.minY);
+    }
+  } catch (e) {}
+  if (x == null) { const d = mascotDefaultXY(); x = d.x; y = d.y; }
+  return mascotSetXY(x, y);
+}
+function resolveMascotState(){
+  if (VC.active) {
+    const m = { listen: "listening", rec: "listening", think: "thinking", speak: "responding" };
+    if (m[VC.state]) return m[VC.state];
+  }
+  const st = voiceSatEntity();
+  const s = st ? st.state : "";
+  if (s === "listening") return "listening";
+  if (s === "processing") return "thinking";
+  if (s === "responding") return "responding";
+  if (st && st.state === "unavailable") return "error";
+  return "idle";
+}
+function updateMascotSleepy(){
+  const m = $("#mascot");
+  if (!m) return;
+  const sleepy = current === "idle" && !mascotAwake;
+  const was = m.classList.contains("sleepy");
+  m.classList.toggle("sleepy", sleepy);
+  if (was !== sleepy) mascotScheduleBlink();
+}
+function mascotGazeLocked(){
+  const m = $("#mascot");
+  return m && (m.classList.contains("st-thinking") || m.classList.contains("st-error"));
+}
+function setMascotState(state){
+  const m = $("#mascot");
+  if (!m) return;
+  const states = ["st-idle", "st-listening", "st-thinking", "st-responding", "st-error"];
+  states.forEach(c => m.classList.remove(c));
+  const key = state === "idle" ? "st-idle" : "st-" + state;
+  if (states.indexOf(key) >= 0) m.classList.add(key);
+  const mouth = $("#m-mouth");
+  if (mouth && MOUTH_D[state]) mouth.setAttribute("d", MOUTH_D[state]);
+  const pl = $("#m-pupil-l"), pr = $("#m-pupil-r");
+  if (pl) pl.style.transform = "";
+  if (pr) pr.style.transform = "";
+  if (mascotGx || mascotGy) {
+    const gl = mascotGx + "px", gy = mascotGy + "px";
+    if (state !== "thinking" && state !== "error") {
+      if (pl) pl.style.transform = "translate(" + gl + "," + gy + ")";
+      if (pr) pr.style.transform = "translate(" + gl + "," + gy + ")";
+    }
+  }
+  updateMascotSleepy();
+}
+function mascotSyncState(){
+  if (Date.now() < mascotErrUntil) return;
+  setMascotState(resolveMascotState());
+}
+function mascotFlashError(ms){
+  mascotErrUntil = Date.now() + ms;
+  setMascotState("error");
+  clearTimeout(mascotErrT);
+  mascotErrT = setTimeout(() => { mascotErrUntil = 0; mascotSyncState(); }, ms);
+}
+function mascotScheduleBlink(){
+  clearTimeout(mascotBlinkT);
+  const m = $("#mascot");
+  const sleepy = m && m.classList.contains("sleepy");
+  const delay = sleepy ? 5200 + Math.random() * 5800 : 2500 + Math.random() * 3500;
+  const blinkMs = sleepy ? 280 : 160;
+  mascotBlinkT = setTimeout(() => {
+    const el = $("#mascot");
+    if (el) {
+      el.classList.add("blink");
+      setTimeout(() => { if (el) el.classList.remove("blink"); mascotScheduleBlink(); }, blinkMs);
+    } else mascotScheduleBlink();
+  }, delay);
+}
+function mascotSetGaze(px, py){
+  const m = $("#mascot");
+  if (!m || mascotGazeLocked()) return;
+  const r = m.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height * 0.38;
+  const dx = px - cx, dy = py - cy;
+  const len = Math.sqrt(dx * dx + dy * dy) || 1;
+  const max = 4;
+  mascotGx = (dx / len) * Math.min(max, len / 40);
+  mascotGy = (dy / len) * Math.min(max, len / 40);
+  const gl = mascotGx + "px", gy = mascotGy + "px";
+  const pl = $("#m-pupil-l"), pr = $("#m-pupil-r");
+  if (pl) pl.style.transform = "translate(" + gl + "," + gy + ")";
+  if (pr) pr.style.transform = "translate(" + gl + "," + gy + ")";
+}
+function mascotDecayGaze(){
+  clearTimeout(mascotGazeT);
+  mascotGazeT = setTimeout(() => {
+    mascotGx = mascotGy = 0;
+    if (mascotGazeLocked()) return;
+    const pl = $("#m-pupil-l"), pr = $("#m-pupil-r");
+    if (pl) pl.style.transform = "";
+    if (pr) pr.style.transform = "";
+  }, 1500);
+}
+function mascotInit(){
+  const m = $("#mascot");
+  if (!m) return;
+  mascotRestorePos();
+  mascotScheduleBlink();
+  mascotSyncState();
+  let drag = null;
+  m.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (current === "idle") {
+      mascotAwake = true;
+      m.classList.remove("sleepy");
+    }
+    m.classList.remove("snap");
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY,
+      mx0: parseFloat(m.style.getPropertyValue("--mx")) || 0,
+      my0: parseFloat(m.style.getPropertyValue("--my")) || 0, moved: 0 };
+    try { m.setPointerCapture(e.pointerId); } catch (err) {}
+    m.classList.add("dragging");
+  });
+  m.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    const p = mascotSetXY(drag.mx0 + dx, drag.my0 + dy);
+    drag.lastX = p.x; drag.lastY = p.y;
+    mascotSetGaze(e.clientX, e.clientY);
+    mascotDecayGaze();
+  });
+  m.addEventListener("pointerup", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    m.classList.remove("dragging");
+    try { m.releasePointerCapture(e.pointerId); } catch (err) {}
+    const moved = drag.moved;
+    const ly = drag.lastY != null ? drag.lastY : parseFloat(m.style.getPropertyValue("--my")) || 0;
+    const lx = drag.lastX != null ? drag.lastX : parseFloat(m.style.getPropertyValue("--mx")) || 0;
+    drag = null;
+    if (moved > 6) {
+      const b = mascotBounds();
+      const mid = b.minX + (b.maxX - b.minX) / 2;
+      const snapX = lx + MASCOT_SZ / 2 < mid ? b.minX : b.maxX;
+      m.classList.add("snap");
+      const fin = mascotSetXY(snapX, ly);
+      mascotSavePos(fin.x, fin.y);
+      setTimeout(() => m.classList.remove("snap"), 240);
+    } else {
+      m.classList.add("poked");
+      m.classList.add("blink");
+      setTimeout(() => { m.classList.remove("poked"); m.classList.remove("blink"); mascotScheduleBlink(); }, 500);
+    }
+    updateMascotSleepy();
+  });
+  m.addEventListener("pointercancel", () => { drag = null; m.classList.remove("dragging"); });
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch" && drag) return;
+    mascotSetGaze(e.clientX, e.clientY);
+    mascotDecayGaze();
+  }, { passive: true });
+  document.addEventListener("pointerup", mascotDecayGaze, { passive: true });
+  window.addEventListener("resize", () => { mascotRestorePos(); mascotSyncState(); });
+  window.addEventListener("orientationchange", () => { setTimeout(() => { mascotRestorePos(); mascotSyncState(); }, 100); });
+}
+
 /* ---------- clock ---------- */
 function tickClock(){
   const now = new Date();
@@ -832,8 +1140,10 @@ function tickClock(){
 let current = "kitchen";
 function show(scr){
   current = scr;
+  mascotAwake = false;
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
+  updateMascotSleepy();
 }
 function modePill(){
   const p = $("#pillMode");
@@ -887,6 +1197,7 @@ function renderVoicePill() {
     pill.textContent = "";
     pill.style.display = "none";
   }
+  mascotSyncState();
 }
 
 /* ---------- KITCHEN ---------- */
@@ -1197,6 +1508,7 @@ function vcUI(){
   const st = VC.state;
   b.style.background = st === "rec" ? "#b3261e" : st === "listen" ? "#1b5e20" : st === "speak" ? "#0d47a1" : "";
   b.textContent = st === "rec" ? "⏺" : st === "think" ? "⌛" : st === "speak" ? "🔊" : st === "listen" ? "🎙" : "🎤";
+  mascotSyncState();
 }
 function vcTap(){
   if (!VC.active) { vcBegin(); return; }
@@ -1401,6 +1713,7 @@ function askWall(text){
     CARD.busy = false;
     if (msg) {
       toast(msg);
+      mascotFlashError(4000);
       // a half-open socket (cloud relay) delivers no events at all: drop it, the page reconnects by itself
       try { if (HA.ws) HA.ws.close(); } catch (e) {}
       if (prevCard) { CARD.cur = null; cardShow(prevCard); }   // let the person tap again
@@ -1535,9 +1848,11 @@ setInterval(() => {
 let idleT = null;
 function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on")) show("idle"); }, 120000); }
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
+document.addEventListener("pointerdown", () => { if (current === "idle") { mascotAwake = true; updateMascotSleepy(); } }, true);
 armIdle();
+mascotInit();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-p";
+const WALL_VER = "2026-12-21-q";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

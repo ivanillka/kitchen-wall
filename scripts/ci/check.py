@@ -190,6 +190,11 @@ def check_wall_page() -> list[str]:
         ("kitchen_wall_guest_until", "guest mode until entity marker missing"),
         ("data-q=", "tappable help rows missing"),
         ('id="help-note"', "help tap hint missing"),
+        ('id="mascot"', "mascot layer missing"),
+        ('id="m-visor"', "mascot visor part missing"),
+        ('id="m-mouth"', "mascot mouth part missing"),
+        ("kw_mascot_pos", "mascot position localStorage key missing"),
+        ("st-listening", "mascot listening state class missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
