@@ -1302,7 +1302,7 @@ function vcRun(pcm){
       if (!ev) return;
       if (ev.type === "run-start") { handlerId = (ev.data && ev.data.runner_data) ? ev.data.runner_data.stt_binary_handler_id : null; if (!sent) { sent = true; sendAudio(); } }
       else if (ev.type === "stt-end") { const t = ev.data && ev.data.stt_output ? ev.data.stt_output.text : ""; if (t) toast("Вы: " + t); }
-      else if (ev.type === "intent-end") { let sp = ""; try { sp = ev.data.intent_output.speech.plain.speech || ""; } catch(e){} if (sp) voiceShow(sp); }
+      else if (ev.type === "intent-end") { const sp = _intentSpeech(ev.data && ev.data.intent_output); if (sp) voiceShow(sp); }
       else if (ev.type === "tts-end") { let u = ev.data && ev.data.tts_output ? ev.data.tts_output.url : ""; if (u) vcPlay(u); }
       else if (ev.type === "error") {
         const code = ev.data && ev.data.code || "";
@@ -1376,6 +1376,13 @@ function _haLocalNow(){
   const p2 = (n) => String(n).padStart(2, "0"), d = new Date();
   return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
 }
+/* HA 2026.12 nests the answer under intent_output.response.speech; older shapes had intent_output.speech */
+function _intentSpeech(io){
+  try {
+    const sp = ((io && io.response && io.response.speech) || (io && io.speech) || {});
+    return (sp.plain && sp.plain.speech) || "";
+  } catch (e) { return ""; }
+}
 function askWall(text){
   if (!HA.connected || !HA.ws) { toast("Нет связи с HA"); return; }
   if (CARD.busy) { toast("Секунду…"); return; }
@@ -1410,7 +1417,7 @@ function askWall(text){
         if (cid) CARD.convId = cid;
       } else if (ev.type === "intent-end") {
         const io = (ev.data && ev.data.intent_output) || {};
-        speech = (io.speech && io.speech.plain && io.speech.plain.speech) || "";
+        speech = _intentSpeech(io);
         if (io.conversation_id) CARD.convId = io.conversation_id;
       } else if (ev.type === "tts-end") {
         const u = (ev.data && ev.data.tts_output && ev.data.tts_output.url) || "";
@@ -1530,7 +1537,7 @@ function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current 
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-o";
+const WALL_VER = "2026-12-21-p";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
