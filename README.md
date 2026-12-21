@@ -107,6 +107,9 @@ asking the ESP32 in another room never controls the kitchen screen.
 - **Mascot:** on `wall.html`, the purple robot companion stays above every screen (drag it anywhere; position
   is saved in `localStorage` as `kw_mascot_pos`). It blinks, follows your finger or cursor, reacts to a tap,
   and mirrors the wall voice satellite state (and the in-page mic chat when that is active).
+- **WebView note:** the Kiosk Satellite WebView on the tablet never advances CSS transitions (a transition
+  stays at time 0, so a transitioned property keeps its old value and `#card` stayed invisible). `wall.html`
+  therefore disables transitions globally and reveals `#card` / `#announce` / `#toast` with `@keyframes`.
 
 `script.kitchen_recipe_find` (see `packages/kitchen_recipe_search.yaml`) searches `recipes.json` by title, tag or
 ingredient, puts a short answer into `input_text.kitchen_recipe_answer` (for a voice agent to read aloud) and
