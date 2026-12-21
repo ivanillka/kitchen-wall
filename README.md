@@ -122,6 +122,12 @@ without voice.
 Notes:
 - Set Kiosk Satellite's **Keep the answer on screen** to `0` (`voice.answer_linger`), so its own overlay is
   gone by the time the card appears.
+- After copying `wall.html`, reload the kiosk browser (Kiosk Satellite **Reload page** /
+  `button.<kiosk>_reload_page`). The WebView can keep serving the cached previous page even after
+  `version.json` bumps `?v=`, so the version poll alone is not enough for the first deploy.
+- The `ha` CLI used by a voice agent (`ha script <name> key=value …`) passes every field as a string, so
+  `choices` also accepts one string: `choices="Открыть рецепт; Другой рецепт; Ничего"` (split on `;`, `|` or
+  newlines; `Надпись => фраза` keeps the button label and the phrase apart).
 - The card closes on tap outside, on ✕, on Esc, or after `ttl` seconds; the 2-minute auto-idle does not fire
   while it is open.
 - Why not Kiosk Satellite's `esphome.<node>_notification`? Those cards are single-tap (one action per card)
