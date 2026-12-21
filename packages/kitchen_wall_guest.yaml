@@ -1,0 +1,63 @@
+# Kitchen Wall guest mode timer
+# input_boolean.kitchen_wall_guest lives in kitchen_wall.yaml; this package sets an expiry
+# datetime when guest mode is turned on via script and clears the flag when time is up.
+
+input_datetime:
+  kitchen_wall_guest_until:
+    name: Kitchen Wall guest mode until
+    has_date: true
+    has_time: true
+
+script:
+  kitchen_wall_guest:
+    alias: "Кухонная стена: режим гостя"
+    description: "Включить или выключить режим гостя; при включении можно задать часы до автоотключения"
+    mode: queued
+    fields:
+      on:
+        description: "true: включить, false: выключить"
+        required: true
+      hours:
+        description: "Часов до автоотключения при включении (по умолчанию 4, не меньше 0.1)"
+        default: 4
+    sequence:
+      - variables:
+          want_on: "{{ on | string | lower in ['true', '1', 'yes', 'on'] }}"
+          hrs: >-
+            {% set h = (hours | default(4) | float(4)) %}
+            {{ [h, 0.1] | max }}
+      - if:
+          - condition: template
+            value_template: "{{ want_on }}"
+        then:
+          - action: input_datetime.set_datetime
+            data:
+              entity_id: input_datetime.kitchen_wall_guest_until
+              datetime: "{{ (now() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M:%S') }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.kitchen_wall_guest
+        else:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.kitchen_wall_guest
+
+automation:
+  - id: kitchen_wall_guest_auto_off
+    alias: "Kitchen wall: guest mode auto-off"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: state
+        entity_id: input_boolean.kitchen_wall_guest
+        state: "on"
+      - condition: template
+        value_template: >-
+          {% set u = states('input_datetime.kitchen_wall_guest_until') %}
+          {{ u not in ['unknown', 'unavailable', ''] and now().timestamp() >= as_timestamp(u) }}
+    action:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.kitchen_wall_guest

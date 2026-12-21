@@ -118,10 +118,13 @@
   #help-back{flex:0 0 auto; padding:12px 18px; font-size:16px;}
   .help-scroll{flex:1 1 auto; overflow:auto; min-height:0; display:flex; flex-direction:column; gap:18px;}
   .help-group h3{margin:0 0 10px; font-size:14px; color:var(--mut); letter-spacing:.06em; text-transform:uppercase;}
+  #help-note{font-size:16px; color:var(--mut); line-height:1.35; margin:0 0 12px;}
   .help-row{
     display:flex; flex-direction:column; gap:4px; padding:14px 16px; margin-bottom:8px;
     border:1px solid var(--line); border-radius:14px; background:var(--card);
+    width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer;
   }
+  .help-row:active{background:var(--card2); transform:scale(.995);}
   .help-row .ph{font-size:19px; font-weight:650; color:var(--txt);}
   .help-row .ex{font-size:15px; color:var(--mut); line-height:1.35;}
 
@@ -494,34 +497,35 @@
         <button type="button" class="bigbtn" id="help-back">← Назад</button>
         <h2>Что я умею</h2>
       </div>
+      <div id="help-note">нажмите на фразу: ассистент ответит на стене</div>
       <div class="help-scroll">
         <div class="help-group">
           <h3>Кухня</h3>
-          <div class="help-row"><div class="ph">«что истекает первым?»</div><div class="ex">покажу сроки — что съесть сначала</div></div>
-          <div class="help-row"><div class="ph">«что приготовить?»</div><div class="ex">рецепты из того, что уже есть дома</div></div>
+          <button type="button" class="help-row" data-q="что истекает первым?"><div class="ph">«что истекает первым?»</div><div class="ex">покажу сроки: что съесть сначала</div></button>
+          <button type="button" class="help-row" data-q="что приготовить?"><div class="ph">«что приготовить?»</div><div class="ex">рецепты из того, что уже есть дома</div></button>
         </div>
         <div class="help-group">
           <h3>Рецепты</h3>
-          <div class="help-row"><div class="ph">«найди рецепт …»</div><div class="ex">поиск по названию, тегу или ингредиенту</div></div>
-          <div class="help-row"><div class="ph">«открой рецепт»</div><div class="ex">открою страницу Поварёнок с шагами</div></div>
+          <button type="button" class="help-row" data-q="найди рецепт …"><div class="ph">«найди рецепт …»</div><div class="ex">поиск по названию, тегу или ингредиенту</div></button>
+          <button type="button" class="help-row" data-q="открой рецепт"><div class="ph">«открой рецепт»</div><div class="ex">открою страницу Поварёнок с шагами</div></button>
         </div>
         <div class="help-group">
           <h3>Таймеры</h3>
-          <div class="help-row"><div class="ph">«таймер на пасту»</div><div class="ex">запущу кухонный таймер с подписью</div></div>
-          <div class="help-row"><div class="ph">«таймер на 10 минут»</div><div class="ex">таймер на указанное время</div></div>
-          <div class="help-row"><div class="ph">«продли таймер на 5 минут»</div><div class="ex">добавлю время к активному таймеру</div></div>
-          <div class="help-row"><div class="ph">«отмени таймер»</div><div class="ex">остановлю кухонный таймер</div></div>
+          <button type="button" class="help-row" data-q="таймер на пасту"><div class="ph">«таймер на пасту»</div><div class="ex">запущу кухонный таймер с подписью</div></button>
+          <button type="button" class="help-row" data-q="таймер на 10 минут"><div class="ph">«таймер на 10 минут»</div><div class="ex">таймер на указанное время</div></button>
+          <button type="button" class="help-row" data-q="продли таймер на 5 минут"><div class="ph">«продли таймер на 5 минут»</div><div class="ex">добавлю время к активному таймеру</div></button>
+          <button type="button" class="help-row" data-q="отмени таймер"><div class="ph">«отмени таймер»</div><div class="ex">остановлю кухонный таймер</div></button>
         </div>
         <div class="help-group">
           <h3>Экран</h3>
-          <div class="help-row"><div class="ph">«открой карту / приложения / кухню»</div><div class="ex">переключу экран стены</div></div>
-          <div class="help-row"><div class="ph">«открой поварёнок / сканер / пересчёт»</div><div class="ex">открою страницу в браузере стены</div></div>
-          <div class="help-row"><div class="ph">«назад»</div><div class="ex">закрою оверлей приложения и вернусь к списку</div></div>
+          <button type="button" class="help-row" data-q="открой карту / приложения / кухню"><div class="ph">«открой карту / приложения / кухню»</div><div class="ex">переключу экран стены</div></button>
+          <button type="button" class="help-row" data-q="открой поварёнок / сканер / пересчёт"><div class="ph">«открой поварёнок / сканер / пересчёт»</div><div class="ex">открою страницу в браузере стены</div></button>
+          <button type="button" class="help-row" data-q="назад"><div class="ph">«назад»</div><div class="ex">закрою оверлей приложения и вернусь к списку</div></button>
         </div>
         <div class="help-group">
           <h3>Дом</h3>
-          <div class="help-row"><div class="ph">«доброе утро»</div><div class="ex">утренний сценарий и сводка</div></div>
-          <div class="help-row"><div class="ph">«спокойной ночи»</div><div class="ex">вечерний сценарий, приглушённый звук</div></div>
+          <button type="button" class="help-row" data-q="доброе утро"><div class="ph">«доброе утро»</div><div class="ex">утренний сценарий и сводка</div></button>
+          <button type="button" class="help-row" data-q="спокойной ночи"><div class="ph">«спокойной ночи»</div><div class="ex">вечерний сценарий, приглушённый звук</div></button>
         </div>
       </div>
     </section>
@@ -839,10 +843,25 @@ function modePill(){
 }
 
 let _guestOn = null;
+function guestUntilTimeHm(st) {
+  if (!st || typeof st.state !== "string") return null;
+  const raw = st.state.trim();
+  if (!raw || raw === "unknown" || raw === "unavailable") return null;
+  const m = raw.match(/(\d{1,2}):(\d{2})(?::\d{2})?/);
+  if (m) return m[1].padStart(2, "0") + ":" + m[2];
+  const d = new Date(raw.includes("T") ? raw : raw.replace(" ", "T"));
+  return isNaN(d.getTime()) ? null : d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
 function renderGuest(on) {
   const navBaby = document.querySelector('#nav button[data-scr="baby"]');
   const pill = $("#pillGuest");
-  if (pill) pill.style.display = on ? "" : "none";
+  if (pill) {
+    pill.style.display = on ? "" : "none";
+    if (on) {
+      const hm = guestUntilTimeHm(HA.states["input_datetime.kitchen_wall_guest_until"]);
+      pill.textContent = hm ? "👤 гость до " + hm : "👤 гость";
+    }
+  }
   if (navBaby) navBaby.style.display = on ? "none" : "";
   if (on && current === "baby") show("kitchen");
 }
@@ -1442,6 +1461,12 @@ document.querySelectorAll("section.screen").forEach(s => {
 });
 $("#btnHelp").addEventListener("click", () => show(current === "help" ? "kitchen" : "help"));
 $("#help-back").addEventListener("click", () => show("kitchen"));
+$("#scr-help").addEventListener("click", (e) => {
+  const row = e.target.closest(".help-row");
+  if (!row || !row.dataset.q) return;
+  toast("Спрашиваю: " + row.dataset.q);
+  askWall(row.dataset.q);
+});
 $("#btnMic").addEventListener("click", vcTap);
 $("#btnAnnounce").addEventListener("click", () => { const p = SNAP.phrase.split(/[.|]/).map(x=>x.trim()).filter(Boolean); announce(p[0] || SNAP.phrase, true); });
 $("#btnSleep").addEventListener("click", () => show(current === "idle" ? "kitchen" : "idle"));
@@ -1505,7 +1530,7 @@ function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current 
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-n";
+const WALL_VER = "2026-12-21-o";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

@@ -187,9 +187,15 @@ def check_wall_page() -> list[str]:
         ('id="pillVoice"', "voice status pill missing"),
         ('id="pillGuest"', "guest mode pill missing"),
         ("kitchen_wall_guest", "guest mode entity marker missing"),
+        ("kitchen_wall_guest_until", "guest mode until entity marker missing"),
+        ("data-q=", "tappable help rows missing"),
+        ('id="help-note"', "help tap hint missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
+    guest_pkg = PACKAGES / "kitchen_wall_guest.yaml"
+    if not guest_pkg.is_file():
+        errors.append("packages/kitchen_wall_guest.yaml: missing")
     ver = re.search(r'const WALL_VER = "([^"]+)"', page)
     if not ver:
         errors.append("www/wall.html: WALL_VER value not found")
