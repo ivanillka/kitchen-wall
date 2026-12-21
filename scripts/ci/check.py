@@ -31,7 +31,7 @@ PACKAGES = ROOT / "packages"
 RUNTIME_FILES = {
     "kitchen.json", "products.json", "stock.json", "match.json", "stats.json", "recipes.json",
     "map.json", "vision.json", "baby.json", "last_add.json", "recipe_find.json", "version.json",
-    "wall_card.json", "wall-token.txt",
+    "wall_card.json", "announce.json", "wall-token.txt",
 }
 
 # Never in a public repo. Placeholders documented in README stay allowed.
@@ -172,6 +172,37 @@ def check_wall_card_script() -> list[str]:
     return errors
 
 
+def check_announce_script() -> list[str]:
+    """Smoke test scripts/announce.py: normalises chime/category, clips text, rejects junk."""
+    script = SCRIPTS / "announce.py"
+    errors: list[str] = []
+    payload = {
+        "text": "Тест " * 200,
+        "chime": "bogus",
+        "category": "C" * 40,
+        "ts": 1700000000000,
+    }
+    b64 = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode()).decode()
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "announce.json"
+        res = sh(sys.executable, str(script), b64, "--out", str(out))
+        if res.returncode != 0 or not out.exists():
+            return [f"announce.py failed on a valid payload: {(res.stderr or res.stdout).strip()[:160]}"]
+        ann = json.loads(out.read_text(encoding="utf-8"))
+        if ann.get("chime") != "up":
+            errors.append(f"announce.py: bogus chime should normalize to up, got {ann.get('chime')}")
+        if len(ann.get("category", "")) > 24:
+            errors.append("announce.py: category not clipped to 24")
+        if len(ann.get("text", "")) > 400:
+            errors.append("announce.py: text not clipped to 400")
+        if ann.get("ts") != 1700000000000:
+            errors.append(f"announce.py: ts not preserved: {ann.get('ts')}")
+        bad = sh(sys.executable, str(script), "!!!not-base64!!!", "--out", str(pathlib.Path(tmp) / "bad.json"))
+        if bad.returncode == 0:
+            errors.append("announce.py: garbage payload should fail (non-zero exit)")
+    return errors
+
+
 def check_wall_page() -> list[str]:
     """Cheap invariants of www/wall.html (no browser needed)."""
     errors: list[str] = []
@@ -199,6 +230,9 @@ def check_wall_page() -> list[str]:
         ("kwCardIn", "card reveal keyframes missing"),
         ('id="m-bubble"', "mascot speech bubble layer missing"),
         ("function mascotSay", "mascotSay helper missing"),
+        ("function fetchAnnounce", "fetchAnnounce helper missing"),
+        ("announce.json", "announce.json fetch missing"),
+        ("function mascotTips", "mascotTips helper missing"),
         ("function bubblePlace", "bubblePlace helper missing"),
         ("kwPop", "bubble pop keyframes missing"),
     ]:
@@ -221,6 +255,7 @@ CHECKS = [
     ("yaml", check_yaml),
     ("sanitisation", check_sanitisation),
     ("wall-card-script", check_wall_card_script),
+    ("announce-script", check_announce_script),
     ("wall-page", check_wall_page),
 ]
 
