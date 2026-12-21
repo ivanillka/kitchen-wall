@@ -53,6 +53,11 @@
   .pill.demo{color:var(--amber); border-color:rgba(242,178,92,.35);}
   .pill.timeron{color:var(--amber); border-color:rgba(242,178,92,.4); background:rgba(242,178,92,.08); display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-variant-numeric:tabular-nums;}
   .pill.timeron::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--amber); animation:pulse 1.6s infinite;}
+  .pill.voice{font-size:13px;}
+  .pill.voice.listening{color:var(--blue); border-color:rgba(108,182,255,.4); background:rgba(108,182,255,.08);}
+  .pill.voice.processing{color:var(--amber); border-color:rgba(242,178,92,.4); background:rgba(242,178,92,.08);}
+  .pill.voice.responding{color:var(--green); border-color:rgba(95,211,155,.35); background:rgba(95,211,155,.08);}
+  .pill.guest{color:var(--mut); border-color:var(--line); font-size:13px;}
   .todo-row .dlbl{font-size:var(--fs-xs); color:var(--amber); margin-left:auto; flex:0 0 auto;}
   .todo-row.overdue .dlbl{color:var(--red);}
   .iconbtn{
@@ -102,7 +107,23 @@
     font-size:15px; color:var(--txt);
   }
   .idle-chip .k{color:var(--dim); margin-right:6px;}
-  #idle-hint{position:absolute; bottom:16px; left:0; right:0; font-size:13px; color:var(--dim); letter-spacing:.08em;}
+  #idle-bottom{position:absolute; bottom:16px; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 20px;}
+  #idle-phrase{font-size:clamp(18px, 2.6vh, 20px); color:var(--mut); line-height:1.35; min-height:1.35em; text-align:center; max-width:720px;}
+  #idle-hint{font-size:13px; color:var(--dim); letter-spacing:.08em;}
+
+  /* ---------- HELP ---------- */
+  #scr-help{padding:12px 20px 20px;}
+  .help-head{display:flex; align-items:center; gap:14px; flex:0 0 auto; margin-bottom:8px;}
+  .help-head h2{margin:0; font-size:22px; font-weight:700; letter-spacing:.02em;}
+  #help-back{flex:0 0 auto; padding:12px 18px; font-size:16px;}
+  .help-scroll{flex:1 1 auto; overflow:auto; min-height:0; display:flex; flex-direction:column; gap:18px;}
+  .help-group h3{margin:0 0 10px; font-size:14px; color:var(--mut); letter-spacing:.06em; text-transform:uppercase;}
+  .help-row{
+    display:flex; flex-direction:column; gap:4px; padding:14px 16px; margin-bottom:8px;
+    border:1px solid var(--line); border-radius:14px; background:var(--card);
+  }
+  .help-row .ph{font-size:19px; font-weight:650; color:var(--txt);}
+  .help-row .ex{font-size:15px; color:var(--mut); line-height:1.35;}
 
   /* ---------- KITCHEN ---------- */
   #scr-kitchen .grid{
@@ -343,7 +364,10 @@
     </div>
     <div class="pills">
       <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер">⏱</button>
+      <span class="pill voice" id="pillVoice" aria-live="polite" style="display:none"></span>
+      <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
+      <button class="iconbtn" id="btnHelp" title="Что я умею">❓</button>
       <button class="iconbtn" id="btnMic" title="Голос: скажите вопрос (нажмите ещё раз, чтобы отправить)">🎤</button>
       <button class="iconbtn" id="btnAnnounce" title="Демо: объявление из холодильника">🔔</button>
       <button class="iconbtn" id="btnSleep" title="Спящий режим (часы)">☾</button>
@@ -358,7 +382,10 @@
         <div id="idle-date">—</div>
       </div>
       <div class="idle-chips" id="idle-chips"></div>
-      <div id="idle-hint">коснитесь экрана, чтобы разбудить</div>
+      <div id="idle-bottom">
+        <div id="idle-phrase"></div>
+        <div id="idle-hint">коснитесь экрана, чтобы разбудить</div>
+      </div>
     </section>
 
     <!-- ================= KITCHEN ================= -->
@@ -460,6 +487,44 @@
     <!-- ================= MAP ================= -->
     <section class="screen" id="scr-map"><iframe src="map.html" title="Карта квартиры"></iframe></section>
     <section class="screen" id="scr-storage"><iframe src="storage.html" title="Хранение"></iframe></section>
+
+    <!-- ================= HELP ================= -->
+    <section class="screen" id="scr-help">
+      <div class="help-head">
+        <button type="button" class="bigbtn" id="help-back">← Назад</button>
+        <h2>Что я умею</h2>
+      </div>
+      <div class="help-scroll">
+        <div class="help-group">
+          <h3>Кухня</h3>
+          <div class="help-row"><div class="ph">«что истекает первым?»</div><div class="ex">покажу сроки — что съесть сначала</div></div>
+          <div class="help-row"><div class="ph">«что приготовить?»</div><div class="ex">рецепты из того, что уже есть дома</div></div>
+        </div>
+        <div class="help-group">
+          <h3>Рецепты</h3>
+          <div class="help-row"><div class="ph">«найди рецепт …»</div><div class="ex">поиск по названию, тегу или ингредиенту</div></div>
+          <div class="help-row"><div class="ph">«открой рецепт»</div><div class="ex">открою страницу Поварёнок с шагами</div></div>
+        </div>
+        <div class="help-group">
+          <h3>Таймеры</h3>
+          <div class="help-row"><div class="ph">«таймер на пасту»</div><div class="ex">запущу кухонный таймер с подписью</div></div>
+          <div class="help-row"><div class="ph">«таймер на 10 минут»</div><div class="ex">таймер на указанное время</div></div>
+          <div class="help-row"><div class="ph">«продли таймер на 5 минут»</div><div class="ex">добавлю время к активному таймеру</div></div>
+          <div class="help-row"><div class="ph">«отмени таймер»</div><div class="ex">остановлю кухонный таймер</div></div>
+        </div>
+        <div class="help-group">
+          <h3>Экран</h3>
+          <div class="help-row"><div class="ph">«открой карту / приложения / кухню»</div><div class="ex">переключу экран стены</div></div>
+          <div class="help-row"><div class="ph">«открой поварёнок / сканер / пересчёт»</div><div class="ex">открою страницу в браузере стены</div></div>
+          <div class="help-row"><div class="ph">«назад»</div><div class="ex">закрою оверлей приложения и вернусь к списку</div></div>
+        </div>
+        <div class="help-group">
+          <h3>Дом</h3>
+          <div class="help-row"><div class="ph">«доброе утро»</div><div class="ex">утренний сценарий и сводка</div></div>
+          <div class="help-row"><div class="ph">«спокойной ночи»</div><div class="ex">вечерний сценарий, приглушённый звук</div></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <nav id="nav">
@@ -561,6 +626,16 @@ const SNAP = {
   ]
 };
 
+const HINTS = [
+  "«Hey Franky, что приготовить?»",
+  "«Hey Franky, что истекает первым?»",
+  "«Hey Franky, поставь таймер на 10 минут»",
+  "«Hey Franky, найди рецепт гратен»",
+  "«Hey Franky, открой карту квартиры»",
+  "«Hey Franky, что ты умеешь?»"
+];
+const VOICE_SAT = "assist_satellite.kitchen_wall_assist_satellite";
+
 /* ---------- HA WebSocket: live states + actions ---------- */
 const HA = {
   ws: null, connected: false, states: {}, token: null, _id: 1, _pending: {},
@@ -609,7 +684,7 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
-    if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen)/.test(id)) applyHA();
+    if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen|assist_satellite\.)/.test(id)) applyHA();
   },
   call(domain, service, data) { return HA.send({ type: "call_service", domain, service, service_data: data || {} }); }
 };
@@ -646,14 +721,18 @@ function handleWallCmd(st) {
   if (cmd === "screen") {
     closeApp();
     const sc = (arg || "kitchen").toLowerCase();
-    if (["kitchen", "baby", "apps", "map", "storage", "idle"].includes(sc)) show(sc);
+    const guest = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
+    if (guest && sc === "baby") return;
+    if (["kitchen", "baby", "apps", "map", "storage", "idle", "help"].includes(sc)) show(sc);
   } else if (cmd === "open") {
     if (!arg) return;
     closeApp();
     location.href = arg;
   } else if (cmd === "app") {
+    const guest = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
     const q = arg.toLowerCase();
     const a = (SNAP.apps || []).find(x => String(x.t || "").toLowerCase().includes(q) || String(x.ds || "").toLowerCase().includes(q));
+    if (a && guest && a.tag === "tailnet") return;
     if (a) { if (/^https?:/i.test(a.url)) openApp(a); else location.href = a.url; }
   } else if (cmd === "back" || cmd === "close") {
     closeApp();
@@ -697,6 +776,11 @@ function applyHA() {
   const fd = S["input_boolean.baby_fed_today"]; if (fd) SNAP.fed = fd.state === "on";
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
   SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
+  const guestOn = S["input_boolean.kitchen_wall_guest"] && S["input_boolean.kitchen_wall_guest"].state === "on";
+  renderGuest(guestOn);
+  if (_guestOn !== guestOn) { _guestOn = guestOn; renderApps(); }
+  else if (_guestOn == null) _guestOn = guestOn;
+  renderVoicePill();
   renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping();
 }
 
@@ -752,6 +836,38 @@ function modePill(){
   if (typeof HA !== "undefined" && HA.connected) { p.className = "pill live"; p.textContent = "● HA live"; }
   else if (SNAP.live) { p.className = "pill live"; p.textContent = "● данные HA"; }
   else { p.className = "pill demo"; p.textContent = "● демо-данные"; }
+}
+
+let _guestOn = null;
+function renderGuest(on) {
+  const navBaby = document.querySelector('#nav button[data-scr="baby"]');
+  const pill = $("#pillGuest");
+  if (pill) pill.style.display = on ? "" : "none";
+  if (navBaby) navBaby.style.display = on ? "none" : "";
+  if (on && current === "baby") show("kitchen");
+}
+
+function voiceSatEntity() {
+  let st = HA.states[VOICE_SAT];
+  if (st && st.state !== "unavailable" && st.state !== "unknown") return st;
+  const k = Object.keys(HA.states).find(id => id.startsWith("assist_satellite."));
+  return k ? HA.states[k] : st;
+}
+function renderVoicePill() {
+  const pill = $("#pillVoice");
+  if (!pill) return;
+  const st = voiceSatEntity();
+  const s = st ? st.state : "";
+  const labels = { listening: "🎙 слушаю", processing: "⌛ думаю", responding: "🔊 отвечаю" };
+  pill.className = "pill voice";
+  if (labels[s]) {
+    pill.textContent = labels[s];
+    pill.classList.add(s);
+    pill.style.display = "";
+  } else {
+    pill.textContent = "";
+    pill.style.display = "none";
+  }
 }
 
 /* ---------- KITCHEN ---------- */
@@ -958,7 +1074,9 @@ function closeApp(){
 }
 function renderApps(){
   const g = $("#apps-grid"); g.innerHTML = "";
+  const guest = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
   SNAP.apps.forEach(a => {
+    if (guest && a.tag === "tailnet") return;
     const t = el("a", "apptile");
     t.href = a.url; t.rel = "noopener";
     if (/^https?:/i.test(a.url)) t.addEventListener("click", ev => { ev.preventDefault(); openApp(a); });
@@ -1322,6 +1440,8 @@ document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click"
 document.querySelectorAll("section.screen").forEach(s => {
   if (s.id === "scr-idle") s.addEventListener("click", () => show("kitchen"));
 });
+$("#btnHelp").addEventListener("click", () => show(current === "help" ? "kitchen" : "help"));
+$("#help-back").addEventListener("click", () => show("kitchen"));
 $("#btnMic").addEventListener("click", vcTap);
 $("#btnAnnounce").addEventListener("click", () => { const p = SNAP.phrase.split(/[.|]/).map(x=>x.trim()).filter(Boolean); announce(p[0] || SNAP.phrase, true); });
 $("#btnSleep").addEventListener("click", () => show(current === "idle" ? "kitchen" : "idle"));
@@ -1348,9 +1468,13 @@ $("#reaction-note").addEventListener("input", e => {
 document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "1") show("kitchen");
-  if (k === "2") show("baby");
+  if (k === "2") {
+    const guest = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
+    if (!guest) show("baby");
+  }
   if (k === "3") show("apps");
   if (k === "4") show("idle");
+  if (k === "h") show(current === "help" ? "kitchen" : "help");
   if (k === "a") $("#btnAnnounce").click();
 });
 
@@ -1381,7 +1505,7 @@ function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current 
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-m";
+const WALL_VER = "2026-12-21-n";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -1396,8 +1520,17 @@ $("#appback").onclick = closeApp;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if ($("#card").classList.contains("on")) { cardHide(); return; }
+  if (current === "help") { show("kitchen"); return; }
   closeApp();
 });
+
+(function idlePhraseCycle() {
+  let i = 0;
+  const box = $("#idle-phrase");
+  function tick() { if (box) box.textContent = HINTS[i]; i = (i + 1) % HINTS.length; }
+  tick();
+  setInterval(tick, 7000);
+})();
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
 </script>
 </body>
