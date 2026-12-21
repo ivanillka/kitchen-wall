@@ -229,6 +229,7 @@ def check_mascot_files() -> list[str]:
             ("SPRITES", "sprite strips manifest missing"),
             ("m-sprite", "sprite layer missing"),
             ("mascot/idle.png", "idle sprite strip not referenced"),
+            ("classList.toggle(\"flip\"", "mascot facing flip missing"),
         ]:
             if needle not in body:
                 errors.append(f"www/mascot.js: {why}")
