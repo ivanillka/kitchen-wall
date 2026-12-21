@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Карта квартиры</title>
+<link rel="stylesheet" href="fx.css?v=2026-12-21-aa">
 <style>
   :root { --bg:#0b0f14; --panel:#121821; --line:#22303f; --ink:#e6edf3; --dim:#8b9bb0; --acc:#5eead4; }
   * { box-sizing:border-box; }
@@ -61,6 +62,17 @@
   #toast { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:#0f2530; border:1px solid var(--acc);
     color:var(--acc); padding:8px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:99; }
   #toast.on { opacity:1; }
+  @media (max-width:900px){
+    main{flex-direction:column}
+    #panel{width:auto;max-width:none;border-left:0;border-top:1px solid var(--line);max-height:42vh}
+    #mapwrap{min-height:45vh}
+    svg#plan{height:auto;max-height:55vh;width:100%}
+    header button{min-height:44px;min-width:44px}
+    #palette button{width:44px;height:44px}
+  }
+  @media (orientation: portrait) and (max-width:900px){
+    #mapwrap{padding-bottom:max(8px, env(safe-area-inset-bottom))}
+  }
 </style>
 </head>
 <body>
@@ -91,6 +103,7 @@
   </main>
 </div>
 <div id="toast"></div>
+<script src="fx.js?v=2026-12-21-aa"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -251,7 +264,7 @@ $("#btnReset").addEventListener("click", ()=>{ if(!ED.dirty||confirm("Сброс
 $("#btnUndo").addEventListener("click", doUndo);
 window.addEventListener("beforeunload", e=>{ if(ED.dirty){ e.preventDefault(); e.returnValue=""; } });
 
-function select(id){ SEL=id; renderPanel(); paint(); }
+function select(id){ SEL=id; if(window.FX && FX.tap) FX.tap(); renderPanel(); paint(); }
 function stateText(d, st){ if(!st) return "…"; const s=st.state;
   if(d.kind==="climate"){ const cur=st.attributes&&st.attributes.current_temperature; return (s==="heat"?"🔥 ":"")+s+(cur!=null?" · "+cur+"°":""); }
   if(s==="on") return "вкл"; if(s==="off") return "выкл"; if(s==="unavailable"||s==="unknown") return "н/д"; return s; }

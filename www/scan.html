@@ -2,14 +2,15 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Сканер v21</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-21-z">
+<link rel="stylesheet" href="mascot.css?v=2026-12-21-aa">
+<link rel="stylesheet" href="fx.css?v=2026-12-21-aa">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none !important}
-  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px 40px;font-size:16px}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px max(40px, env(safe-area-inset-bottom));font-size:16px;overflow-x:hidden}
   h1{font-size:20px;margin:0}
   .ver{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
   .sub{color:var(--muted);font-size:13px;margin:4px 0 10px;min-height:18px}
@@ -85,6 +86,15 @@
   #kmap text{fill:var(--fg);font-family:inherit;font-size:14px;font-weight:700;pointer-events:none}
   #kmap text.s{fill:var(--muted);font-size:9.5px;font-weight:400}
   .mapcancel{margin-top:10px;width:100%;max-width:520px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:16px}
+  @media (max-width:900px){
+    .tiles{grid-template-columns:repeat(auto-fill, minmax(72px, 1fr))}
+    .btn{min-height:44px}
+    .row3{grid-template-columns:1fr}
+    h1{font-size:clamp(18px, 5vw, 20px)}
+  }
+  @media (orientation: portrait) and (max-width:900px){
+    video,#preview{max-height:45vh}
+  }
 </style>
 </head>
 <body>
@@ -707,9 +717,9 @@ async function saveStock(openMode){
   const exp = $('sexp').value || '';
   const res = $('sres');
   let amount = parseFloat(String($('sqty').value || '').replace(',', '.'));
-  if (!isFinite(amount) || amount <= 0){ res.textContent = 'Количество должно быть больше 0'; res.className = 'sres err'; return; }
+  if (!isFinite(amount) || amount <= 0){ res.textContent = 'Количество должно быть больше 0'; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); return; }
   if (amount < qmin) amount = qmin;
-  if (!name && !lastCode){ res.textContent = 'Нужно название или штрихкод'; res.className = 'sres err'; return; }
+  if (!name && !lastCode){ res.textContent = 'Нужно название или штрихкод'; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); return; }
   const btn = openMode ? $('sopen') : $('sadd'); btn.disabled = true;
   const started = Date.now();
   res.className = 'sres'; res.textContent = openMode ? 'Отмечаю открытым…' : 'Сохраняю…';
@@ -719,7 +729,7 @@ async function saveStock(openMode){
     : {barcode: lastCode, name, amount, location_id: chosenLoc, expires: exp, link_to: current ? String(current.id) : '', unit: current ? '' : String(newUnit)};
   try{
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; btn.disabled = false; return; }
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false; return; }
     let out = null;
     for (let i = 0; i < 20; i++){
       await new Promise(w => setTimeout(w, 500));
@@ -734,8 +744,8 @@ async function saveStock(openMode){
         ? '✓ ' + out.name + ' открыт' + (out.due ? ' · годен до ' + fmtDue(out.due) : '')
         : '✓ ' + out.name + ' +' + amount + ' → в запасе';
       res.className = 'sres ok';
+      if (window.FX && FX.done) FX.done();
       if (!openMode && out.product_id) pushRecent(out.product_id);
-      vibrate(40);
       if (openMode){
         setTimeout(closeSheet, 1300);
       } else {
@@ -750,10 +760,10 @@ async function saveStock(openMode){
         loadExpiring();
       }
     } else {
-      res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; btn.disabled = false;
+      res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false;
     }
   }catch(e){
-    res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; btn.disabled = false;
+    res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false;
   }
 }
 
@@ -907,7 +917,8 @@ loadProducts();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-21-z"></script>
+<script src="mascot.js?v=2026-12-21-aa"></script>
+<script src="fx.js?v=2026-12-21-aa"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

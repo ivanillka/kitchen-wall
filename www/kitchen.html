@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Кухня — карта хранения</title>
+<link rel="stylesheet" href="fx.css?v=2026-12-21-aa">
 <style>
   :root{
     --bg:#0a0f15; --bg2:#0f1722; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8;
@@ -73,6 +74,13 @@
   #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#132030;border:1px solid var(--acc);
     border-radius:10px;padding:9px 16px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);}
   #toast.on{opacity:1;}
+  @media (max-width:900px){
+    main{flex-direction:column}
+    #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+    #mapwrap{min-height:320px;flex:none}
+    svg#plan{min-height:320px;height:auto}
+    header button,.back{min-height:44px}
+  }
 </style>
 </head>
 <body>
@@ -89,6 +97,7 @@
   <aside id="panel"><div class="hint">Нажми на раздел кухни, чтобы увидеть и назначить продукты.</div></aside>
 </main>
 <div id="toast"></div>
+<script src="fx.js?v=2026-12-21-aa"></script>
 <script>
 const NS="http://www.w3.org/2000/svg";
 const $=s=>document.querySelector(s);
@@ -198,7 +207,7 @@ function onDown(ev){
   if(!sec) return;
   if(ev.target.dataset && ev.target.dataset.h){ sel=id; render(); startDrag(ev, sec, "resize"); return; }
   if(edit){ sel=id; render(); startDrag(ev, sec, "move"); return; }
-  sel=id; render(); panel();
+  sel=id; if(window.FX && FX.tap) FX.tap(); render(); panel();
 }
 function startDrag(ev, sec, mode){
   const p0=svgPt(ev);
