@@ -271,6 +271,38 @@
   .ann-sub{margin-top:16px; font-size:14px; color:var(--mut); letter-spacing:.08em;}
   #ann-close{margin-top:24px; padding:12px 26px; border-radius:14px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:16px; font-weight:700; cursor:pointer;}
 
+  /* ---------- answer card (light window: assistant text + clickable next actions) ---------- */
+  #card{
+    position:fixed; inset:0; z-index:70; display:grid; place-items:center;
+    background:rgba(8,10,13,.72); backdrop-filter:blur(3px);
+    opacity:0; pointer-events:none; transition:opacity .22s ease;
+  }
+  #card.on{opacity:1; pointer-events:auto;}
+  .card-box{
+    width:min(920px, 92vw); max-height:86vh; overflow:auto;
+    background:#f7f8fa; color:#10141a; border-radius:26px;
+    padding:30px 36px 28px; text-align:left;
+    box-shadow:0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.55) inset;
+    transform:translateY(10px) scale(.985); transition:transform .22s ease;
+  }
+  #card.on .card-box{transform:none;}
+  .card-top{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+  .card-ico{font-size:30px; line-height:1;}
+  .card-title{font-size:14px; font-weight:800; letter-spacing:.10em; text-transform:uppercase; color:#5b6472;}
+  .card-x{margin-left:auto; width:46px; height:46px; border-radius:50%; border:0; background:#e6e9ef;
+    color:#3c4450; font-size:20px; font-weight:700; cursor:pointer;}
+  .card-x:active{background:#d8dde6;}
+  #card-text{font-size:clamp(23px, 3.2vh, 36px); font-weight:650; line-height:1.26; color:#0f1319; white-space:pre-wrap;}
+  #card-chips{display:flex; flex-wrap:wrap; gap:12px; margin-top:26px;}
+  #card-chips:empty{display:none;}
+  .card-chip{
+    min-height:62px; padding:0 24px; border-radius:16px; border:1.5px solid #c9d3e4;
+    background:#eef3fb; color:#12315d; font-size:19px; font-weight:750; cursor:pointer;
+    display:inline-flex; align-items:center; gap:10px; text-align:left;
+  }
+  .card-chip:active{background:#dfe9f9; transform:scale(.99);}
+  #card-hint{margin-top:16px; font-size:13px; color:#7a8494;}
+
   #toast{
     position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(10px);
     background:var(--card2); border:1px solid var(--line); color:var(--txt);
@@ -451,6 +483,19 @@
       <button id="ann-close">Закрыть</button>
     </div>
   </div>
+
+  <div id="card">
+    <div class="card-box" role="dialog" aria-modal="true">
+      <div class="card-top">
+        <span class="card-ico" id="card-ico">💬</span>
+        <span class="card-title" id="card-title">Ассистент</span>
+        <button class="card-x" id="card-x" title="Закрыть">✕</button>
+      </div>
+      <div id="card-text">—</div>
+      <div id="card-chips"></div>
+      <div id="card-hint">Нажмите вариант — продолжим без голоса</div>
+    </div>
+  </div>
   <div id="toast"></div>
 </div>
 
@@ -541,6 +586,8 @@ const HA = {
   },
   send(payload) { return new Promise(res => { const id = HA._id++; HA._pending[id] = res; HA.ws.send(JSON.stringify(Object.assign({ id }, payload))); }); },
   async _init() {
+    // a fresh socket: results and pipeline handlers of the previous one will never arrive
+    HA._pending = {}; HA._pipe = {};
     const r = await HA.send({ type: "get_states" });
     if (r.success) { r.result.forEach(st => HA.states[st.entity_id] = st); applyHA(); }
     await HA.send({ type: "subscribe_events", event_type: "state_changed" });
@@ -560,6 +607,7 @@ const HA = {
     const id = ev.data.entity_id;
     HA.states[id] = ev.data.new_state || { entity_id: id, state: "unavailable", attributes: {} };
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
+    if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
     if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen)/.test(id)) applyHA();
   },
@@ -620,6 +668,12 @@ function applyHA() {
     const mp = parseMailbox(mb.state);
     _annLast = mb.state;
     if (mp && mp.ts && (Date.now() - mp.ts) < 60000) announceHA({ text: mp.text, chime: mp.chime, category: mp.category });
+  }
+  const cmb = HA.states["input_text.kitchen_wall_card"];
+  if (cmb && typeof cmb.state === "string" && cmb.state !== _cardLast) {
+    // same catch-up on resume: fetchCard() drops a card that is already older than its ttl
+    _cardLast = cmb.state;
+    fetchCard();
   }
   const S = HA.states;
   const f = S["sensor.baby_feeding_today"];
@@ -1140,6 +1194,129 @@ function voiceShow(text){
   annTimer = setTimeout(() => document.getElementById("announce").classList.remove("on"), Math.max(8000, 2500 + text.length * 90));
 }
 
+/* ---------- answer card: light window with the assistant's text + clickable next actions ----------
+   HA writes /local/kitchen/wall_card.json (scripts/wall_card.py, called by script.kitchen_wall_card)
+   and bumps input_text.kitchen_wall_card as a wake-up value. Tapping a chip runs the wall pipeline
+   again with that phrase as text input (no microphone) and plays the TTS answer. */
+const CARD = { cur: null, ts: 0, hideT: null, busy: false, convId: null, audio: null };
+let _cardLast = null;
+
+function cardHide(){
+  clearTimeout(CARD.hideT);
+  const b = $("#card"); if (b) b.classList.remove("on");
+  armIdle();
+}
+function cardShow(data){
+  if (!data || !data.text) return;
+  const box = $("#card"); if (!box) return;
+  if (data.ts && CARD.cur && CARD.cur.ts === data.ts) return;      // same card: leave it as is
+  const ch = Array.isArray(data.choices) ? data.choices.filter(c => c && c.label).slice(0, 6) : [];
+  CARD.cur = data; CARD.ts = Number(data.ts) || Date.now();
+  $("#card-ico").textContent = data.icon || (ch.length ? "🤖" : "💬");
+  $("#card-title").textContent = data.title || "Ассистент";
+  $("#card-text").textContent = data.text;
+  const chips = $("#card-chips"); chips.innerHTML = "";
+  ch.forEach(c => {
+    const b = el("button", "card-chip", esc(c.label));
+    b.addEventListener("click", () => cardPick(c));
+    chips.appendChild(b);
+  });
+  $("#card-hint").style.display = ch.length ? "" : "none";
+  box.classList.add("on");
+  clearTimeout(CARD.hideT);
+  const ttl = Math.max(20, Math.min(1200, Number(data.ttl) || 240));
+  CARD.hideT = setTimeout(cardHide, ttl * 1000);
+  armIdle();
+}
+function cardPick(c){
+  const prompt = String((c && (c.prompt || c.label)) || "").trim();
+  cardHide();
+  if (!prompt) return;
+  toast("→ " + (c.label || prompt));
+  askWall(prompt);
+}
+function _haLocalNow(){
+  const p2 = (n) => String(n).padStart(2, "0"), d = new Date();
+  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+}
+function askWall(text){
+  if (!HA.connected || !HA.ws) { toast("Нет связи с HA"); return; }
+  if (CARD.busy) { toast("Секунду…"); return; }
+  CARD.busy = true;
+  // the tap came from the wall itself: let the voice_source_tracker-guarded scripts treat it as wall voice
+  HA.call("input_text", "set_value", { entity_id: "input_text.voice_last_source", value: "assist_satellite.kitchen_wall_assist_satellite" });
+  HA.call("input_datetime", "set_datetime", { entity_id: "input_datetime.voice_last_source_at", datetime: _haLocalNow() });
+  const id = HA._id++;
+  const tsBefore = CARD.ts, prevCard = CARD.cur;
+  let speech = "", done = false;
+  const finish = (msg) => {
+    if (done) return;
+    done = true;
+    clearTimeout(CARD._waitT);
+    delete HA._pipe[id]; delete HA._pending[id];
+    CARD.busy = false;
+    if (msg) {
+      toast(msg);
+      // a half-open socket (cloud relay) delivers no events at all: drop it, the page reconnects by itself
+      try { if (HA.ws) HA.ws.close(); } catch (e) {}
+      if (prevCard) { CARD.cur = null; cardShow(prevCard); }   // let the person tap again
+    }
+  };
+  // no run-end and no result: the run is lost — never stay "busy" forever
+  CARD._waitT = setTimeout(() => finish("Ассистент не ответил — нажмите ещё раз"), CARD.waitMs || 45000);
+  HA._pending[id] = function(m){ if (!m || !m.success) finish("Ошибка: " + (((m && m.error) || {}).message || "?")); };
+  HA._pipe[id] = function(ev){
+    try {
+      if (!ev) return;
+      if (ev.type === "run-start") {
+        const cid = ev.data && ev.data.conversation_id;
+        if (cid) CARD.convId = cid;
+      } else if (ev.type === "intent-end") {
+        const io = (ev.data && ev.data.intent_output) || {};
+        speech = (io.speech && io.speech.plain && io.speech.plain.speech) || "";
+        if (io.conversation_id) CARD.convId = io.conversation_id;
+      } else if (ev.type === "tts-end") {
+        const u = (ev.data && ev.data.tts_output && ev.data.tts_output.url) || "";
+        if (u) {
+          try {
+            const x = new URL(u, location.href);
+            CARD.audio = new Audio(x.pathname + x.search + (x.search ? "&" : "?") + "t=" + Date.now());
+            CARD.audio.play().catch(e => toast("Звук: " + (e && e.name)));
+          } catch (e) {}
+        }
+      } else if (ev.type === "error") {
+        finish("Ошибка: " + ((ev.data && (ev.data.message || ev.data.code)) || "?"));
+      } else if (ev.type === "run-end") {
+        // the agent did not publish its own card (no choices) → show its answer text as a plain card
+        if (speech && CARD.ts === tsBefore) cardShow({ ts: Date.now(), icon: "💬", title: "Ассистент", text: speech, choices: [], ttl: 240 });
+        finish();
+      }
+    } catch (e) { console.warn("card ask ev", e); }
+  };
+  try {
+    HA.ws.send(JSON.stringify({ id: id, type: "assist_pipeline/run", start_stage: "intent", end_stage: "tts",
+      input: { text: text }, pipeline: VOICE_PIPELINE, conversation_id: CARD.convId || null }));
+  } catch (e) {
+    finish("Ошибка связи — нажмите ещё раз");
+  }
+}
+function handleCardMailbox(st){
+  if (!st || typeof st.state !== "string" || !st.state) return;
+  if (st.state === _cardLast) return;
+  _cardLast = st.state;
+  fetchCard();
+}
+async function fetchCard(){
+  try {
+    const j = await fetch("wall_card.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j || !j.text) return;
+    const ttl = Math.max(20, Number(j.ttl) || 240);
+    const age = Date.now() - (Number(j.ts) || 0);
+    if (age > ttl * 1000) return;               // stale: the page was asleep or the card already expired
+    cardShow(j);
+  } catch (e) {}
+}
+
 /* ---------- init ---------- */
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.scr)));
 document.querySelectorAll("section.screen").forEach(s => {
@@ -1149,6 +1326,8 @@ $("#btnMic").addEventListener("click", vcTap);
 $("#btnAnnounce").addEventListener("click", () => { const p = SNAP.phrase.split(/[.|]/).map(x=>x.trim()).filter(Boolean); announce(p[0] || SNAP.phrase, true); });
 $("#btnSleep").addEventListener("click", () => show(current === "idle" ? "kitchen" : "idle"));
 $("#ann-close").addEventListener("click", () => $("#announce").classList.remove("on"));
+$("#card-x").addEventListener("click", cardHide);
+$("#card").addEventListener("click", e => { if (e.target && e.target.id === "card") cardHide(); });
 $("#btnFed").addEventListener("click", () => {
   SNAP.fed = !SNAP.fed; renderBaby();
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_fed_today" });
@@ -1198,11 +1377,11 @@ setInterval(() => {
 
 /* auto-idle after 2 minutes of no touches (not while in announce) */
 let idleT = null;
-function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current !== "idle" && !$("#announce").classList.contains("on")) show("idle"); }, 120000); }
+function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on")) show("idle"); }, 120000); }
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-j";
+const WALL_VER = "2026-12-21-m";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -1214,7 +1393,11 @@ setInterval(async () => {
 }, 60000);
 
 $("#appback").onclick = closeApp;
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeApp(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("#card").classList.contains("on")) { cardHide(); return; }
+  closeApp();
+});
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
 </script>
 </body>
