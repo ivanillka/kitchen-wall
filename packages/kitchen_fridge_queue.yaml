@@ -13,8 +13,12 @@
 #   - the live fridge age/feeding tip automation was the only user of script.kitchen_announce on
 #     fridge events; its daily age + feeding tip now lives in this candidate pool (key baby_age:<date>),
 #     so that automation is retired on the live system to avoid two announcements for one opening;
-#   - the other fridge automations (shopping list reminder, door-left-open, hungry offer, blink) do not
-#     call kitchen_announce and stay untouched.
+#   - the other fridge lines in /config/automations.yaml (morning tip 07:00-10:30, 20 s shopping nudge,
+#     60/90 s open reminder) all share the "one fridge phrase per opening" guard: they speak only when
+#     input_datetime.fridge_last_phrase is older than the door opening, and stamp it. This automation joins
+#     that convention: it speaks only in a free slot, leaves the 07:00-10:30 slot to the morning tip while
+#     that can fire (input_boolean.fridge_morning_tip_done is off), and stamps fridge_last_phrase after
+#     saying its line so the 20 s shopping nudge stays quiet for the same opening.
 #
 # Announcement path: script.kitchen_announce -> script.kitchen_tablet_announce -> announce.json +
 # input_text.kitchen_announce -> wall.html -> Franky's bubble + Piper TTS (chime none: the voice is the
@@ -56,6 +60,18 @@ automation:
         value_template: "{{ states('input_select.house_atmosphere') not in ['cinema', 'protection'] }}"
       - condition: template
         value_template: "{{ states('zone.home') | int(0) > 0 }}"
+      # "one fridge phrase per opening": other fridge lines (morning tip, 20 s shopping nudge,
+      # 60 s open reminder) stamp input_datetime.fridge_last_phrase; speak only in a free slot
+      - condition: template
+        value_template: >-
+          {{ (state_attr('input_datetime.fridge_last_phrase', 'timestamp') | float(0))
+             < as_timestamp(states.binary_sensor.fridge_door_up.last_changed, 0) }}
+      # leave the 07:00-10:30 slot to the existing morning-tip automation while it can still fire
+      - condition: template
+        value_template: >-
+          {{ not ((now().hour * 60 + now().minute) < 630
+                  and is_state('input_boolean.fridge_morning_tip_done', 'off')
+                  and is_state('input_boolean.s3_box_silent_mode', 'off')) }}
     actions:
       - variables:
           # Ordered candidate pool; scripts/fridge_pick.py picks the first unseen one.
@@ -175,3 +191,8 @@ automation:
         data:
           entity_id: input_datetime.franky_last_spoke
           datetime: "{{ now() }}"
+      # stamp the shared fridge guard so the later fridge lines stay quiet for this opening
+      - action: input_datetime.set_datetime
+        data:
+          entity_id: input_datetime.fridge_last_phrase
+          timestamp: "{{ now().timestamp() }}"
