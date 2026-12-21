@@ -1,6 +1,6 @@
 # Kitchen wall — remote UI control (Franky / HA scripts → wall.html)
 # Scripts write a command into input_text.kitchen_wall_cmd; wall.html is subscribed to
-# state_changed and executes it. Commands: screen:<kitchen|baby|apps|map|storage>,
+# state_changed and executes it. Commands: screen:<kitchen|baby|apps|map|storage|help>,
 # open:<page>.html, app:<name> (SNAP.apps match, opens in-wall overlay), back.
 # The value gets a random suffix so repeating the same command still fires an event.
 
@@ -12,11 +12,11 @@ input_text:
 script:
   kitchen_wall_show_screen:
     alias: "Kitchen wall: show screen"
-    description: "Switch the wall screen: kitchen | baby | apps | map | storage"
+    description: "Switch the wall screen: kitchen | baby | apps | map | storage | help"
     mode: queued
     fields:
       screen:
-        description: "kitchen, baby, apps, map, storage"
+        description: "kitchen, baby, apps, map, storage, help"
     sequence:
       - condition: template
         value_template: >-
@@ -26,6 +26,9 @@ script:
           {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
       - variables:
           s: "{{ screen | default('kitchen') | string | trim | lower }}"
+      - condition: template
+        value_template: >-
+          {{ not (is_state('input_boolean.kitchen_wall_guest', 'on') and s == 'baby') }}
       - action: input_text.set_value
         data:
           entity_id: input_text.kitchen_wall_cmd
@@ -68,6 +71,11 @@ script:
           {% set at = states('input_datetime.voice_last_source_at') %}
           {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
           {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - condition: template
+        value_template: >-
+          {% set guest = is_state('input_boolean.kitchen_wall_guest', 'on') %}
+          {% set a = (app | default('') | string | lower) %}
+          {{ not guest or not ('paperless' in a or 'n8n' in a or 'vps' in a or 'openclaw' in a or 'tailscale' in a) }}
       - action: input_text.set_value
         data:
           entity_id: input_text.kitchen_wall_cmd

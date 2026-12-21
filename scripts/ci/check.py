@@ -181,6 +181,12 @@ def check_wall_page() -> list[str]:
         ('id="card"', "answer card overlay missing"),
         ('id="announce"', "announce overlay missing"),
         ('id="nav"', "bottom nav missing"),
+        ('id="scr-help"', "help screen missing"),
+        ('id="btnHelp"', "help header button missing"),
+        ('id="idle-phrase"', "idle rotating hints missing"),
+        ('id="pillVoice"', "voice status pill missing"),
+        ('id="pillGuest"', "guest mode pill missing"),
+        ("kitchen_wall_guest", "guest mode entity marker missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")

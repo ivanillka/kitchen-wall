@@ -14,6 +14,11 @@ input_text:
     name: Kitchen Wall announce mailbox
     max: 255
 
+input_boolean:
+  kitchen_wall_guest:
+    name: Kitchen Wall guest mode
+    icon: mdi:account-cowboy-hat
+
 input_datetime:
   kitchen_wall_seen:
     name: Kitchen Wall last seen
