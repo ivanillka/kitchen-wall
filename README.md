@@ -111,7 +111,10 @@ asking the ESP32 in another room never controls the kitchen screen.
   centred modal). Announcements arrive through the `kitchen_announce` mailbox (`announce.json` plus
   `input_text.kitchen_announce`; native `assist_satellite.announce` only when the wall is offline). On the
   idle screen Franky cycles short tips from live stock, recipes, shopping, and baby data about every 14 s.
-  Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot.
+  Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot. The in-page voice chat
+  transcript (`Слушаю…`, `Думаю…`, `Вы: …`, and the answer) is shown in the robot's bubble, and his mouth
+  lip-syncs to the volume of TTS the page plays (WebAudio `AnalyserNode`; the satellite's own voice keeps the
+  keyframe talk animation).
 - **WebView note:** the Kiosk Satellite WebView on the tablet never advances CSS transitions (a transition
   stays at time 0, so a transitioned property keeps its old value and `#card` stayed invisible). `wall.html`
   therefore disables transitions globally and reveals `#card` / `#announce` / `#toast` with `@keyframes`.
