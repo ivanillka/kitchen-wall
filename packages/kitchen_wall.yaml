@@ -1,13 +1,13 @@
 # Kitchen Wall tablet (Samsung Tab A11, TABLET_IP) — announcements + presence heartbeat
 #
 # The wall page (/local/kitchen/wall.html, HA user "Kitchen Tablet", non-admin) answers
-# announcements with a banner + chime + Piper TTS. Transport = the input_text.kitchen_announce
-# mailbox: the page only subscribes to state_changed (a system-users token is refused for
-# custom event subscriptions: "unauthorized"). Value format: "<ms-ts>|<chime>|<category>|<text>"
-# (255-char input_text limit → text clipped to 220).
+# announcements with Franky's bubble + chime + Piper TTS. Transport matches the answer card:
+#   /config/www/kitchen/announce.json   (written by scripts/announce.py)
+# and input_text.kitchen_announce only carries "<ms-ts>|<nonce>" wake-up (255-char limit).
+# Legacy mailbox "<ms>|<chime>|<category>|<text>" still works on the page during rollout.
 # The page refreshes input_datetime.kitchen_wall_seen every 30 s; binary_sensor.kitchen_wall_online
 # drops 150 s after the last heartbeat, and script.kitchen_announce then falls back to the
-# ESP32-S3 Box (script.announce_home).
+# ESP32-S3 Box (script.announce_home) plus assist_satellite.announce on the tablet.
 
 input_text:
   kitchen_announce:
@@ -35,18 +35,22 @@ template:
         # "offline" and the wake automation's online condition blocked every fridge wake).
         state: "{{ states('sensor.kitchen_wall_screen') in ['on', 'off'] }}"
 
+shell_command:
+  kitchen_announce_write: "python3 /config/scripts/announce.py '{{ (payload | string).encode('utf-8') | base64_encode }}'"
+
 script:
   kitchen_tablet_announce:
     alias: "Kitchen wall: announce"
     description: >-
-      Banner + chime + Piper TTS on the wall tablet via the kitchen_announce event
-      (text/chime/category; chime auto→up/down resolved by script.pick_chime).
+      Banner + chime + Piper TTS on the wall tablet via announce.json + kitchen_announce
+      (text/chime/category; chime auto→up/down resolved here). Falls back to assist_satellite
+      when the wall page is offline.
     mode: queued
     fields:
       message:
         description: Spoken text
       chime:
-        description: auto, up or down
+        description: auto, up, down or none
       category:
         description: normal / info / ambient
       silent:
@@ -58,32 +62,66 @@ script:
           vol: >-
             {% set h = now().hour + now().minute / 60 %}
             {% if 7 <= h < 10 %}45{% elif 10 <= h < 19 %}70{% elif 19 <= h < 22 %}45{% else %}25{% endif %}
-      - if:
-          - condition: template
-            value_template: "{{ quiet }}"
-        then:
-          - action: number.set_value
+          chime_raw: "{{ chime | default('auto') | string | trim | lower }}"
+          chime_resolved: >-
+            {% set c = chime | default('auto') | string | trim | lower %}
+            {% if c == 'auto' %}
+              {% if category | default('normal') == 'ambient' %}none{% else %}up{% endif %}
+            {% elif c in ['up', 'down', 'none'] %}{{ c }}{% else %}up{% endif %}
+          announce_json: >-
+            {{ {'ts': (now().timestamp() * 1000) | int,
+                'text': (message | default('') | string | trim),
+                'chime': chime_resolved,
+                'category': (category | default('normal') | string | trim)} | to_json }}
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.kitchen_wall_online
+                state: "on"
+            sequence:
+              - action: shell_command.kitchen_announce_write
+                data:
+                  payload: "{{ announce_json }}"
+                response_variable: ann_written
+                continue_on_error: true
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ ann_written is defined and ann_written.stdout is defined
+                         and '"ok": true' in (ann_written.stdout | string) }}
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.kitchen_announce
+                    data:
+                      value: "{{ (now().timestamp() * 1000) | int }}|{{ range(1, 99999) | random }}"
+        default:
+          - if:
+              - condition: template
+                value_template: "{{ quiet }}"
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: number.kitchen_wall_assistant_volume
+                data:
+                  value: 0
+          - action: assist_satellite.announce
             continue_on_error: true
             target:
-              entity_id: number.kitchen_wall_assistant_volume
+              entity_id: assist_satellite.kitchen_wall_assist_satellite
             data:
-              value: 0
-      - action: assist_satellite.announce
-        continue_on_error: true
-        target:
-          entity_id: assist_satellite.kitchen_wall_assist_satellite
-        data:
-          message: "{{ message }}"
-      - if:
-          - condition: template
-            value_template: "{{ quiet }}"
-        then:
-          - action: number.set_value
-            continue_on_error: true
-            target:
-              entity_id: number.kitchen_wall_assistant_volume
-            data:
-              value: "{{ vol }}"
+              message: "{{ message }}"
+          - if:
+              - condition: template
+                value_template: "{{ quiet }}"
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: number.kitchen_wall_assistant_volume
+                data:
+                  value: "{{ vol }}"
       - action: input_datetime.set_datetime
         data:
           entity_id: input_datetime.franky_last_spoke

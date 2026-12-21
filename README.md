@@ -98,7 +98,7 @@ asking the ESP32 in another room never controls the kitchen screen.
 
 - **Help on screen** — tap **❓** in the header (or press `h`, or voice `screen:help`) for the «Что я умею»
   cheat sheet; each phrase row is tappable and runs that text as an assistant turn on the wall (no voice).
-  The idle screen rotates example «Hey Franky, …» phrases every few seconds under the wake hint.
+  The idle screen keeps a single wake hint line; Franky cycles tips in the mascot bubble on idle.
 - **Guest mode**: call `script.kitchen_wall_guest` (`on=true`, optional `hours=4`, default 4 h) or turn on
   `input_boolean.kitchen_wall_guest` when someone who is not the admin is at the wall: the header shows a
   «гость» pill (with «до HH:MM» when `input_datetime.kitchen_wall_guest_until` is set), the **Малыш** tab and
@@ -108,7 +108,10 @@ asking the ESP32 in another room never controls the kitchen screen.
   is saved in `localStorage` as `kw_mascot_pos`). It blinks, follows your finger or cursor, reacts to a tap,
   and mirrors the wall voice satellite state (and the in-page mic chat when that is active). The answer card,
   announcements, and the «Что я умею» question chips show as Franky's speech bubble beside the robot (not a
-  centred modal). Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot.
+  centred modal). Announcements arrive through the `kitchen_announce` mailbox (`announce.json` plus
+  `input_text.kitchen_announce`; native `assist_satellite.announce` only when the wall is offline). On the
+  idle screen Franky cycles short tips from live stock, recipes, shopping, and baby data about every 14 s.
+  Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot.
 - **WebView note:** the Kiosk Satellite WebView on the tablet never advances CSS transitions (a transition
   stays at time 0, so a transitioned property keeps its old value and `#card` stayed invisible). `wall.html`
   therefore disables transitions globally and reveals `#card` / `#announce` / `#toast` with `@keyframes`.
