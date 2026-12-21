@@ -234,6 +234,14 @@ def check_mascot_files() -> list[str]:
                 errors.append(f"www/mascot.js: {why}")
     if not (WWW / "mascot" / "idle.png").is_file():
         errors.append("www/mascot/idle.png: sprite strip missing")
+    for strip in ("idle", "listening", "thinking", "responding", "error", "happy", "sleepy", "drag"):
+        if not (WWW / "mascot" / f"{strip}.png").is_file():
+            errors.append(f"www/mascot/{strip}.png: sprite strip missing")
+    if js.is_file():
+        js_body = js.read_text(encoding="utf-8")
+        for strip in ("listening", "thinking", "responding", "error", "happy", "sleepy", "drag"):
+            if f"mascot/{strip}.png" not in js_body:
+                errors.append(f"www/mascot.js: {strip} strip not in SPRITES")
     if css.is_file():
         css_body = css.read_text(encoding="utf-8")
         for needle, why in [
