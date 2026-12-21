@@ -1,0 +1,116 @@
+# Kitchen Wall tablet (Samsung Tab A11, TABLET_IP) — announcements + presence heartbeat
+#
+# The wall page (/local/kitchen/wall.html, HA user "Kitchen Tablet", non-admin) answers
+# announcements with a banner + chime + Piper TTS. Transport = the input_text.kitchen_announce
+# mailbox: the page only subscribes to state_changed (a system-users token is refused for
+# custom event subscriptions: "unauthorized"). Value format: "<ms-ts>|<chime>|<category>|<text>"
+# (255-char input_text limit → text clipped to 220).
+# The page refreshes input_datetime.kitchen_wall_seen every 30 s; binary_sensor.kitchen_wall_online
+# drops 150 s after the last heartbeat, and script.kitchen_announce then falls back to the
+# ESP32-S3 Box (script.announce_home).
+
+input_text:
+  kitchen_announce:
+    name: Kitchen Wall announce mailbox
+    max: 255
+
+input_datetime:
+  kitchen_wall_seen:
+    name: Kitchen Wall last seen
+    has_date: true
+    has_time: true
+
+template:
+  - binary_sensor:
+      - name: Kitchen Wall Online
+        unique_id: kitchen_wall_online
+        device_class: connectivity
+        # REST poll of FreeKiosk /api/screen (kitchen_wake.yaml): the JS heartbeat stops when
+        # Android suspends the WebView with the screen off (seen 2026-12-19 21:05 → the wall went
+        # "offline" and the wake automation's online condition blocked every fridge wake).
+        state: "{{ states('sensor.kitchen_wall_screen') in ['on', 'off'] }}"
+
+script:
+  kitchen_tablet_announce:
+    alias: "Kitchen wall: announce"
+    description: >-
+      Banner + chime + Piper TTS on the wall tablet via the kitchen_announce event
+      (text/chime/category; chime auto→up/down resolved by script.pick_chime).
+    mode: queued
+    fields:
+      message:
+        description: Spoken text
+      chime:
+        description: auto, up or down
+      category:
+        description: normal / info / ambient
+      silent:
+        description: "true → text only (volume 0) regardless of time"
+    sequence:
+      - variables:
+          silent_flag: "{{ silent | default(false) | bool }}"
+          quiet: "{{ (silent | default(false) | bool) or now().hour >= 21 or now().hour < 7 }}"
+          vol: >-
+            {% set h = now().hour + now().minute / 60 %}
+            {% if 7 <= h < 10 %}45{% elif 10 <= h < 19 %}70{% elif 19 <= h < 22 %}45{% else %}25{% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ quiet }}"
+        then:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: number.kitchen_wall_assistant_volume
+            data:
+              value: 0
+      - action: assist_satellite.announce
+        continue_on_error: true
+        target:
+          entity_id: assist_satellite.kitchen_wall_assist_satellite
+        data:
+          message: "{{ message }}"
+      - if:
+          - condition: template
+            value_template: "{{ quiet }}"
+        then:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: number.kitchen_wall_assistant_volume
+            data:
+              value: "{{ vol }}"
+      - action: input_datetime.set_datetime
+        data:
+          entity_id: input_datetime.franky_last_spoke
+          datetime: "{{ now() }}"
+
+  kitchen_announce:
+    alias: "Kitchen announce → tablet, fallback Box"
+    description: >-
+      Route a kitchen announcement to the wall tablet when it is online,
+      otherwise to the ESP32-S3 Box (script.announce_home).
+    mode: parallel
+    fields:
+      message:
+        description: Spoken text
+      chime:
+        description: auto, up or down
+      category:
+        description: normal / info / ambient
+    sequence:
+      - if:
+          - condition: state
+            entity_id: binary_sensor.kitchen_wall_online
+            state: "on"
+        then:
+          - action: script.kitchen_tablet_announce
+            data:
+              message: "{{ message }}"
+              chime: "{{ chime | default('auto') }}"
+              category: "{{ category | default('normal') }}"
+        else:
+          - action: script.announce_home
+            data:
+              message: "{{ message }}"
+              chime: "{{ chime | default('auto') }}"
+              category: "{{ category | default('normal') }}"

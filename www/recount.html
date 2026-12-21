@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Пересчёт</title>
+<style>
+  :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px 96px;font-size:16px}
+  h1{font-size:20px;margin:0}
+  .ver{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .sub{color:var(--muted);font-size:13px;margin:4px 0 10px;min-height:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;color:var(--fg);cursor:pointer}
+  .chip.sel{border-color:#1d4f70;background:#12324a;color:#bfe6ff}
+  .chip small{color:var(--muted);font-size:12px;margin-left:4px}
+  .prow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .prow.chg{border-color:#1d4f70}
+  .prow.ok{border-color:#1e5c47}
+  .prow.err{border-color:#6b1e2b}
+  .pn{flex:1 1 auto;min-width:0;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pn small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+  .qty{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .qty button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#0d1626;color:var(--fg);font-size:26px;line-height:1}
+  .qty input{width:86px;height:52px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--fg);font-size:22px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .was{flex:0 0 auto;font-size:12px;color:var(--muted);width:64px;text-align:right}
+  .st{flex:0 0 22px;text-align:center;font-size:16px}
+  .st.ok{color:var(--ok)} .st.err{color:var(--bad)}
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(11,18,32,0),var(--bg) 30%);display:flex;gap:10px;align-items:center}
+  .bar .btn{flex:1 1 auto;padding:18px;border-radius:14px;border:1px solid #1d4f70;background:#12324a;color:#bfe6ff;font-size:18px;font-weight:700}
+  .bar .btn[disabled]{opacity:.4}
+  .bar .back{padding:18px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:16px;text-decoration:none}
+  .empty{padding:20px;text-align:center;color:var(--muted)}
+  .locb{flex:0 0 auto;width:44px;height:52px;border-radius:12px;border:1px solid var(--line);background:#0d1626;color:var(--fg);font-size:20px;line-height:1}
+  .modal{position:fixed;inset:0;z-index:500;display:none;background:rgba(4,8,16,.82);align-items:center;justify-content:center;padding:16px}
+  .modal.on{display:flex}
+  .mcard{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .mh{font-size:19px;font-weight:700;margin:2px 0 12px}
+  .mclose{margin-top:14px;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0d1626;color:var(--fg);font-size:16px}
+</style>
+</head>
+<body>
+<h1>Пересчёт <span class="ver">v1 · инвентаризация по локации</span></h1>
+<div class="sub" id="sub">Загрузка…</div>
+<div class="chips" id="locs"></div>
+<div id="list"></div>
+<div id="modal" class="modal"><div class="mcard">
+  <div class="mh" id="mh">Куда переместить?</div>
+  <div class="chips" id="mlocs"></div>
+  <button class="mclose" id="mclose">Отмена</button>
+</div></div>
+<div class="bar">
+  <a class="back" href="wall.html">← Стена</a>
+  <button class="btn" id="save" disabled>Сохранить</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PRODUCTS = [], STOCK = {}, LOCS = [], LOCID = new Map(), curLoc = null, rows = new Map(); // id -> {p, was, val}
+function rebuildLocs(){
+  const seen = new Map(); LOCID = new Map();
+  PRODUCTS.forEach(x => { const k = x.locn || 'Без локации'; seen.set(k, (seen.get(k) || 0) + 1); if (x.loc && x.locn) LOCID.set(x.locn, x.loc); });
+  LOCS = [...seen.entries()].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+async function load(){
+  const ts = '?ts=' + Date.now();
+  try {
+    const [p, s] = await Promise.all([
+      fetch('/local/kitchen/products.json' + ts, {cache:'no-store'}).then(r => r.json()),
+      fetch('/local/kitchen/stock.json' + ts, {cache:'no-store'}).then(r => r.json()).catch(() => [])
+    ]);
+    PRODUCTS = Array.isArray(p) ? p : [];
+    STOCK = {}; (s || []).forEach(x => { STOCK[x.id] = Number(x.a) || 0; });
+  } catch(e){ $('sub').textContent = 'Нет данных: ' + (e.message || e); return; }
+  rebuildLocs();
+  // default: location with most stock (else first)
+  let best = LOCS[0][0], bestN = -1;
+  const cnt = {}; PRODUCTS.forEach(x => { const k = x.locn || 'Без локации'; if (STOCK[x.id] > 0) cnt[k] = (cnt[k] || 0) + 1; });
+  for (const [k] of LOCS) if ((cnt[k] || 0) > bestN) { bestN = cnt[k] || 0; best = k; }
+  renderLocs(); pick(best);
+  window.__errs = window.__errs || [];
+}
+function renderLocs(){
+  const c = $('locs'); c.innerHTML = '';
+  LOCS.forEach(([name, n]) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (name === curLoc ? ' sel' : '');
+    b.innerHTML = esc(name) + '<small>' + n + '</small>';
+    b.onclick = () => pick(name);
+    c.appendChild(b);
+  });
+}
+function pick(name){
+  curLoc = name; rows = new Map();
+  PRODUCTS.filter(x => (x.locn || 'Без локации') === name).forEach(x => {
+    rows.set(x.id, {p: x, was: STOCK[x.id] || 0, val: STOCK[x.id] || 0});
+  });
+  renderLocs(); renderList(); updSub();
+}
+function renderList(){
+  const box = $('list'); box.innerHTML = '';
+  if (!rows.size){ box.innerHTML = '<div class="empty">В этой локации нет продуктов</div>'; return; }
+  const arr = [...rows.values()].sort((a,b) => (b.was > 0 ? 1 : 0) - (a.was > 0 ? 1 : 0) || String(a.p.name).localeCompare(String(b.p.name)));
+  arr.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'prow' + (r.val !== r.was ? ' chg' : '');
+    el.dataset.id = r.p.id;
+    el.innerHTML =
+      '<div class="pn">' + esc(r.p.name) + '<small>' + esc(r.p.u || 'шт') + ' · ' + esc(r.p.g || '') + '</small></div>' +
+      '<button class="locb" aria-label="переместить">📍</button>' +
+      '<div class="qty">' +
+        '<button class="minus" aria-label="минус">−</button>' +
+        '<input type="number" inputmode="decimal" step="any" min="0" value="' + r.val + '">' +
+        '<button class="plus" aria-label="плюс">+</button>' +
+      '</div>' +
+      '<div class="was">было ' + r.was + '</div>' +
+      '<div class="st"></div>';
+    const inp = el.querySelector('input');
+    const set = v => { r.val = Math.max(0, Math.round(v * 100) / 100); inp.value = r.val; el.classList.toggle('chg', r.val !== r.was); updSub(); };
+    el.querySelector('.locb').onclick = () => openMove(r);
+    el.querySelector('.minus').onclick = () => set(r.val - 1);
+    el.querySelector('.plus').onclick = () => set(r.val + 1);
+    inp.addEventListener('input', () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (isFinite(v)) { r.val = v; el.classList.toggle('chg', r.val !== r.was); updSub(); } });
+    inp.addEventListener('change', () => set(isFinite(parseFloat(inp.value)) ? parseFloat(inp.value) : r.was));
+    box.appendChild(el);
+  });
+}
+function changedRows(){ return [...rows.values()].filter(r => r.val !== r.was); }
+function updSub(){
+  const n = changedRows().length;
+  $('sub').textContent = curLoc + ' · ' + rows.size + ' продуктов · изменено ' + n;
+  $('save').disabled = n === 0 || $('save').dataset.busy === '1';
+  $('save').textContent = n ? 'Сохранить изменения (' + n + ')' : 'Сохранить';
+}
+function openMove(r){
+  $('mh').textContent = 'Куда: ' + r.p.name;
+  const mc = $('mlocs'); mc.innerHTML = '';
+  LOCS.forEach(([name]) => {
+    if (name === r.p.locn) return;
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = name;
+    b.onclick = () => doMove(r, name); mc.appendChild(b);
+  });
+  $('modal').classList.add('on');
+}
+async function doMove(r, name){
+  const locId = LOCID.get(name);
+  if (!locId) { $('mh').textContent = 'Нет id локации для «' + name + '»'; return; }
+  const started = Date.now();
+  $('mclose').disabled = true; $('mh').textContent = 'Перемещаю: ' + r.p.name + ' → ' + name + '…';
+  try {
+    const resp = await fetch('/api/webhook/kitchen_move_931b95d8b84b', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: r.p.id, name: r.p.name, location_id: locId, location: name})});
+    if (!resp.ok) throw new Error('webhook ' + resp.status);
+    let out = null;
+    for (let i = 0; i < 24; i++){
+      await new Promise(w => setTimeout(w, 500));
+      try {
+        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+        if (j && j.ts && j.action === 'move' && new Date(j.ts).getTime() >= started - 1500 && j.product_id === r.p.id) { out = j; break; }
+      } catch(e){}
+    }
+    if (out && out.ok) {
+      const moved = r.p.name;
+      r.p.loc = locId; r.p.locn = name;
+      rows.delete(r.p.id);
+      rebuildLocs(); $('modal').classList.remove('on'); renderLocs(); renderList(); updSub();
+      $('sub').textContent = '✓ ' + moved + ' → ' + name + ' · ' + curLoc;
+    } else {
+      $('mh').textContent = 'Ошибка: ' + ((out && out.error) || 'нет ответа');
+    }
+  } catch(e){ $('mh').textContent = 'Ошибка: ' + (e.message || e); }
+  finally { $('mclose').disabled = false; }
+}
+$('mclose').onclick = () => $('modal').classList.remove('on');
+async function save(){
+  const list = changedRows();
+  if (!list.length) return;
+  $('save').dataset.busy = '1'; updSub(); $('save').textContent = 'Сохраняю…';
+  let ok = 0, fail = 0;
+  for (const r of list) {
+    const rowEl = document.querySelector('.prow[data-id="' + r.p.id + '"]');
+    const started = Date.now();
+    try {
+      const resp = await fetch('/api/webhook/kitchen_inventory_aaf6ee7f08c2', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({barcode: '', name: r.p.name, amount: r.val})});
+      if (!resp.ok) throw new Error('webhook ' + resp.status);
+      let out = null;
+      for (let i = 0; i < 20; i++){
+        await new Promise(w => setTimeout(w, 500));
+        try {
+          const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+          if (j && j.ts && j.action === 'inventory' && new Date(j.ts).getTime() >= started - 1500 && (j.name === r.p.name || j.product_id === r.p.id)) { out = j; break; }
+        } catch(e){}
+      }
+      if (out && out.ok) {
+        ok++; r.was = r.val;
+        if (rowEl) { rowEl.classList.remove('chg','err'); rowEl.classList.add('ok'); rowEl.querySelector('.was').textContent = 'было ' + r.was; rowEl.querySelector('.st').textContent = '✓'; rowEl.querySelector('.st').className = 'st ok'; }
+      } else {
+        fail++;
+        if (rowEl){ rowEl.classList.remove('chg'); rowEl.classList.add('err'); rowEl.querySelector('.st').textContent = '!'; rowEl.querySelector('.st').className = 'st err'; }
+      }
+    } catch(e){
+      fail++;
+      if (rowEl){ rowEl.classList.remove('chg'); rowEl.classList.add('err'); rowEl.querySelector('.st').textContent = '!'; rowEl.querySelector('.st').className = 'st err'; }
+    }
+  }
+  delete $('save').dataset.busy;
+  $('sub').textContent = 'Готово: сохранено ' + ok + (fail ? ', ошибок ' + fail : '') + ' · ' + curLoc;
+  updSub();
+  if (!fail) { STOCK = Object.fromEntries([...rows.values()].map(r => [r.p.id, r.val])); }
+  // keep the saved values on screen (stock.json refreshes only every 15 min)
+  if (!fail) changedRows().forEach(r => { const el = document.querySelector('.prow[data-id="' + r.p.id + '"]'); if (el) { el.classList.remove('chg'); } });
+}
+$('save').onclick = save;
+window.addEventListener('error', e => { (window.__errs = window.__errs || []).push(String(e.message)); });
+window.addEventListener('unhandledrejection', e => { (window.__errs = window.__errs || []).push(String(e.reason)); });
+load();
+</script>
+</body>
+</html>

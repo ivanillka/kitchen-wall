@@ -1,0 +1,148 @@
+# Kitchen wall — remote UI control (Franky / HA scripts → wall.html)
+# Scripts write a command into input_text.kitchen_wall_cmd; wall.html is subscribed to
+# state_changed and executes it. Commands: screen:<kitchen|baby|apps|map|storage>,
+# open:<page>.html, app:<name> (SNAP.apps match, opens in-wall overlay), back.
+# The value gets a random suffix so repeating the same command still fires an event.
+
+input_text:
+  kitchen_wall_cmd:
+    name: Kitchen wall command (UI)
+    max: 255
+
+script:
+  kitchen_wall_show_screen:
+    alias: "Kitchen wall: show screen"
+    description: "Switch the wall screen: kitchen | baby | apps | map | storage"
+    mode: queued
+    fields:
+      screen:
+        description: "kitchen, baby, apps, map, storage"
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - variables:
+          s: "{{ screen | default('kitchen') | string | trim | lower }}"
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.kitchen_wall_cmd
+          value: "screen:{{ s }}|{{ range(1, 99999) | random }}"
+
+  kitchen_wall_open_page:
+    alias: "Kitchen wall: open page"
+    description: "Open a local kitchen page inside the wall: cook | scan | recount"
+    mode: queued
+    fields:
+      page:
+        description: "cook, scan, recount (or a relative url like cook.html)"
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - variables:
+          p: "{{ page | default('cook') | string | trim | lower }}"
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.kitchen_wall_cmd
+          value: "open:{{ p if ('.html' in p or '/' in p) else (p ~ '.html') }}|{{ range(1, 99999) | random }}"
+
+  kitchen_wall_open_app:
+    alias: "Kitchen wall: open app"
+    description: >-
+      Open an external app in the wall's overlay with a Back bar (jellyfin, grocy,
+      home assistant, n8n, paperless, vps guard, openclaw)
+    mode: queued
+    fields:
+      app:
+        description: "app name, e.g. jellyfin | grocy | home assistant | n8n"
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.kitchen_wall_cmd
+          value: "app:{{ app | default('') | string | trim }}|{{ range(1, 99999) | random }}"
+
+  kitchen_wall_back:
+    alias: "Kitchen wall: back"
+    description: "Close the app overlay on the wall and return to the Apps screen"
+    mode: queued
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.kitchen_wall_cmd
+          value: "back|{{ range(1, 99999) | random }}"
+
+  kitchen_wall_volume:
+    alias: "Kitchen wall: set volume"
+    description: "Set assistant/media/system volume of the wall (0-100)"
+    mode: queued
+    fields:
+      value:
+        description: "0-100"
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - action: number.set_value
+        continue_on_error: true
+        target:
+          entity_id:
+            - number.kitchen_wall_assistant_volume
+            - number.kitchen_wall_media_volume
+            - number.kitchen_wall_volume
+        data:
+          value: "{{ value | default(45) | int }}"
+
+  kitchen_wall_brightness:
+    alias: "Kitchen wall: set brightness"
+    description: "Set wall screen brightness (0-100)"
+    mode: queued
+    fields:
+      value:
+        description: "0-100"
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - action: rest_command.kitchen_wall_set_brightness
+        continue_on_error: true
+        data:
+          brightness: "{{ value | default(50) | int }}"
+
+  kitchen_wall_reload:
+    alias: "Kitchen wall: reload page"
+    description: "Перезагрузить страницу стены (если iframe ушёл/застрял)"
+    mode: single
+    sequence:
+      - condition: template
+        value_template: >-
+          {% set src = states('input_text.voice_last_source') %}
+          {% set at = states('input_datetime.voice_last_source_at') %}
+          {% set fresh = at not in ['unknown', 'unavailable', ''] and (as_timestamp(now()) - as_timestamp(at)) < 120 %}
+          {{ (not fresh) or src in ['', 'assist_satellite.kitchen_wall_assist_satellite'] }}
+      - action: button.press
+        target:
+          entity_id: button.kitchen_wall_reload_page

@@ -1,0 +1,104 @@
+# Kitchen — stock add from the scanner
+#
+# scan.html POSTs {"barcode","name","amount","location_id","expires"} to the
+# webhook; the automation passes the fields to stock_add.py inside HA core
+# (the SSH add-on has no python3). The script finds the product by barcode
+# (product_barcodes table), creates it if new, then POSTs stock/products/{id}/add.
+# It writes /config/www/kitchen/last_add.json, which the page polls for the result.
+#
+# NOTE: do NOT pipe trigger.json through base64_encode here — HA passes a
+# template Wrapper and base64_encode then raises
+# "TypeError: a bytes-like object is required, not 'Wrapper'".
+
+shell_command:
+  kitchen_stock_add: >-
+    python3 /config/scripts/stock_add.py '{{ barcode }}' '{{ name }}' '{{ amount }}' '{{ location_id }}' '{{ expires }}' '{{ link_to }}' '{{ unit }}'
+  kitchen_stock_open: >-
+    python3 /config/scripts/stock_open.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
+  kitchen_stock_consume: >-
+    python3 /config/scripts/stock_consume.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
+  kitchen_stock_inventory: >-
+    python3 /config/scripts/stock_inventory.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
+  kitchen_stock_move: >-
+    python3 /config/scripts/stock_move.py '{{ id }}' '{{ name }}' '{{ location_id }}' '{{ location }}'
+
+automation:
+  - alias: "Kitchen — add stock from scanner"
+    id: kitchen_stock_add
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_stock_2065f8aed248
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_add
+        data:
+          barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          amount: "{{ trigger.json.amount | default(1) }}"
+          location_id: "{{ trigger.json.location_id | default(12) }}"
+          expires: "{{ trigger.json.expires | default('') | string | replace(\"'\", \"\") }}"
+          link_to: "{{ trigger.json.link_to | default('') }}"
+          unit: "{{ trigger.json.unit | default('') | string | replace(\"'\", \"\") }}"
+    mode: queued
+
+  - alias: "Kitchen — mark product opened from scanner"
+    id: kitchen_stock_open
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_open_faacefdf8f2e
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_open
+        data:
+          barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          amount: "{{ trigger.json.amount | default(1) }}"
+    mode: queued
+
+  - alias: "Kitchen — consume (ate) from scanner"
+    id: kitchen_stock_consume
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_consume_c082cf02bfd9
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_consume
+        data:
+          barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          amount: "{{ trigger.json.amount | default(1) }}"
+    mode: queued
+
+  - alias: "Kitchen — inventory recount from scanner"
+    id: kitchen_stock_inventory
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_inventory_aaf6ee7f08c2
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_inventory
+        data:
+          barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          amount: "{{ trigger.json.amount | default(0) }}"
+    mode: queued
+
+  - alias: "Kitchen — move product to another location"
+    id: kitchen_stock_move
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_move_931b95d8b84b
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_move
+        data:
+          id: "{{ trigger.json.id | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          location_id: "{{ trigger.json.location_id | default(0) }}"
+          location: "{{ trigger.json.location | default('') | string | replace(\"'\", \"\") }}"
+    mode: queued

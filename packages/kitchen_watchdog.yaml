@@ -1,0 +1,85 @@
+# Kitchen Wall watchdog (pre-mortem #2)
+# The wall goes dark (FreeKiosk stuck on "Waiting for application…", KS crashed/updated)
+# → after 10 min: notify your phone + try to bring Kiosk Satellite back and reload the page.
+# One alert per outage: input_boolean.kitchen_wall_watchdog_alerted is cleared when it is back.
+
+input_boolean:
+  kitchen_wall_watchdog_alerted:
+    name: Kitchen wall watchdog alerted
+    icon: mdi:tablet-alert
+
+rest_command:
+  kitchen_wall_launch_ks:
+    url: "http://TABLET_IP:8080/api/mode"
+    method: post
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    content_type: "application/json"
+    payload: '{"mode":"external_app","package":"me.jxl.kiosk_satellite"}'
+    timeout: 15
+
+automation:
+  - id: kitchen_wall_watchdog
+    alias: "Kitchen wall: watchdog (offline / satellite unavailable 10 min)"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.kitchen_wall_online
+        to: "off"
+        for:
+          minutes: 10
+      - platform: state
+        entity_id: assist_satellite.kitchen_wall_assist_satellite
+        to: "unavailable"
+        for:
+          minutes: 10
+    condition:
+      - condition: state
+        entity_id: input_boolean.kitchen_wall_watchdog_alerted
+        state: "off"
+    action:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.kitchen_wall_watchdog_alerted
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Kitchen Wall"
+          message: >-
+            Стена недоступна 10 мин ({{ 'нет связи' if is_state('binary_sensor.kitchen_wall_online', 'off') else 'спутник недоступен' }}). Пробую перезапустить.
+          data:
+            tag: kitchen_wall_watchdog
+      - action: rest_command.kitchen_wall_launch_ks
+        continue_on_error: true
+      - delay:
+          seconds: 15
+      - action: rest_command.kitchen_wall_screen_on
+        continue_on_error: true
+      - action: button.press
+        continue_on_error: true
+        target:
+          entity_id: button.kitchen_wall_reload_page
+
+  - id: kitchen_wall_watchdog_clear
+    alias: "Kitchen wall: watchdog clear (back online)"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.kitchen_wall_online
+        to: "on"
+      - platform: state
+        entity_id: assist_satellite.kitchen_wall_assist_satellite
+        to: "idle"
+    condition:
+      - condition: state
+        entity_id: input_boolean.kitchen_wall_watchdog_alerted
+        state: "on"
+    action:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.kitchen_wall_watchdog_alerted
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Kitchen Wall"
+          message: "✅ Стена снова на связи."
+          data:
+            tag: kitchen_wall_watchdog

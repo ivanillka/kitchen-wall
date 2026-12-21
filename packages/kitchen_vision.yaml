@@ -1,0 +1,18 @@
+# Kitchen — identify a product from a photo (OpenRouter vision via stock_vision.py)
+shell_command:
+  kitchen_vision: >-
+    python3 /config/scripts/stock_vision.py '{{ image }}'
+
+automation:
+  - alias: "Kitchen — recognise product photo"
+    id: kitchen_vision
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_vision_a214cca0641c
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_vision
+        data:
+          image: "{{ trigger.json.image | default('') }}"
+    mode: queued

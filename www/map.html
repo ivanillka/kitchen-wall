@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Карта квартиры</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121821; --line:#22303f; --ink:#e6edf3; --dim:#8b9bb0; --acc:#5eead4; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  header { display:flex; align-items:center; gap:12px; padding:8px 14px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; letter-spacing:.04em; font-weight:600; }
+  header .sub { color:var(--dim); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header button { background:#16202c; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  header button:hover { border-color:var(--acc); }
+  header button.act { background:var(--acc); color:#04231e; border-color:var(--acc); font-weight:600; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .pill.on { color:#04231e; background:var(--acc); border-color:var(--acc); }
+  main { flex:1; display:flex; min-height:0; }
+  #mapwrap { flex:1; min-width:0; position:relative; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+  svg#plan { height:100%; width:100%; touch-action:none; }
+  .room { cursor:pointer; }
+  .room polygon { fill:var(--c); fill-opacity:.42; stroke:var(--c); stroke-width:6; stroke-opacity:.85; transition:fill-opacity .15s; }
+  .room:hover polygon { fill-opacity:.42; }
+  .room.sel polygon { fill-opacity:.5; stroke:var(--acc); }
+  .room.edsel polygon { stroke-dasharray:18 10; stroke:var(--acc); stroke-width:6; fill-opacity:.36; }
+  .room text { fill:#eef4fa; font-weight:600; pointer-events:none; paint-order:stroke; stroke:#0b0f14; stroke-width:6px; stroke-linejoin:round; }
+  .room text.m2 { fill:#bcd; font-weight:400; }
+  .room .dot { fill:var(--acc); opacity:0; }
+  .room.active .dot { opacity:1; }
+  .vh { fill:#0b0f14; stroke:#5eead4; stroke-width:4; cursor:grab; }
+  .vh:hover { fill:#5eead4; }
+  .mid { fill:#0b0f14; stroke:#5eead4; stroke-width:3; stroke-dasharray:5 4; cursor:copy; }
+  .lbl { fill:#5eead4; opacity:.55; cursor:move; }
+  .fitem { cursor:grab; user-select:none; }
+  .ditem { cursor:pointer; user-select:none; }
+  #palette { position:absolute; left:10px; bottom:10px; display:flex; flex-wrap:wrap; gap:6px; max-width:64%;
+    background:rgba(18,24,33,.94); border:1px solid var(--line); border-radius:12px; padding:8px; }
+  #palette button { font-size:22px; width:44px; height:44px; border-radius:10px; border:1px solid var(--line); background:#16202c; cursor:pointer; }
+  #palette button:hover { border-color:var(--acc); }
+  #itembar { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; background:rgba(18,24,33,.94);
+    border:1px solid var(--line); border-radius:12px; padding:6px; }
+  #itembar button { font-size:18px; width:42px; height:42px; border-radius:10px; border:1px solid var(--line); background:#16202c; color:var(--ink); cursor:pointer; }
+  #panel { width:340px; max-width:42vw; border-left:1px solid var(--line); background:var(--panel); padding:14px 14px 24px; overflow:auto; }
+  #panel h2 { margin:2px 0 2px; font-size:20px; }
+  #panel .note { color:var(--dim); font-size:12px; margin-bottom:12px; }
+  .dev { display:flex; align-items:center; gap:10px; padding:8px 6px; border-top:1px solid var(--line); }
+  .dev .nm { flex:1; font-size:14px; }
+  .dev .st { font-size:12px; color:var(--dim); text-align:right; min-width:86px; }
+  .dev .st.on { color:#7ee787; }
+  .dev button { background:#1b2634; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; }
+  .dev button:hover { border-color:var(--acc); color:var(--acc); }
+  .hint { color:var(--dim); font-size:12px; margin-top:10px; line-height:1.5; }
+  .rbtn { display:block; width:100%; text-align:left; margin:6px 0; padding:8px 10px; border-radius:8px; border:1px solid var(--line);
+    background:#16202c; color:var(--ink); font-size:14px; cursor:pointer; }
+  .rbtn:hover { border-color:var(--acc); }
+  .rbtn.act { border-color:var(--acc); color:var(--acc); }
+  #toast { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:#0f2530; border:1px solid var(--acc);
+    color:var(--acc); padding:8px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:99; }
+  #toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>КАРТА КВАРТИРЫ</h1>
+    <span class="sub">Žižkov-1513-02 · 47,24 м² (отапл. 45,70)</span>
+    <div class="tools">
+      <button id="btnUndo" hidden title="Отменить (Ctrl+Z)">↶</button>
+      <button id="btnEdit">✏️ Редактировать</button>
+      <button id="btnSave" hidden>💾 Сохранить</button>
+      <button id="btnReset" hidden>↺ Сброс</button>
+      <span class="pill" id="pill">● подключение…</span>
+    </div>
+  </header>
+  <main>
+    <div id="mapwrap">
+      <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="palette" hidden></div>
+      <div id="itembar" hidden>
+        <button data-act="rot" title="повернуть">⟳</button>
+        <button data-act="minus" title="меньше">−</button>
+        <button data-act="plus" title="больше">+</button>
+        <button data-act="del" title="удалить">🗑</button>
+      </div>
+    </div>
+    <aside id="panel"><div class="hint">Нажми на комнату на плане — покажу устройства этой комнаты и дам ими управлять.</div></aside>
+  </main>
+</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NS="http://www.w3.org/2000/svg";
+
+const HA={ws:null,connected:false,states:{},token:null,_id:1,_pending:{},
+  connect(){ if(!/^https?:$/.test(location.protocol)) return;
+    fetch("wall-token.txt",{cache:"no-store"}).then(r=>r.text()).then(tok=>{ HA.token=(tok||"").trim(); if(!HA.token) throw new Error("no token");
+      const url=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/websocket";
+      const ws=new WebSocket(url); HA.ws=ws; ws.onmessage=ev=>HA._on(JSON.parse(ev.data));
+      ws.onclose=()=>{ HA.connected=false; pill(); setTimeout(()=>HA.connect(),5000); };
+    }).catch(()=>setTimeout(()=>HA.connect(),5000)); },
+  _on(m){ if(m.type==="auth_required"){ HA.ws.send(JSON.stringify({type:"auth",access_token:HA.token})); return; }
+    if(m.type==="auth_ok"){ HA.connected=true; pill(); HA._init(); return; }
+    if(m.type==="result"){ const f=HA._pending[m.id]; if(f){ delete HA._pending[m.id]; f(m);} return; }
+    if(m.type==="event"){ const ev=m.event; if(ev&&ev.event_type==="state_changed"){ const id=ev.data.entity_id; HA.states[id]=ev.data.new_state; onState(id);} } },
+  send(p){ return new Promise(res=>{ const id=HA._id++; HA._pending[id]=res; HA.ws.send(JSON.stringify(Object.assign({id},p))); }); },
+  async _init(){ const r=await HA.send({type:"get_states"}); if(r.success){ r.result.forEach(s=>HA.states[s.entity_id]=s); }
+    await HA.send({type:"subscribe_events",event_type:"state_changed"}); renderPanel(); refreshRooms(); },
+  call(domain,service,data){ return HA.send({type:"call_service",domain,service,service_data:data||{}}); }
+};
+function pill(){ const p=$("#pill"); p.textContent=HA.connected?"● HA live":"● offline"; p.classList.toggle("on",HA.connected); }
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),2000); }
+
+let MAP=null, SEL=null;
+const ED={on:false, room:null, item:null, drag:null, dirty:false};
+let UNDO=[];
+const svg=$("#plan");
+const FURN=[["sofa","🛋️"],["bed","🛏️"],["table","🪑"],["chair","🪑"],["stove","🍳"],["fridge","🧊"],["toilet","🚽"],["bath","🛁"],["tv","📺"],["plant","🪴"],["wardrobe","🗄️"],["washer","🧺"],["door","🚪"],["sink","🚰"]];
+const DICON={light:"💡",switch:"🔌",climate:"🌡️",media:"📺",vacuum:"🤖",sensor:"📟"};
+const SNAP=5;
+
+function roomDevices(id){ return (MAP.devices||[]).filter(d=>d.room===id); }
+function ptsStr(poly){ return poly.map(p=>p[0].toFixed(0)+","+p[1].toFixed(0)).join(" "); }
+function svgPt(ev){ const pt=svg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function sn(v){ return Math.round(v/SNAP)*SNAP; }
+function snapState(){ UNDO.push(JSON.stringify({rooms:MAP.rooms.map(r=>({id:r.id,poly:r.poly.map(p=>p.slice()),label:r.label.slice()})), items:JSON.parse(JSON.stringify(MAP.items||[])), devices:MAP.devices.map(d=>({entity:d.entity,x:d.x,y:d.y}))})); if(UNDO.length>50) UNDO.shift(); $("#btnUndo").disabled=false; }
+function doUndo(){ if(!UNDO.length) return; const s=JSON.parse(UNDO.pop()); s.rooms.forEach(x=>{ const r=MAP.rooms.find(y=>y.id===x.id); if(r){ r.poly=x.poly; r.label=x.label; } }); MAP.items=s.items; if(s.devices) s.devices.forEach(x=>{ const d=(MAP.devices||[]).find(y=>y.entity===x.entity); if(d){ d.x=x.x; d.y=x.y; } }); ED.dirty=true; paint(); }
+
+function devicePos(d, i){
+  if (d.x==null || d.y==null){
+    const r=MAP.rooms.find(x=>x.id===d.room); const c=r?r.label:[540,600];
+    d.x = sn(c[0]+((i%3)-1)*46); d.y = sn(c[1]+70+Math.floor(i/3)*42);
+  }
+  return [d.x,d.y];
+}
+function buildSVG(){
+  svg.setAttribute("viewBox", MAP.viewBox||"0 0 1080 1353"); svg.innerHTML="";
+  const gGrid=document.createElementNS(NS,"g"); gGrid.id="gGrid"; gGrid.style.display="none";
+  for(let x=0;x<=1080;x+=50){ const l=document.createElementNS(NS,"line"); l.setAttribute("x1",x); l.setAttribute("y1",0); l.setAttribute("x2",x); l.setAttribute("y2",1353); l.setAttribute("stroke","#22303f"); l.setAttribute("opacity", x%100? .35:.7); gGrid.appendChild(l); }
+  for(let y=0;y<=1353;y+=50){ const l=document.createElementNS(NS,"line"); l.setAttribute("y1",y); l.setAttribute("y2",y); l.setAttribute("x1",0); l.setAttribute("x2",1080); l.setAttribute("stroke","#22303f"); l.setAttribute("opacity", y%100? .35:.7); gGrid.appendChild(l); }
+  svg.appendChild(gGrid);
+  MAP.rooms.forEach(r=>{
+    const g=document.createElementNS(NS,"g"); g.setAttribute("class","room"); g.dataset.id=r.id; g.style.setProperty("--c",r.color);
+    const poly=document.createElementNS(NS,"polygon"); poly.setAttribute("points", ptsStr(r.poly)); g.appendChild(poly);
+    const t=document.createElementNS(NS,"text"); t.setAttribute("x",r.label[0]); t.setAttribute("y",r.label[1]-4); t.setAttribute("text-anchor","middle"); t.setAttribute("font-size","30"); t.textContent=r.name; g.appendChild(t);
+    if(r.m2){ const t2=document.createElementNS(NS,"text"); t2.setAttribute("class","m2"); t2.setAttribute("x",r.label[0]); t2.setAttribute("y",r.label[1]+26); t2.setAttribute("text-anchor","middle"); t2.setAttribute("font-size","22"); t2.textContent=String(r.m2).replace(".",",")+" м²"; g.appendChild(t2); }
+    const c=document.createElementNS(NS,"circle"); c.setAttribute("class","dot"); c.setAttribute("cx",r.label[0]); c.setAttribute("cy",r.label[1]+50); c.setAttribute("r",7); g.appendChild(c);
+    g._poly=poly; g._t=t; svg.appendChild(g);
+  });
+  const gi=document.createElementNS(NS,"g"); gi.id="gItems"; svg.appendChild(gi);
+  const gd=document.createElementNS(NS,"g"); gd.id="gDev"; svg.appendChild(gd);
+  paint();
+}
+function paint(){
+  const gg=$("#gGrid"); if(gg) gg.style.display=ED.on?"":"none";
+  svg.querySelectorAll(".room").forEach(g=>{ const r=MAP.rooms.find(x=>x.id===g.dataset.id);
+    g._poly.setAttribute("points", ptsStr(r.poly));
+    g._t.setAttribute("x",r.label[0]); g._t.setAttribute("y",r.label[1]-4);
+    const t2=g.querySelector("text.m2"); if(t2){ t2.setAttribute("x",r.label[0]); t2.setAttribute("y",r.label[1]+26); }
+    const c=g.querySelector(".dot"); c.setAttribute("cx",r.label[0]); c.setAttribute("cy",r.label[1]+50);
+    g.classList.toggle("sel", r.id===SEL); g.classList.toggle("edsel", r.id===ED.room);
+  });
+  const gi=$("#gItems"); gi.innerHTML="";
+  (MAP.items||[]).forEach(it=>{
+    const t=document.createElementNS(NS,"text"); t.setAttribute("class","fitem"); t.dataset.id=it.id;
+    t.setAttribute("x",it.x); t.setAttribute("y",it.y); t.setAttribute("font-size",Math.round(44*(it.s||1)));
+    t.setAttribute("text-anchor","middle"); t.setAttribute("dominant-baseline","central");
+    t.setAttribute("transform","rotate("+(it.r||0)+" "+it.x+" "+it.y+")");
+    const f=FURN.find(f=>f[0]===it.t); t.textContent=f?f[1]:"▫";
+    if(ED.item===it.id&&ED.on) t.setAttribute("style","filter:drop-shadow(0 0 6px #5eead4)");
+    gi.appendChild(t);
+  });
+  const gd=$("#gDev"); gd.innerHTML="";
+  (MAP.devices||[]).forEach((d,i)=>{ const [x,y]=devicePos(d,i);
+    const g=document.createElementNS(NS,"g"); g.setAttribute("class","ditem"); g.dataset.entity=d.entity; g.setAttribute("transform","translate("+x+","+y+")");
+    const c=document.createElementNS(NS,"circle"); c.setAttribute("r",16); c.setAttribute("fill","#121821"); c.setAttribute("stroke","#7aa2c9"); c.setAttribute("stroke-width","2.5"); g.appendChild(c);
+    const st=HA.states[d.entity]; const on=st&&(st.state==="on"||st.state==="playing"||st.state==="heat");
+    if(on) c.setAttribute("fill","#0d3a2e");
+    const e=document.createElementNS(NS,"text"); e.setAttribute("font-size","18"); e.setAttribute("text-anchor","middle"); e.setAttribute("dominant-baseline","central"); e.textContent=DICON[d.kind]||"▫"; g.appendChild(e);
+    const tt=document.createElementNS(NS,"title"); tt.textContent=d.name; g.appendChild(tt);
+    gd.appendChild(g);
+  });
+  svg.querySelectorAll(".vh,.mid,.lbl").forEach(e=>e.remove());
+  if(ED.on&&ED.room){
+    const r=MAP.rooms.find(x=>x.id===ED.room);
+    r.poly.forEach((p,i)=>{ const q=r.poly[(i+1)%r.poly.length]; const m=document.createElementNS(NS,"circle"); m.setAttribute("class","mid"); m.setAttribute("cx",(p[0]+q[0])/2); m.setAttribute("cy",(p[1]+q[1])/2); m.setAttribute("r",9); m.dataset.room=r.id; m.dataset.i=i; svg.appendChild(m); });
+    r.poly.forEach((p,i)=>{ const c=document.createElementNS(NS,"circle"); c.setAttribute("class","vh"); c.setAttribute("cx",p[0]); c.setAttribute("cy",p[1]); c.setAttribute("r",15); c.dataset.room=r.id; c.dataset.i=i; svg.appendChild(c); });
+    const lb=document.createElementNS(NS,"circle"); lb.setAttribute("class","lbl"); lb.setAttribute("cx",r.label[0]); lb.setAttribute("cy",r.label[1]); lb.setAttribute("r",12); lb.dataset.room=r.id; svg.appendChild(lb);
+  }
+  $("#itembar").hidden=!(ED.on&&ED.item);
+  $("#btnUndo").hidden=!ED.on;
+}
+
+svg.addEventListener("pointerdown", ev=>{
+  const t=ev.target, p=svgPt(ev);
+  if(!ED.on){
+    if(t.classList.contains("ditem")){ const d=(MAP.devices||[]).find(x=>x.entity===t.dataset.entity); if(d&&(d.kind==="light"||d.kind==="switch")) HA.call(d.entity.split(".")[0],"toggle",{entity_id:d.entity}); else toast(d?d.name+" — "+ (HA.states[d.entity]?HA.states[d.entity].state:"?"):""); return; }
+    const g=t.closest&&t.closest(".room"); if(g) select(g.dataset.id); return;
+  }
+  if(t.classList.contains("vh")){ ED.room=t.dataset.room; ED.drag={kind:"vert",room:t.dataset.room,i:+t.dataset.i}; snapState(); ev.preventDefault(); return; }
+  if(t.classList.contains("mid")){ const r=MAP.rooms.find(x=>x.id===t.dataset.room), i=+t.dataset.i; const a=r.poly[i],b=r.poly[(i+1)%r.poly.length]; snapState(); r.poly.splice(i+1,0,[sn((a[0]+b[0])/2),sn((a[1]+b[1])/2)]); ED.room=r.id; ED.drag={kind:"vert",room:r.id,i:i+1}; ED.dirty=true; paint(); ev.preventDefault(); return; }
+  if(t.classList.contains("lbl")){ ED.drag={kind:"label",room:t.dataset.room,p}; snapState(); ev.preventDefault(); return; }
+  if(t.classList.contains("fitem")){ ED.item=t.dataset.id; ED.drag={kind:"item",id:t.dataset.id,p}; snapState(); paint(); ev.preventDefault(); return; }
+  if(t.classList.contains("ditem")){ ED.drag={kind:"dev",entity:t.dataset.entity,p}; snapState(); ev.preventDefault(); return; }
+  const g=t.closest&&t.closest(".room");
+  if(g){ ED.room=g.dataset.id; ED.item=null; const r=MAP.rooms.find(x=>x.id===ED.room); ED.drag={kind:"room",room:r.id,p,poly:r.poly.map(a=>a.slice()),label:r.label.slice()}; snapState(); renderPanel(); paint(); ev.preventDefault(); return; }
+  ED.item=null; ED.room=null; paint(); renderPanel();
+});
+window.addEventListener("pointermove", ev=>{
+  if(!ED.drag) return; const p=svgPt(ev), d=ED.drag;
+  if(d.kind==="vert"){ const r=MAP.rooms.find(x=>x.id===d.room); r.poly[d.i]=[sn(p.x),sn(p.y)]; ED.dirty=true; paint(); }
+  else if(d.kind==="room"){ const r=MAP.rooms.find(x=>x.id===d.room); const dx=sn(p.x-d.p.x),dy=sn(p.y-d.p.y); r.poly=d.poly.map(a=>[sn(a[0]+dx),sn(a[1]+dy)]); r.label=[sn(d.label[0]+dx),sn(d.label[1]+dy)]; ED.dirty=true; paint(); }
+  else if(d.kind==="label"){ const r=MAP.rooms.find(x=>x.id===d.room); r.label=[sn(p.x),sn(p.y)]; ED.dirty=true; paint(); }
+  else if(d.kind==="item"){ const it=(MAP.items||[]).find(x=>x.id===d.id); if(it){ it.x=sn(p.x); it.y=sn(p.y); ED.dirty=true; paint(); } }
+  else if(d.kind==="dev"){ const d0=(MAP.devices||[]).find(x=>x.entity===d.entity); if(d0){ d0.x=sn(p.x); d0.y=sn(p.y); ED.dirty=true; paint(); } }
+});
+window.addEventListener("pointerup", ()=>{ ED.drag=null; });
+svg.addEventListener("dblclick", ev=>{
+  if(!ED.on) return; const t=ev.target;
+  if(t.classList.contains("vh")){ const r=MAP.rooms.find(x=>x.id===t.dataset.room); if(r.poly.length>3){ snapState(); r.poly.splice(+t.dataset.i,1); ED.dirty=true; paint(); toast("Вершина удалена"); } }
+});
+document.addEventListener("keydown", e=>{ if((e.ctrlKey||e.metaKey)&&e.key==="z"){ e.preventDefault(); doUndo(); } });
+
+function buildPalette(){ const pal=$("#palette"); pal.innerHTML=""; FURN.forEach(f=>{ const b=document.createElement("button"); b.textContent=f[1]; b.title=f[0];
+  b.addEventListener("click", ()=>{ const r=MAP.rooms.find(x=>x.id===ED.room)||MAP.rooms.find(x=>x.id===SEL)||MAP.rooms[0]; snapState();
+    const it={id:"i"+Date.now().toString(36), t:f[0], x:sn(r.label[0]), y:sn(r.label[1]+70), r:0, s:1}; MAP.items=MAP.items||[]; MAP.items.push(it); ED.item=it.id; ED.dirty=true; paint(); }); pal.appendChild(b); }); }
+$("#itembar").addEventListener("click", ev=>{
+  const b=ev.target.closest("button"); if(!b||!ED.item) return; const it=(MAP.items||[]).find(x=>x.id===ED.item); if(!it) return; snapState();
+  const a=b.dataset.act;
+  if(a==="rot") it.r=((it.r||0)+45)%360;
+  if(a==="plus") it.s=Math.min(3,Math.round((it.s||1)*1.25*100)/100);
+  if(a==="minus") it.s=Math.max(0.4,Math.round((it.s||1)/1.25*100)/100);
+  if(a==="del"){ MAP.items=MAP.items.filter(x=>x.id!==it.id); ED.item=null; }
+  ED.dirty=true; paint();
+});
+
+$("#btnEdit").addEventListener("click", ()=>{ ED.on=!ED.on; $("#btnEdit").classList.toggle("act",ED.on);
+  $("#btnEdit").textContent=ED.on?"✔ Готово":"✏️ Редактировать";
+  $("#btnSave").hidden=!ED.on; $("#btnReset").hidden=!ED.on; $("#palette").hidden=!ED.on;
+  if(ED.on&&!$("#palette").children.length) buildPalette();
+  if(!ED.on){ ED.room=null; ED.item=null; ED.drag=null; }
+  renderPanel(); paint(); });
+$("#btnSave").addEventListener("click", ()=>{ const out=JSON.parse(JSON.stringify(MAP));
+  const bytes=new TextEncoder().encode(JSON.stringify(out)); let s=""; for(const b of bytes) s+=String.fromCharCode(b); const b64=btoa(s);
+  HA.call("shell_command","map_save",{data:b64}).then(r=>{ if(r&&r.success){ ED.dirty=false; toast("💾 Сохранено"); } else toast("Ошибка сохранения"); }).catch(()=>toast("Ошибка сохранения")); });
+$("#btnReset").addEventListener("click", ()=>{ if(!ED.dirty||confirm("Сбросить изменения?")) location.reload(); });
+$("#btnUndo").addEventListener("click", doUndo);
+window.addEventListener("beforeunload", e=>{ if(ED.dirty){ e.preventDefault(); e.returnValue=""; } });
+
+function select(id){ SEL=id; renderPanel(); paint(); }
+function stateText(d, st){ if(!st) return "…"; const s=st.state;
+  if(d.kind==="climate"){ const cur=st.attributes&&st.attributes.current_temperature; return (s==="heat"?"🔥 ":"")+s+(cur!=null?" · "+cur+"°":""); }
+  if(s==="on") return "вкл"; if(s==="off") return "выкл"; if(s==="unavailable"||s==="unknown") return "н/д"; return s; }
+function renderPanel(){
+  const p=$("#panel");
+  if(ED.on){
+    let h='<h2>Редактор</h2><div class="note">Выбери комнату — прави её, двигай мебель и устройства.</div>';
+    MAP.rooms.forEach(r=>{ h+=`<button class="rbtn ${ED.room===r.id?"act":""}" data-redit="${r.id}">${esc(r.name)}${r.m2?" · "+String(r.m2).replace(".",",")+" м²":""}</button>`; });
+    h+=`<button class="rbtn" id="btnAddRoom">＋ Добавить комнату</button>`;
+    h+=`<button class="rbtn" id="btnDelRoom">🗑 Удалить комнату</button>`;
+    h+='<div class="hint"><b>Как:</b><br>• клик по комнате → ручки-вершины<br>• тяни ● вершину, ○ — вставить, двойной клик по ● — удалить<br>• тяни ●(аква) — имя, тяни заливку — вся комната<br>• мебель — из палитры внизу; устройства — серые кружки, тяни и кликай<br>• шаг сетки 50, привязка 5 · Ctrl+Z — отменить</div>';
+    p.innerHTML=h;
+    p.querySelectorAll("button[data-redit]").forEach(b=>b.addEventListener("click", ()=>{ ED.room=b.dataset.redit; ED.item=null; renderPanel(); paint(); }));
+    $("#btnAddRoom").addEventListener("click", ()=>{ snapState(); const id="r"+Date.now().toString(36);
+      MAP.rooms.push({id:id,name:"Комната",note:"",color:"#5eead4",m2:null,poly:[[540,300],[740,300],[740,500],[540,500]],label:[640,400]});
+      ED.room=id; ED.dirty=true; renderPanel(); paint(); });
+    $("#btnDelRoom").addEventListener("click", ()=>{ if(!ED.room) return toast("Выбери комнату"); const r=MAP.rooms.find(x=>x.id===ED.room); if(!confirm("Удалить комнату «"+r.name+"»?")) return; snapState(); MAP.rooms=MAP.rooms.filter(x=>x.id!==ED.room); ED.room=null; ED.dirty=true; renderPanel(); paint(); });
+    return;
+  }
+  if(!SEL){ p.innerHTML='<div class="hint">Нажми на комнату на плане.</div>'; return; }
+  const r=MAP.rooms.find(x=>x.id===SEL), devs=roomDevices(SEL);
+  let h=`<h2>${esc(r.name)}</h2><div class="note">${esc(r.note||"")}</div>`;
+  if(!devs.length) h+='<div class="hint">Устройства этой комнаты ещё не размечены.</div>';
+  devs.forEach(d=>{ const st=HA.states[d.entity]; const on=st&&(st.state==="on"||st.state==="playing"||st.state==="heat"); const can=(d.kind==="light"||d.kind==="switch");
+    h+=`<div class="dev" data-entity="${d.entity}"><div class="nm">${esc(d.name)}</div><div class="st ${on?"on":""}">${esc(stateText(d,st))}</div>${can?`<button data-toggle="${d.entity}">переключить</button>`:""}</div>`; });
+  h+='<div class="hint">План: Dyson-карта (≈137 px/м), площади — Paperless PLOCHY_Žižkov-1513-02. Жёлтые no-go зоны не учитываются.</div>';
+  p.innerHTML=h;
+  p.querySelectorAll("button[data-toggle]").forEach(b=>b.addEventListener("click", ()=>{ const e=b.dataset.toggle; HA.call(e.split(".")[0],"toggle",{entity_id:e}); }));
+  refreshRooms();
+}
+function onState(id){ if(MAP&&MAP.devices.some(d=>d.entity===id)) renderPanel(); paint(); }
+function refreshRooms(){ svg.querySelectorAll(".room").forEach(g=>{ const act=roomDevices(g.dataset.id).some(d=>{ const s=HA.states[d.entity]; return s&&(s.state==="on"||s.state==="playing"||s.state==="heat"); }); g.classList.toggle("active",act); }); }
+
+fetch("map.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{ MAP=j; if(!MAP.items) MAP.items=[]; MAP.devices=(MAP.devices||[]).map(d=>({...d})); buildSVG(); select("living"); });
+pill(); HA.connect(); setInterval(pill,2000);
+</script>
+</body>
+</html>

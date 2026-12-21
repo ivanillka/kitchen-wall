@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Кухня — карта хранения</title>
+<style>
+  :root{
+    --bg:#0a0f15; --bg2:#0f1722; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8;
+    --acc:#5eead4; --acc2:#38bdf8; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:
+      radial-gradient(1200px 700px at 20% -10%, #142536 0%, transparent 60%),
+      radial-gradient(900px 600px at 110% 110%, #101f2b 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  body{display:flex;flex-direction:column;}
+  header{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;
+    background:linear-gradient(180deg, rgba(20,31,44,.95), rgba(15,24,34,.7));
+    border-bottom:1px solid var(--line);backdrop-filter:blur(6px);}
+  header h1{font-size:17px;margin:0;letter-spacing:.02em;font-weight:700;}
+  .back{color:var(--dim);text-decoration:none;font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:rgba(20,31,44,.6);}
+  .back:hover{color:var(--acc);border-color:var(--acc);}
+  .pill{margin-left:auto;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:rgba(20,31,44,.6);}
+  .pill.on{color:var(--acc);border-color:rgba(94,234,212,.4);}
+  button{background:linear-gradient(180deg,#1a2634,#131c27);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;font-size:12.5px;cursor:pointer;transition:.15s;}
+  button:hover{border-color:var(--acc);color:var(--acc);}
+  button.act{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 1px rgba(94,234,212,.3) inset;}
+  main{flex:1;display:flex;min-height:0;}
+  #mapwrap{flex:1;min-width:0;padding:12px;overflow:auto;}
+  svg#plan{width:100%;height:100%;min-height:460px;display:block;}
+  .sec{cursor:pointer;}
+  .sec rect.box{transition:filter .15s, fill-opacity .15s;}
+  .sec:hover rect.box{fill-opacity:.34;}
+  .sec.sel rect.box{fill-opacity:.42;stroke-width:3;filter:drop-shadow(0 0 10px rgba(94,234,212,.45));}
+  .sec .nm{fill:#f1f7fd;font-weight:700;pointer-events:none;}
+  .sec .ic{font-size:22px;pointer-events:none;}
+  .sec .ct{fill:#a8bcce;font-weight:500;pointer-events:none;}
+  .sec .lt{fill:#98adc0;font-weight:500;pointer-events:none;}
+  .sec .line{stroke:#38506a;stroke-width:1.5;opacity:.7;}
+  .sec .cntbadge{fill:#0f1722;stroke-opacity:0;font-weight:700;pointer-events:none;}
+  .hnd{fill:var(--acc);cursor:nwse-resize;}
+
+  #panel{width:350px;border-left:1px solid var(--line);padding:14px 16px;overflow:auto;
+    background:linear-gradient(180deg, rgba(19,28,39,.9), rgba(13,20,29,.95));}
+  #panel h2{margin:0 0 10px;font-size:16.5px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  #panel .hint{color:var(--dim);font-size:13px;}
+  #secName{width:100%;background:#101a25;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 10px;font-size:14px;margin-bottom:8px;}
+  #panel label{font-size:10.5px;color:var(--dim);display:block;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.08em;}
+  #secLoc,.lvlLoc,#addTarget{width:100%;background:#101a25;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 9px;font-size:12.5px;}
+  .items{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;font-size:12px;
+    background:rgba(16,26,37,.9);border:1px solid var(--line);}
+  .chip .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  .chip .x{color:#f87171;cursor:pointer;font-weight:700;padding:0 1px;}
+  .chip.ok{border-color:rgba(94,234,212,.45);}
+  .chip .st{color:var(--acc);font-size:10px;}
+  .lvl{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:rgba(17,27,38,.55);}
+  .lvlHead{font-size:12.5px;color:#c7d6e5;font-weight:600;margin-bottom:2px;}
+  .lvlNote{font-size:11px;color:var(--dim);margin-bottom:4px;line-height:1.35;}
+  .lvlLoc{width:100%;margin:4px 0 6px;font-size:11.5px;padding:5px 6px;}
+  .lvlLocTxt{font-size:11px;color:var(--dim);margin-bottom:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .lvFill{color:var(--acc);cursor:pointer;border:1px solid rgba(94,234,212,.35);border-radius:99px;padding:2px 8px;font-size:10.5px;background:rgba(94,234,212,.06);}
+  .lvlName{width:100%;background:#101a25;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:5px 7px;font-size:12px;margin-bottom:4px;}
+  #addQ{width:100%;background:#101a25;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 11px;font-size:13px;margin-top:6px;}
+  #addList{max-height:200px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:10px;display:none;background:#0e1721;}
+  #addList div{padding:8px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #18232f;}
+  #addList div:hover{background:#152030;color:var(--acc);}
+  #btnDel{margin-top:10px;border-color:#5b2b2b;color:#f87171;}
+  #btnFill{margin-top:8px;}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#132030;border:1px solid var(--acc);
+    border-radius:10px;padding:9px 16px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+  #toast.on{opacity:1;}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="storage.html">← Хранение</a>
+  <h1>🍳 Кухня · карта хранения</h1>
+  <span class="pill" id="pill">● …</span>
+  <button id="btnAdd" hidden>＋ раздел</button>
+  <button id="btnEdit">✏️ Редактировать</button>
+  <button id="btnSave" hidden>💾 Сохранить</button>
+</header>
+<main>
+  <div id="mapwrap"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <aside id="panel"><div class="hint">Нажми на раздел кухни, чтобы увидеть и назначить продукты.</div></aside>
+</main>
+<div id="toast"></div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const GROUPS={"Молочное и яйца":"#7ec8ff","Мясо и рыба":"#ff8a8a","Овощи и зелень":"#7ee787","Фрукты и цитрус":"#ffd27e",
+  "Соусы и приправы":"#d7a6ff","Специи и соль":"#c9a878","Бакалея и макароны":"#e0c766","Масла":"#f0d58c",
+  "Сладкое и напитки":"#ff8fd0","Консервы и заготовки":"#8fd8c0","Прочее":"#9aa7b5"};
+const ICONS={vitrine:"🪟",up1:"🗄️",up2:"🗄️",up3:"🗄️",work1:"🍽️",sink:"🚰",work2:"🍽️",low1:"🍽️",low2:"🧺",low3:"🗑️",
+  cooktop:"🔥",fridge:"🧊",freezer:"❄️",pant_shelf:"📚",pant_floor:"🧺",floor:"🧹",above_fridge:"📦"};
+
+const HA={ws:null,connected:false,token:null,_id:1,_pending:{},
+  connect(){ if(!/^https?:$/.test(location.protocol)) return;
+    fetch("wall-token.txt",{cache:"no-store"}).then(r=>r.text()).then(tok=>{
+      HA.token=(tok||"").trim(); if(!HA.token) throw new Error("no token");
+      const url=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/websocket";
+      const ws=new WebSocket(url); HA.ws=ws; ws.onmessage=ev=>HA._on(JSON.parse(ev.data));
+      ws.onclose=()=>{ HA.connected=false; pill(); setTimeout(()=>HA.connect(),5000); };
+    }).catch(()=>setTimeout(()=>HA.connect(),5000)); },
+  _on(m){ if(m.type==="auth_required"){ HA.ws.send(JSON.stringify({type:"auth",access_token:HA.token})); return; }
+    if(m.type==="auth_ok"){ HA.connected=true; pill(); return; }
+    if(m.type==="result"){ const f=HA._pending[m.id]; if(f){ delete HA._pending[m.id]; f(m); } } },
+  send(p){ return new Promise(res=>{ const id=HA._id++; HA._pending[id]=res; HA.ws.send(JSON.stringify(Object.assign({id},p))); }); },
+  call(d,s,data){ return HA.send({type:"call_service",domain:d,service:s,service_data:data||{}}); }
+};
+function pill(){ const p=$("#pill"); p.textContent=HA.connected?"● HA live":"● offline"; p.classList.toggle("on",HA.connected); }
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),2000); }
+
+let K=null, PRODS=[], STOCK={}, LOCS=[], sel=null, edit=false, drag=null, dirty=false;
+const svg=$("#plan"), P_BY_ID={};
+function secById(id){ return K.sections.find(s=>s.id===id); }
+function svgPt(ev){ const pt=svg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function locName(id){ const l=LOCS.find(x=>x.id===id); return l?l.name:("loc "+id); }
+function fontFor(w){ return Math.max(11, Math.min(20, Math.round(w/13))); }
+
+function render(){
+  if(!K) return;
+  svg.setAttribute("viewBox", K.viewBox||"0 0 1140 780");
+  svg.innerHTML="";
+  // defs: soft shadow
+  const defs=document.createElementNS(NS,"defs");
+  defs.innerHTML='<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.35"/></filter>';
+  svg.appendChild(defs);
+  K.sections.forEach(sec=>{
+    const g=document.createElementNS(NS,"g");
+    g.setAttribute("class","sec"+(sec.id===sel?" sel":""));
+    g.dataset.id=sec.id;
+    const r=document.createElementNS(NS,"rect");
+    r.setAttribute("class","box");
+    r.setAttribute("x",sec.x); r.setAttribute("y",sec.y); r.setAttribute("width",sec.w); r.setAttribute("height",sec.h);
+    r.setAttribute("rx",14); r.setAttribute("fill",sec.color); r.setAttribute("fill-opacity",".24");
+    r.setAttribute("stroke",sec.color); r.setAttribute("stroke-opacity",".85"); r.setAttribute("stroke-width",2.5);
+    r.setAttribute("filter","url(#soft)");
+    g.appendChild(r);
+
+    const ic=document.createElementNS(NS,"text"); ic.setAttribute("class","ic");
+    ic.setAttribute("x",sec.x+16); ic.setAttribute("y",sec.y+30); ic.textContent=ICONS[sec.id]||"📦";
+    g.appendChild(ic);
+
+    const fs=fontFor(sec.w);
+    const nm=document.createElementNS(NS,"text"); nm.setAttribute("class","nm");
+    nm.setAttribute("x",sec.x+46); nm.setAttribute("y",sec.y+28); nm.setAttribute("font-size",fs);
+    nm.textContent=sec.name;
+    g.appendChild(nm);
+
+    const ct=document.createElementNS(NS,"text"); ct.setAttribute("class","ct");
+    ct.setAttribute("x",sec.x+sec.w-16); ct.setAttribute("y",sec.y+28); ct.setAttribute("text-anchor","end"); ct.setAttribute("font-size",13);
+    ct.textContent=(sec.items?sec.items.length:0)+" шт";
+    g.appendChild(ct);
+
+    // shelves inside the box
+    const lvls=sec.levels||[];
+    if(lvls.length){
+      const top=sec.y+46, avail=sec.h-58, rh=avail/lvls.length;
+      lvls.forEach((lv,i)=>{
+        const yy=top+i*rh;
+        const ln=document.createElementNS(NS,"line"); ln.setAttribute("class","line");
+        ln.setAttribute("x1",sec.x+12); ln.setAttribute("x2",sec.x+sec.w-12); ln.setAttribute("y1",yy); ln.setAttribute("y2",yy);
+        g.appendChild(ln);
+        const t=document.createElementNS(NS,"text"); t.setAttribute("class","lt");
+        t.setAttribute("x",sec.x+16); t.setAttribute("y",yy+15); t.setAttribute("font-size",Math.max(10,Math.min(13,rh*0.42)));
+        t.textContent=lv.name + (lv.loc?" · "+locName(lv.loc):"");
+        g.appendChild(t);
+        const n=document.createElementNS(NS,"text"); n.setAttribute("class","ct");
+        n.setAttribute("x",sec.x+sec.w-16); n.setAttribute("y",yy+15); n.setAttribute("text-anchor","end"); n.setAttribute("font-size",11.5);
+        n.textContent=(lv.items?lv.items.length:0)+" шт";
+        g.appendChild(n);
+      });
+    } else if(sec.loc){
+      const t=document.createElementNS(NS,"text"); t.setAttribute("class","lt");
+      t.setAttribute("x",sec.x+16); t.setAttribute("y",sec.y+sec.h-14); t.setAttribute("font-size",12);
+      t.textContent="Grocy: "+locName(sec.loc);
+      g.appendChild(t);
+    }
+    if(edit){
+      const hd=document.createElementNS(NS,"rect"); hd.setAttribute("class","hnd");
+      hd.setAttribute("x",sec.x+sec.w-16); hd.setAttribute("y",sec.y+sec.h-16); hd.setAttribute("width",16); hd.setAttribute("height",16); hd.setAttribute("rx",4);
+      hd.dataset.h="1"; g.appendChild(hd);
+    }
+    g.addEventListener("pointerdown", onDown);
+    svg.appendChild(g);
+  });
+}
+
+function onDown(ev){
+  const g=ev.currentTarget; const id=g.dataset.id; const sec=secById(id);
+  if(!sec) return;
+  if(ev.target.dataset && ev.target.dataset.h){ sel=id; render(); startDrag(ev, sec, "resize"); return; }
+  if(edit){ sel=id; render(); startDrag(ev, sec, "move"); return; }
+  sel=id; render(); panel();
+}
+function startDrag(ev, sec, mode){
+  const p0=svgPt(ev);
+  drag={id:sec.id,mode:mode,px:p0.x,py:p0.y,x0:sec.x,y0:sec.y,w0:sec.w,h0:sec.h};
+  ev.preventDefault();
+}
+window.addEventListener("pointermove", ev=>{
+  if(!drag) return;
+  const p=svgPt(ev); const dx=p.x-drag.px, dy=p.y-drag.py;
+  const sec=secById(drag.id); if(!sec) return;
+  if(drag.mode==="move"){ sec.x=Math.round(drag.x0+dx); sec.y=Math.round(drag.y0+dy); }
+  else { sec.w=Math.max(70,Math.round(drag.w0+dx)); sec.h=Math.max(60,Math.round(drag.h0+dy)); }
+  dirty=true; render();
+});
+window.addEventListener("pointerup", ()=>{ if(drag){ drag=null; panel(); } });
+
+let ADD_TO="";
+function chipFor(p, attrs){
+  const st=STOCK[p.id];
+  const col=GROUPS[p.g]||"#9aa7b5";
+  return '<span class="chip'+(st?' ok':'')+'">'+(st?'<span class="st">●</span>':'')+'<span class="dot" style="background:'+col+'"></span>'+esc(p.name)+' '+attrs+'</span>';
+}
+function lvlChips(sec,li,lv){
+  const its=lv.items.map(id=>P_BY_ID[id]||{id,name:"#"+id});
+  if(!its.length) return '<span class="hint">пусто</span>';
+  return its.map(p=>chipFor(p,'<span class="x" data-rmlv="'+li+':'+p.id+'">×</span>')).join("");
+}
+
+function findOnMap(pid){
+  const p=P_BY_ID[pid]; if(!p) return;
+  let sec=null, lvl=null;
+  K.sections.forEach(s=>{
+    if((s.items||[]).includes(+pid)) sec=s;
+    (s.levels||[]).forEach(l=>{ if((l.items||[]).includes(+pid)){ sec=s; lvl=l; } });
+  });
+  if(!sec){ K.sections.forEach(s=>{
+    if(s.loc==p.loc) sec=s;
+    (s.levels||[]).forEach(l=>{ if(l.loc==p.loc){ sec=s; lvl=l; } });
+  }); }
+  if(sec){ sel=sec.id; render(); panel(); toast('📍 '+p.name+(lvl ? ' → '+lvName(lvl) : ' → '+sec.name)); }
+  else toast('📍 '+p.name+': место не найдено');
+}
+function lvName(lv){ return lv.name; }
+function panel(){
+  const el=$("#panel");
+  const sec=secById(sel);
+  if(!sec){ el.innerHTML='<div class="hint">Нажми на раздел кухни, чтобы увидеть и назначить продукты.</div>'; return; }
+  sec.levels=sec.levels||[];
+  const items=sec.items.map(id=>P_BY_ID[id]||{id,name:"#"+id});
+  let h="";
+  h+='<h2>'+(ICONS[sec.id]||"📦")+' '+(edit?'' : esc(sec.name))+'</h2>';
+  if(edit) h+='<input id="secName" value="'+esc(sec.name)+'">';
+  h+='<label>Grocy локация</label><select id="secLoc"><option value="">— не привязано —</option>'
+    + LOCS.map(l=>'<option value="'+l.id+'"'+(sec.loc==l.id?' selected':'')+'>'+esc(l.name)+'</option>').join("")
+    + '</select>';
+  h+='<label>Продукты в разделе ('+items.length+')</label><div class="items">';
+  if(items.length) h+=items.map(p=>chipFor(p,'<span class="x" data-rm="'+p.id+'">×</span>')).join("");
+  else h+='<span class="hint">пусто</span>';
+  h+='</div>';
+
+  h+='<label>Полки / уровни ('+sec.levels.length+')</label>';
+  if(sec.levels.length){
+    sec.levels.forEach((lv,li)=>{
+      h+='<div class="lvl">';
+      if(edit) h+='<input class="lvlName" data-lvi="'+li+'" value="'+esc(lv.name)+'">';
+      else h+='<div class="lvlHead">'+esc(lv.name)+'</div>';
+      if(lv.note) h+='<div class="lvlNote">'+esc(lv.note)+'</div>';
+      if(edit){
+        h+='<select class="lvlLoc" data-lvi="'+li+'"><option value="">— Grocy локация —</option>'
+          + LOCS.map(l=>'<option value="'+l.id+'"'+(lv.loc==l.id?' selected':'')+'>'+esc(l.name)+'</option>').join("")
+          + '</select>';
+      } else if(lv.loc){
+        h+='<div class="lvlLocTxt">Grocy: '+esc(locName(lv.loc))+' <span class="lvFill" data-lvi="'+li+'">⇩ взять ('+PRODS.filter(p=>p.loc===lv.loc).length+')</span></div>';
+      }
+      h+='<div class="items">'+lvlChips(sec,li,lv)+'</div></div>';
+    });
+  } else h+='<span class="hint">нет полок</span>';
+  if(edit) h+='<button id="btnAddLvl" style="margin-top:6px">＋ полка</button>';
+
+  h+='<label>Куда добавить</label><select id="addTarget"><option value="">Раздел (без полки)</option>'
+    + sec.levels.map((lv,i)=>'<option value="'+i+'"'+(ADD_TO===String(i)?' selected':'')+'>'+esc(lv.name)+'</option>').join("")
+    + '</select>';
+  h+='<input id="addQ" placeholder="＋ добавить продукт…"><div id="addList"></div>';
+  if(sec.loc) h+='<button id="btnFill">⇩ взять из Grocy локации ('+PRODS.filter(p=>p.loc===sec.loc).length+')</button>';
+  if(edit) h+='<button id="btnDel">🗑 Удалить раздел</button>';
+  el.innerHTML=h;
+
+  if(edit){
+    $("#secName").addEventListener("input", e=>{ sec.name=e.target.value; dirty=true; render(); });
+    $("#btnDel").addEventListener("click", ()=>{ K.sections=K.sections.filter(s=>s.id!==sec.id); sel=null; dirty=true; render(); panel(); });
+    el.querySelectorAll(".lvlName").forEach(inp=>inp.addEventListener("input", e=>{
+      const li=+inp.dataset.lvi; if(sec.levels[li]){ sec.levels[li].name=e.target.value; dirty=true; }
+    }));
+    el.querySelectorAll(".lvlLoc").forEach(selL=>selL.addEventListener("change", ()=>{
+      const li=+selL.dataset.lvi; if(sec.levels[li]){ sec.levels[li].loc = selL.value? +selL.value : null; dirty=true; panel(); }
+    }));
+    const al=el.querySelector("#btnAddLvl"); if(al) al.addEventListener("click", ()=>{
+      sec.levels.push({id:sec.id+"_l"+(sec.levels.length+1)+"_"+Date.now().toString(36), name:"Полка "+(sec.levels.length+1), items:[]});
+      dirty=true; render(); panel();
+    });
+  }
+  $("#secLoc").addEventListener("change", e=>{ sec.loc=e.target.value? +e.target.value : null; dirty=true; });
+  var fill=el.querySelector('#btnFill'); if(fill) fill.addEventListener('click', ()=>{
+    PRODS.filter(p=>p.loc===sec.loc).forEach(p=>{ if(!sec.items.includes(p.id)) sec.items.push(p.id); });
+    dirty=true; render(); panel();
+  });
+  el.querySelectorAll(".lvFill").forEach(x=>x.addEventListener("click", ()=>{
+    const li=+x.dataset.lvi; const lv=sec.levels[li]; if(!lv||!lv.loc) return;
+    PRODS.filter(p=>p.loc===lv.loc).forEach(p=>{ if(!lv.items.includes(p.id)) lv.items.push(p.id); });
+    dirty=true; render(); panel();
+  }));
+  el.querySelectorAll("[data-rm]").forEach(x=>x.addEventListener("click", ()=>{
+    sec.items=sec.items.filter(i=>i!==+x.dataset.rm); dirty=true; render(); panel();
+  }));
+  el.querySelectorAll("[data-rmlv]").forEach(x=>x.addEventListener("click", ()=>{
+    const parts=x.dataset.rmlv.split(":"); const li=+parts[0], pid=+parts[1];
+    if(sec.levels[li]) sec.levels[li].items=sec.levels[li].items.filter(i=>i!==pid);
+    dirty=true; render(); panel();
+  }));
+  const tgt=$("#addTarget");
+  tgt.addEventListener("change", e=>{ ADD_TO=e.target.value; });
+  const q=$("#addQ"), list=$("#addList");
+  q.addEventListener("input", ()=>{
+    const v=q.value.trim().toLowerCase();
+    if(!v){ list.style.display="none"; return; }
+    const host = ADD_TO==="" ? sec.items : (sec.levels[+ADD_TO]||sec.items).items;
+    const res=PRODS.filter(p=>p.name.toLowerCase().includes(v) && !host.includes(p.id)).slice(0,12);
+    list.innerHTML=res.map(p=>'<div data-add="'+p.id+'">'+esc(p.name)+'</div>').join("") || '<div style="color:#8b9bb0">—</div>';
+    list.style.display="block";
+    list.querySelectorAll("[data-add]").forEach(d=>d.addEventListener("click", ()=>{
+      const host2 = ADD_TO==="" ? sec.items : (sec.levels[+ADD_TO]||sec.items).items;
+      host2.push(+d.dataset.add); dirty=true; q.value=""; list.style.display="none"; render(); panel();
+    }));
+  });
+}
+
+function b64(str){ const bytes=new TextEncoder().encode(str); let s=""; for(const b of bytes) s+=String.fromCharCode(b); return btoa(s); }
+$("#btnEdit").addEventListener("click", ()=>{
+  edit=!edit; $("#btnEdit").classList.toggle("act",edit);
+  $("#btnEdit").textContent=edit?"✔ Готово":"✏️ Редактировать";
+  $("#btnSave").hidden=!edit; $("#btnAdd").hidden=!edit;
+  if(!edit) drag=null;
+  render(); panel();
+});
+$("#btnAdd").addEventListener("click", ()=>{
+  const id="sec"+Date.now().toString(36);
+  K.sections.push({id:id,name:"Новый раздел",x:40,y:40,w:200,h:120,color:"#6a7f8a",loc:null,items:[]});
+  sel=id; dirty=true; render(); panel();
+});
+$("#btnSave").addEventListener("click", ()=>{
+  const b=b64(JSON.stringify(K));
+  HA.call("shell_command","kitchen_save",{data:b}).then(r=>{ if(r&&r.success){ dirty=false; toast("💾 Сохранено"); } else toast("Ошибка сохранения"); }).catch(()=>toast("Ошибка сохранения"));
+});
+
+Promise.all([
+  fetch("kitchen.json",{cache:"no-store"}).then(r=>r.json()),
+  fetch("products.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>[]),
+  fetch("stock.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>[])
+]).then(([k,p,s])=>{
+  K=k; PRODS=p||[]; (s||[]).forEach(x=>STOCK[x.id]=x);
+  PRODS.forEach(p=>P_BY_ID[p.id]=p);
+  LOCS=[{id:3,name:"Холодильник"},{id:4,name:"Морозилка"},{id:5,name:"Шкаф 2 — завтраки, чай, кофе"},{id:6,name:"Шкаф 3 — консервы, масла"},{id:7,name:"Стеллаж 1"},{id:8,name:"Стеллаж 2"},{id:9,name:"Стеллаж 3"},{id:10,name:"Стеллаж 4 — банки и химия"},{id:11,name:"Пол — кладовка"},{id:12,name:"Прочее"}];
+  render(); panel();
+  const fp=new URLSearchParams(location.search).get('find'); if(fp) setTimeout(()=>findOnMap(fp), 300);
+}).catch(()=>{ $("#panel").innerHTML='<div class="hint">Не удалось загрузить kitchen.json</div>'; });
+
+HA.connect();
+</script>
+</body>
+</html>

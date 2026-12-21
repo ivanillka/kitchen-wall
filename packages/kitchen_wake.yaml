@@ -1,0 +1,187 @@
+# Kitchen Wall — smart wake / sleep / brightness (FreeKiosk REST API)
+#
+# Tablet: Samsung Tab A11 at TABLET_IP, FreeKiosk 2.1.1 Device Owner, REST API :8080
+# (X-Api-Key in secrets.yaml as freekiosk_api_key). HA core reaches it directly over LAN
+# (verified 2026-12-19 from the ssh add-on: GET /api/status → 200).
+#
+# Screen behaviour (verified on device 2026-12-19):
+#   POST /api/screen/off → lockNow(): screen really off, stays off (keepScreenOn doesn't fight it)
+#   POST /api/screen/on  → wakes the screen and restores the brightness set while off
+#   POST /api/brightness {"value": N} → N=0..100; disables auto-brightness (we manage it)
+#   GET  /api/screen → {on, brightness, screensaverActive}
+#
+# Rules:
+#   - fridge door opens while the screen is dark → wake (script.kitchen_wall_wake)
+#   - fridge door closed for 2 min → sleep; 22:30 → sleep
+#   - 07:00 → wake; brightness curve 70 (07–19) / 45 (19–22) / 18 (22–07) at wake,
+#     45 at 19:00, 30 at 21:30 (only if the screen is on)
+#   - the wall page heartbeat keeps binary_sensor.kitchen_wall_online on while the
+#     WebView is alive (it keeps running with the screen off)
+
+rest_command:
+  kitchen_wall_screen_on:
+    url: "http://TABLET_IP:8080/api/screen/on"
+    method: post
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    timeout: 10
+
+  kitchen_wall_screen_off:
+    url: "http://TABLET_IP:8080/api/screen/off"
+    method: post
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    timeout: 10
+
+  kitchen_wall_set_brightness:
+    url: "http://TABLET_IP:8080/api/brightness"
+    method: post
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    content_type: "application/json"
+    payload: '{"value": {{ brightness | int }}}'
+    timeout: 10
+
+
+sensor:
+  - platform: rest
+    name: Kitchen Wall Screen
+    unique_id: kitchen_wall_screen
+    resource: "http://TABLET_IP:8080/api/screen"
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    value_template: "{{ 'on' if value_json.data.on else 'off' }}"
+    json_attributes_path: "$.data"
+    json_attributes:
+      - brightness
+      - screensaverActive
+    scan_interval: 60
+    timeout: 10
+
+  - platform: rest
+    name: Kitchen Wall Battery
+    unique_id: kitchen_wall_battery
+    resource: "http://TABLET_IP:8080/api/battery"
+    headers:
+      X-Api-Key: !secret freekiosk_api_key
+    value_template: "{{ value_json.data.level }}"
+    unit_of_measurement: "%"
+    device_class: battery
+    json_attributes_path: "$.data"
+    json_attributes:
+      - temperature
+      - charging
+      - voltage
+      - health
+    scan_interval: 300
+    timeout: 10
+
+script:
+  kitchen_wall_wake:
+    alias: "Kitchen wall: wake"
+    mode: single
+    sequence:
+      - action: rest_command.kitchen_wall_screen_on
+        continue_on_error: true
+      - variables:
+          bright: >-
+            {% set h = now().hour + now().minute / 60 %}
+            {% if 7 <= h < 19 %}70{% elif 19 <= h < 22 %}45{% else %}18{% endif %}
+      - action: rest_command.kitchen_wall_set_brightness
+        continue_on_error: true
+        data:
+          brightness: "{{ bright }}"
+      - variables:
+          vol: >-
+            {% set h = now().hour + now().minute / 60 %}
+            {% if 7 <= h < 10 %}45{% elif 10 <= h < 19 %}70{% elif 19 <= h < 22 %}45{% else %}25{% endif %}
+      - action: number.set_value
+        continue_on_error: true
+        target:
+          entity_id:
+            - number.kitchen_wall_assistant_volume
+            - number.kitchen_wall_media_volume
+            - number.kitchen_wall_volume
+        data:
+          value: "{{ vol }}"
+
+  kitchen_wall_sleep:
+    alias: "Kitchen wall: sleep"
+    mode: single
+    sequence:
+      - action: rest_command.kitchen_wall_screen_off
+        continue_on_error: true
+
+automation:
+  - id: kitchen_wall_wake_on_fridge
+    alias: "Kitchen wall: wake on fridge door"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.fridge_door_up
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.kitchen_wall_online
+        state: "on"
+    action:
+      - action: script.kitchen_wall_wake
+
+  - id: kitchen_wall_sleep_idle
+    alias: "Kitchen wall: sleep after fridge closes / at night"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.fridge_door_up
+        to: "off"
+        for:
+          seconds: 30
+      - platform: time
+        at: "22:30:00"
+    action:
+      - action: script.kitchen_wall_sleep
+
+  - id: kitchen_wall_morning_wake
+    alias: "Kitchen wall: morning wake"
+    mode: single
+    trigger:
+      - platform: time
+        at: "07:00:00"
+    action:
+      - action: script.kitchen_wall_wake
+
+  - id: kitchen_wall_brightness_curve
+    alias: "Kitchen wall: brightness curve"
+    mode: single
+    trigger:
+      - platform: time
+        at: "19:00:00"
+      - platform: time
+        at: "21:30:00"
+    condition:
+      - condition: state
+        entity_id: sensor.kitchen_wall_screen
+        state: "on"
+    action:
+      - action: rest_command.kitchen_wall_set_brightness
+        data:
+          brightness: "{{ 45 if trigger.now.hour < 21 else 30 }}"
+
+  - id: kitchen_wall_volume_curve
+    alias: "Kitchen wall: volume curve"
+    mode: single
+    trigger:
+      - platform: time
+        at: "19:00:00"
+      - platform: time
+        at: "21:30:00"
+    action:
+      - action: number.set_value
+        continue_on_error: true
+        target:
+          entity_id:
+            - number.kitchen_wall_assistant_volume
+            - number.kitchen_wall_media_volume
+            - number.kitchen_wall_volume
+        data:
+          value: "{{ 45 if trigger.now.hour < 21 else 25 }}"
