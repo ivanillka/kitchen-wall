@@ -104,6 +104,9 @@ asking the ESP32 in another room never controls the kitchen screen.
   «гость» pill (with «до HH:MM» when `input_datetime.kitchen_wall_guest_until` is set), the **Малыш** tab and
   tailnet app tiles (Paperless, n8n, VPS, OpenClaw) are hidden, and the guarded scripts refuse `screen:baby`
   and those private apps while the flag is on; a once-per-minute automation turns guest mode off after that time.
+- **Mascot:** on `wall.html`, the purple robot companion stays above every screen (drag it anywhere; position
+  is saved in `localStorage` as `kw_mascot_pos`). It blinks, follows your finger or cursor, reacts to a tap,
+  and mirrors the wall voice satellite state (and the in-page mic chat when that is active).
 
 `script.kitchen_recipe_find` (see `packages/kitchen_recipe_search.yaml`) searches `recipes.json` by title, tag or
 ingredient, puts a short answer into `input_text.kitchen_recipe_answer` (for a voice agent to read aloud) and
