@@ -380,6 +380,7 @@
     if (!m) return;
     var dur = ms == null ? 450 : Number(ms) || 450;
     m.classList.add("poked");
+    applySprite(currentState());
     setTimeout(function () {
       m.classList.remove("poked");
       applySprite(currentState());
