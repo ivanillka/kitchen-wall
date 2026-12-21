@@ -116,7 +116,9 @@ asking the ESP32 in another room never controls the kitchen screen.
   Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot. The in-page voice chat
   transcript (`Слушаю…`, `Думаю…`, `Вы: …`, and the answer) is shown in the robot's bubble, and his mouth
   lip-syncs to the volume of TTS the page plays (WebAudio `AnalyserNode`; the satellite's own voice keeps the
-  keyframe talk animation).
+  keyframe talk animation). The idle state is drawn from a Street Fighter style frame-by-frame sprite strip
+  (`www/mascot/idle.png`, 6 generated frames, 256 px cells, `SPRITES` in `mascot.js`, 6 fps); states without a
+  strip fall back to the SVG rig until their frames exist.
 - **Fridge lines (`packages/kitchen_fridge_queue.yaml`):** every fridge-door opening gets one fresh line
   from Franky. The automation builds the candidate pool from live state (expiring products, the baby's age
   and feeding plan, shopping list count, fridge usage stats, running kitchen timers, usage tips) and
