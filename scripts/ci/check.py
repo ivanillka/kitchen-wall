@@ -235,6 +235,9 @@ def check_wall_page() -> list[str]:
         ("function mascotTips", "mascotTips helper missing"),
         ("function bubblePlace", "bubblePlace helper missing"),
         ("kwPop", "bubble pop keyframes missing"),
+        ("function mascotLip", "mascotLip lip-sync helper missing"),
+        ("function mascotLipStop", "mascotLipStop helper missing"),
+        ("#mascot.lip", "mascot lip-sync CSS class missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
