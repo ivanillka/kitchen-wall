@@ -24,6 +24,18 @@ button:active,
   transform: scale(0.97);
 }
 
+@media (max-width: 900px) {
+  header button,
+  .iconbtn,
+  #nav button,
+  .back,
+  .btn,
+  button.chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fx-ripple {
     animation: none;
