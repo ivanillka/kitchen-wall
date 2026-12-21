@@ -1,0 +1,116 @@
+# Kitchen Wall — answer card with clickable next actions
+#
+# After a voice answer the wall shows a light card: the assistant's text, then the
+# follow-up choices as big buttons. Tapping a choice continues the scenario without
+# voice (wall.html runs the pipeline with text input and plays the TTS answer).
+#
+# Transport (same idea as input_text.kitchen_announce): the card payload is a JSON file
+#   /config/www/kitchen/wall_card.json   (written by scripts/wall_card.py)
+# and input_text.kitchen_wall_card only carries a "<ms-ts>|<nonce>" wake-up value, because
+# an input_text is capped at 255 chars and the wall page may only subscribe to
+# state_changed (a non-admin token cannot subscribe to custom events).
+#
+# Who calls script.kitchen_wall_card: the conversation agent (OpenClaw free-form RU) as a
+# tool, once the script is exposed to Assist. Fields are LLM-facing, hence Russian.
+#
+# Tapping a choice = a new turn: wall.html sends assist_pipeline/run {start_stage: intent,
+# input: {text: <choice phrase>}} on the wall pipeline and plays the returned TTS.
+#
+# Card fields: text (required) · choices (up to 6) · title · icon · ttl (seconds, 20-1800).
+# choices accepts a list of strings, a string ("a; b; c" / one per line) or a mapping,
+# and "Кнопка => что сказать ассистенту" when the button label and the phrase differ.
+
+input_text:
+  kitchen_wall_card:
+    name: Kitchen wall card mailbox
+    max: 255
+
+shell_command:
+  kitchen_wall_card_write: "python3 /config/scripts/wall_card.py '{{ payload | base64_encode }}'"
+
+script:
+  kitchen_wall_card:
+    alias: "Kitchen wall: карточка ответа с выбором действий"
+    description: >-
+      Показать на кухонной стене светлую карточку с текстом ответа и кнопками
+      следующих действий. Вызови, когда после ответа есть что выбрать (продолжить,
+      открыть, уточнить). Нажатие кнопки продолжает разговор без голоса.
+    mode: queued
+    fields:
+      text:
+        description: "Текст ответа на карточке (то, что ты сказал голосом)"
+        required: true
+      choices:
+        description: >-
+          Варианты следующих действий, 2-5 коротких пунктов. Список строк, например
+          ["Открыть рецепт", "Другой рецепт", "Ничего"]; если надпись на кнопке и фраза
+          ассистенту различаются — "Надпись => фраза".
+      title:
+        description: "Заголовок карточки (необязательно), напр. «Поварёнок»"
+      icon:
+        description: "Эмодзи для карточки (необязательно), напр. «🍳»"
+      ttl:
+        description: "Через сколько секунд карточка сама закроется (20-1800, по умолчанию 240)"
+    sequence:
+      - variables:
+          # one template → one JSON string (Jinja renders a string, to_json escapes it)
+          card_json: >-
+            {% set raw = choices | default('') %}
+            {% set ns = namespace(items=[]) %}
+            {% if raw is string %}
+              {% set items = raw.replace(';', '\n').split('\n') %}
+            {% elif raw is mapping %}
+              {% for k, v in raw.items() %}
+                {% set ns.items = ns.items + [{'label': k | string, 'prompt': (v if v else k) | string}] %}
+              {% endfor %}
+              {% set items = ns.items %}
+            {% elif raw is iterable %}
+              {% set items = raw %}
+            {% else %}
+              {% set items = [] %}
+            {% endif %}
+            {% set ns2 = namespace(out=[]) %}
+            {% for it in items %}
+              {% if it is mapping %}
+                {% set lab = (it.get('label') or it.get('title') or it.get('text') or '') | string | trim %}
+                {% set prm = (it.get('prompt') or it.get('say') or it.get('text') or lab) | string | trim %}
+              {% else %}
+                {% set s = it | string | trim %}
+                {% if '=>' in s %}
+                  {% set parts = s.split('=>', 1) %}
+                  {% set lab = parts[0] | trim %}
+                  {% set prm = parts[1] | trim %}
+                {% else %}
+                  {% set lab = s %}
+                  {% set prm = s %}
+                {% endif %}
+              {% endif %}
+              {% if lab and ns2.out | length < 6 %}
+                {% set ns2.out = ns2.out + [{'label': lab[:48], 'prompt': (prm or lab)[:200]}] %}
+              {% endif %}
+            {% endfor %}
+            {% set ttls = ttl | default(240) | string | trim %}
+            {{ {'ts': (now().timestamp() * 1000) | int,
+                'ttl': (ttls if ttls else '240') | int(240),
+                'icon': (icon | default('') | string)[:8],
+                'title': (title | default('') | string | trim)[:60],
+                'text': (text | default('') | string | trim)[:600],
+                'choices': ns2.out} | to_json }}
+      - action: shell_command.kitchen_wall_card_write
+        data:
+          payload: "{{ card_json }}"
+        response_variable: card_written
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: >-
+              {{ card_written is defined and card_written.stdout is defined
+                 and '"ok": true' in (card_written.stdout | string) }}
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.kitchen_wall_card
+            data:
+              value: "{{ (now().timestamp() * 1000) | int }}|{{ range(1, 99999) | random }}"
+      - stop: >-
+          Карточка на стене обновлена: {{ (card_json | from_json).choices | length }} вариант(ов) для выбора.
