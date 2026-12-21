@@ -586,6 +586,8 @@ const HA = {
   },
   send(payload) { return new Promise(res => { const id = HA._id++; HA._pending[id] = res; HA.ws.send(JSON.stringify(Object.assign({ id }, payload))); }); },
   async _init() {
+    // a fresh socket: results and pipeline handlers of the previous one will never arrive
+    HA._pending = {}; HA._pipe = {};
     const r = await HA.send({ type: "get_states" });
     if (r.success) { r.result.forEach(st => HA.states[st.entity_id] = st); applyHA(); }
     await HA.send({ type: "subscribe_events", event_type: "state_changed" });
@@ -1245,8 +1247,24 @@ function askWall(text){
   HA.call("input_text", "set_value", { entity_id: "input_text.voice_last_source", value: "assist_satellite.kitchen_wall_assist_satellite" });
   HA.call("input_datetime", "set_datetime", { entity_id: "input_datetime.voice_last_source_at", datetime: _haLocalNow() });
   const id = HA._id++;
-  const tsBefore = CARD.ts;
-  let speech = "";
+  const tsBefore = CARD.ts, prevCard = CARD.cur;
+  let speech = "", done = false;
+  const finish = (msg) => {
+    if (done) return;
+    done = true;
+    clearTimeout(CARD._waitT);
+    delete HA._pipe[id]; delete HA._pending[id];
+    CARD.busy = false;
+    if (msg) {
+      toast(msg);
+      // a half-open socket (cloud relay) delivers no events at all: drop it, the page reconnects by itself
+      try { if (HA.ws) HA.ws.close(); } catch (e) {}
+      if (prevCard) { CARD.cur = null; cardShow(prevCard); }   // let the person tap again
+    }
+  };
+  // no run-end and no result: the run is lost — never stay "busy" forever
+  CARD._waitT = setTimeout(() => finish("Ассистент не ответил — нажмите ещё раз"), CARD.waitMs || 45000);
+  HA._pending[id] = function(m){ if (!m || !m.success) finish("Ошибка: " + (((m && m.error) || {}).message || "?")); };
   HA._pipe[id] = function(ev){
     try {
       if (!ev) return;
@@ -1267,17 +1285,20 @@ function askWall(text){
           } catch (e) {}
         }
       } else if (ev.type === "error") {
-        toast("Ошибка: " + ((ev.data && (ev.data.message || ev.data.code)) || "?"));
-        CARD.busy = false;
+        finish("Ошибка: " + ((ev.data && (ev.data.message || ev.data.code)) || "?"));
       } else if (ev.type === "run-end") {
         // the agent did not publish its own card (no choices) → show its answer text as a plain card
         if (speech && CARD.ts === tsBefore) cardShow({ ts: Date.now(), icon: "💬", title: "Ассистент", text: speech, choices: [], ttl: 240 });
-        CARD.busy = false;
+        finish();
       }
     } catch (e) { console.warn("card ask ev", e); }
   };
-  HA.ws.send(JSON.stringify({ id: id, type: "assist_pipeline/run", start_stage: "intent", end_stage: "tts",
-    input: { text: text }, pipeline: VOICE_PIPELINE, conversation_id: CARD.convId || null }));
+  try {
+    HA.ws.send(JSON.stringify({ id: id, type: "assist_pipeline/run", start_stage: "intent", end_stage: "tts",
+      input: { text: text }, pipeline: VOICE_PIPELINE, conversation_id: CARD.convId || null }));
+  } catch (e) {
+    finish("Ошибка связи — нажмите ещё раз");
+  }
 }
 function handleCardMailbox(st){
   if (!st || typeof st.state !== "string" || !st.state) return;
@@ -1360,7 +1381,7 @@ function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current 
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-l";
+const WALL_VER = "2026-12-21-m";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
