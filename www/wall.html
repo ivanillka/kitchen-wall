@@ -299,26 +299,54 @@
   .ann-sub{margin-top:16px; font-size:14px; color:var(--mut); letter-spacing:.08em;}
   #ann-close{margin-top:24px; padding:12px 26px; border-radius:14px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:16px; font-weight:700; cursor:pointer;}
 
+  /* ---------- mascot speech bubble ---------- */
+  @keyframes kwPop{from{opacity:0; transform:translateY(8px) scale(.96)} to{opacity:1; transform:none}}
+  #m-bubble{
+    position:fixed; z-index:46; opacity:0; pointer-events:none;
+    max-width:min(400px, 78vw);
+    background:#f7f8fa; color:#10141a; border-radius:22px;
+    padding:16px 20px; box-shadow:0 18px 50px rgba(0,0,0,.45);
+    font-size:clamp(17px, 2.2vh, 22px); font-weight:650; line-height:1.28;
+    white-space:pre-wrap;
+  }
+  #m-bubble.on{opacity:1; pointer-events:auto; animation:kwPop .18s ease-out;}
+  #m-bubble.big{font-size:clamp(24px, 3.6vh, 34px);}
+  #m-bubble::before{
+    content:""; position:absolute; width:14px; height:14px; background:#f7f8fa;
+    transform:rotate(45deg); box-shadow:2px 2px 8px rgba(0,0,0,.12);
+  }
+  #m-bubble.tail-right::before{right:-6px; bottom:32px;}
+  #m-bubble.tail-left::before{left:-6px; bottom:32px;}
+  #m-bubble-plain:empty{display:none;}
+  .m-bubble-ico{font-size:28px; line-height:1; margin-bottom:6px;}
+  #m-bubble-rich .ann-sub{margin-top:8px; font-size:13px; font-weight:500; color:#7a8494; letter-spacing:.06em;}
+  #m-bubble #ann-close{
+    margin-top:14px; padding:10px 20px; border-radius:12px; border:1px solid #c9d3e4;
+    background:#eef3fb; color:#12315d; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  #m-bubble #ann-close:active{background:#dfe9f9;}
+
   /* ---------- answer card (light window: assistant text + clickable next actions) ---------- */
   #card{
     position:fixed; inset:0; z-index:70; display:grid; place-items:center;
-    background:rgba(8,10,13,.72); backdrop-filter:blur(3px);
-    opacity:0; pointer-events:none; transition:opacity .22s ease;
+    background:transparent; backdrop-filter:none;
+    opacity:0; pointer-events:none;
   }
-  #card.on{opacity:1; pointer-events:auto; animation:kwFade .2s ease-out;}
+  #card.on{opacity:1; pointer-events:none; animation:kwFade .2s ease-out;}
   @keyframes kwFade{from{opacity:0} to{opacity:1}}
   @keyframes kwCardIn{from{transform:translateY(10px) scale(.985)} to{transform:none}}
   #card.on .card-box{animation:kwCardIn .22s ease-out;}
   #announce.on{animation:kwFade .2s ease-out;}
   #toast.on{animation:kwFade .18s ease-out;}
   .card-box{
-    width:min(920px, 92vw); max-height:86vh; overflow:auto;
-    background:#f7f8fa; color:#10141a; border-radius:26px;
-    padding:30px 36px 28px; text-align:left;
-    box-shadow:0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.55) inset;
-    transform:translateY(10px) scale(.985); transition:transform .22s ease;
+    width:min(420px, 78vw); max-height:86vh; overflow:auto;
+    background:#f7f8fa; color:#10141a; border-radius:22px;
+    padding:16px 20px 18px; text-align:left;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+    transform:translateY(10px) scale(.985);
   }
-  #card.on .card-box{transform:none;}
+  .card-box.anchored{position:fixed; margin:0; transform:none;}
+  #card.on .card-box:not(.anchored){transform:none;}
   .card-top{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
   .card-ico{font-size:30px; line-height:1;}
   .card-title{font-size:14px; font-weight:800; letter-spacing:.10em; text-transform:uppercase; color:#5b6472;}
@@ -614,10 +642,10 @@
 
   <div id="announce">
     <div class="ann-box">
-      <div class="ann-ico">🔔</div>
-      <div id="ann-text">—</div>
-      <div class="ann-sub">chime + голос · демо</div>
-      <button id="ann-close">Закрыть</button>
+      <div class="ann-ico" id="ann-fb-ico">🔔</div>
+      <div id="ann-fb-text"></div>
+      <div class="ann-sub" id="ann-fb-sub">chime + голос · демо</div>
+      <button type="button" id="ann-fb-close">Закрыть</button>
     </div>
   </div>
 
@@ -634,6 +662,16 @@
     </div>
   </div>
   <div id="toast"></div>
+
+  <div id="m-bubble" role="status">
+    <div id="m-bubble-plain"></div>
+    <div id="m-bubble-rich" hidden>
+      <div class="m-bubble-ico" id="ann-ico">🔔</div>
+      <div id="ann-text"></div>
+      <div class="ann-sub" id="ann-sub"></div>
+      <button type="button" id="ann-close">Понятно</button>
+    </div>
+  </div>
 
   <div id="mascot" aria-hidden="true">
     <svg id="mascot-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -936,6 +974,7 @@ const MOUTH_D = {
 };
 let mascotErrUntil = 0, mascotErrT = null, mascotBlinkT = null, mascotGazeT = null;
 let mascotGx = 0, mascotGy = 0, mascotAwake = false;
+let mascotSayT = null, mascotSayActive = false, announceActive = false;
 
 function mascotBounds(){
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -1023,6 +1062,8 @@ function setMascotState(state){
 }
 function mascotSyncState(){
   if (Date.now() < mascotErrUntil) return;
+  const cardOn = $("#card") && $("#card").classList.contains("on");
+  if (announceActive || cardOn || mascotSayActive) { setMascotState("responding"); return; }
   setMascotState(resolveMascotState());
 }
 function mascotFlashError(ms){
@@ -1095,6 +1136,8 @@ function mascotInit(){
     drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
     const p = mascotSetXY(drag.mx0 + dx, drag.my0 + dy);
     drag.lastX = p.x; drag.lastY = p.y;
+    if ($("#m-bubble") && $("#m-bubble").classList.contains("on")) bubblePlace();
+    cardAnchorPlace();
     mascotSetGaze(e.clientX, e.clientY);
     mascotDecayGaze();
   });
@@ -1126,8 +1169,110 @@ function mascotInit(){
     mascotDecayGaze();
   }, { passive: true });
   document.addEventListener("pointerup", mascotDecayGaze, { passive: true });
-  window.addEventListener("resize", () => { mascotRestorePos(); mascotSyncState(); });
-  window.addEventListener("orientationchange", () => { setTimeout(() => { mascotRestorePos(); mascotSyncState(); }, 100); });
+  window.addEventListener("resize", () => {
+    mascotRestorePos(); mascotSyncState();
+    if ($("#m-bubble") && $("#m-bubble").classList.contains("on")) bubblePlace();
+    cardAnchorPlace();
+  });
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => {
+      mascotRestorePos(); mascotSyncState();
+      if ($("#m-bubble") && $("#m-bubble").classList.contains("on")) bubblePlace();
+      cardAnchorPlace();
+    }, 100);
+  });
+}
+
+function mascotRect(){
+  const m = $("#mascot");
+  if (!m) return null;
+  const r = m.getBoundingClientRect();
+  if (r.width < 8 || r.height < 8) return null;
+  if (r.right < 4 || r.bottom < 4 || r.left > window.innerWidth - 4 || r.top > window.innerHeight - 4) return null;
+  return r;
+}
+function anchorBox(el){
+  const margin = 12, gap = 10;
+  const r = mascotRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (!r || !el) return { centered: true };
+  const w = el.offsetWidth || 280, h = el.offsetHeight || 120;
+  const preferLeft = r.left + r.width / 2 > vw / 2;
+  let left = preferLeft ? r.left - gap - w : r.right + gap;
+  let top = r.bottom - h;
+  const tailSide = preferLeft ? "right" : "left";
+  left = Math.min(vw - margin - w, Math.max(margin, left));
+  top = Math.min(vh - margin - h, Math.max(margin, top));
+  return { left: left, top: top, tailSide: tailSide, centered: false };
+}
+function bubblePlace(){
+  const b = $("#m-bubble");
+  if (!b || !b.classList.contains("on")) return;
+  const a = anchorBox(b);
+  if (a.centered) {
+    b.style.left = "50%"; b.style.top = "auto"; b.style.bottom = "100px";
+    b.style.transform = "translateX(-50%)"; b.classList.remove("tail-left", "tail-right");
+    return;
+  }
+  b.style.transform = "none";
+  b.style.left = a.left + "px";
+  b.style.top = a.top + "px";
+  b.style.bottom = "auto";
+  b.classList.toggle("tail-left", a.tailSide === "left");
+  b.classList.toggle("tail-right", a.tailSide === "right");
+}
+function mascotHush(skipRestore){
+  clearTimeout(mascotSayT);
+  mascotSayT = null;
+  const b = $("#m-bubble");
+  if (b) {
+    b.classList.remove("on", "big");
+    const plain = $("#m-bubble-plain");
+    const rich = $("#m-bubble-rich");
+    if (plain) plain.textContent = "";
+    if (rich) rich.hidden = true;
+  }
+  announceActive = false;
+  clearTimeout(annTimer);
+  const ov = $("#announce");
+  if (ov) ov.classList.remove("on");
+  if (mascotSayActive) {
+    mascotSayActive = false;
+    if (!skipRestore) mascotSyncState();
+  }
+}
+function mascotSay(text, opts){
+  if (!text) return;
+  const m = $("#mascot");
+  if (!m) return;
+  if (typeof opts === "number") opts = { ttl: opts };
+  else opts = opts || {};
+  mascotHush(true);
+  const b = $("#m-bubble"), plain = $("#m-bubble-plain"), rich = $("#m-bubble-rich");
+  if (!b || !plain) return;
+  if (rich) rich.hidden = true;
+  plain.textContent = String(text);
+  plain.style.display = "";
+  b.classList.remove("big");
+  b.classList.add("on");
+  requestAnimationFrame(() => bubblePlace());
+  mascotSayActive = true;
+  setMascotState("responding");
+  clearTimeout(mascotSayT);
+  mascotSayT = setTimeout(mascotHush, Math.max(500, Number(opts.ttl) || 9000));
+}
+function cardAnchorPlace(){
+  const card = $("#card"), box = card && card.querySelector(".card-box");
+  if (!card || !box || !card.classList.contains("on")) return;
+  const a = anchorBox(box);
+  if (a.centered) {
+    box.classList.remove("anchored");
+    box.style.left = ""; box.style.top = "";
+    return;
+  }
+  box.classList.add("anchored");
+  box.style.left = a.left + "px";
+  box.style.top = a.top + "px";
 }
 
 /* ---------- clock ---------- */
@@ -1440,14 +1585,59 @@ function chime(up){
     });
   } catch(e){}
 }
+function announceHide(skipSync){
+  announceActive = false;
+  clearTimeout(annTimer);
+  const b = $("#m-bubble");
+  if (b) {
+    b.classList.remove("on", "big");
+    const rich = $("#m-bubble-rich");
+    if (rich) rich.hidden = true;
+    const plain = $("#m-bubble-plain");
+    if (plain) plain.textContent = "";
+  }
+  const ov = $("#announce");
+  if (ov) ov.classList.remove("on");
+  if (!skipSync) mascotSyncState();
+}
+function announceShow(opts){
+  opts = opts || {};
+  const text = opts.text ? String(opts.text) : "";
+  if (!text) return;
+  clearTimeout(annTimer);
+  mascotHush(true);
+  const m = $("#mascot");
+  if (!m) {
+    announceActive = false;
+    const t = $("#ann-fb-text"); if (t) t.textContent = text;
+    const ico = $("#ann-fb-ico"); if (ico) ico.textContent = opts.icon || "🔔";
+    const sub = $("#ann-fb-sub");
+    if (sub) { sub.textContent = opts.sub || ""; sub.style.display = opts.sub ? "" : "none"; }
+    $("#announce").classList.add("on");
+    return;
+  }
+  announceActive = true;
+  setMascotState("responding");
+  const rich = $("#m-bubble-rich"), plain = $("#m-bubble-plain"), bb = $("#m-bubble");
+  if (plain) { plain.textContent = ""; plain.style.display = "none"; }
+  if (rich) {
+    rich.hidden = false;
+    const ico = $("#ann-ico"); if (ico) ico.textContent = opts.icon || "🔔";
+    const at = $("#ann-text"); if (at) at.textContent = text;
+    const as = $("#ann-sub");
+    if (as) { as.textContent = opts.sub || ""; as.style.display = opts.sub ? "" : "none"; }
+  }
+  if (bb) {
+    bb.classList.toggle("big", opts.big !== false);
+    bb.classList.add("on");
+    requestAnimationFrame(() => bubblePlace());
+  }
+}
 async function announceHA(payload) {
   const text = payload && payload.text ? String(payload.text) : "";
   if (!text) return;
   const up = (payload.chime || "up") !== "down";
-  $("#ann-text").textContent = text;
-  document.getElementById("announce").classList.add("on");
-  clearTimeout(annTimer);
-  annTimer = setTimeout(() => document.getElementById("announce").classList.remove("on"), Math.max(6000, 2500 + text.length * 90));
+  announceShow({ text: text, icon: "🔔", sub: payload.category || "", big: true });
   if (SNAP.sleeping) { toast("Тихо: Малыш спит"); return; }
   chime(up);
   try {
@@ -1464,12 +1654,9 @@ async function announceHA(payload) {
   try { if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.speak(u); } } catch (e) {}
 }
 function announce(text, up){
-  $("#ann-text").textContent = text;
-  $("#announce").classList.add("on");
+  announceShow({ text: text, icon: "🔔", sub: "chime + голос · демо", big: true });
   chime(up !== false);
   try { if ("speechSynthesis" in window){ const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.speak(u); } } catch(e){}
-  clearTimeout(annTimer);
-  annTimer = setTimeout(() => $("#announce").classList.remove("on"), 4500);
 }
 
 /* ---------- LIVE data (when served from HA) ---------- */
@@ -1642,10 +1829,7 @@ function vcPlay(u){
   } catch(e) { toast("Звук: " + e.message); vcNextListen(); }
 }
 function voiceShow(text){
-  $("#ann-text").textContent = "🤖 " + text;
-  document.getElementById("announce").classList.add("on");
-  clearTimeout(annTimer);
-  annTimer = setTimeout(() => document.getElementById("announce").classList.remove("on"), Math.max(8000, 2500 + text.length * 90));
+  announceShow({ text: text, icon: "🤖", big: false });
 }
 
 /* ---------- answer card: light window with the assistant's text + clickable next actions ----------
@@ -1657,13 +1841,21 @@ let _cardLast = null;
 
 function cardHide(){
   clearTimeout(CARD.hideT);
-  const b = $("#card"); if (b) b.classList.remove("on");
+  const b = $("#card");
+  if (b) {
+    b.classList.remove("on");
+    const cbox = b.querySelector(".card-box");
+    if (cbox) { cbox.classList.remove("anchored"); cbox.style.left = ""; cbox.style.top = ""; }
+  }
+  mascotSyncState();
   armIdle();
 }
 function cardShow(data){
   if (!data || !data.text) return;
   const box = $("#card"); if (!box) return;
   if (data.ts && CARD.cur && CARD.cur.ts === data.ts) return;      // same card: leave it as is
+  mascotHush(true);
+  setMascotState("responding");
   const ch = Array.isArray(data.choices) ? data.choices.filter(c => c && c.label).slice(0, 6) : [];
   CARD.cur = data; CARD.ts = Number(data.ts) || Date.now();
   $("#card-ico").textContent = data.icon || (ch.length ? "🤖" : "💬");
@@ -1677,6 +1869,7 @@ function cardShow(data){
   });
   $("#card-hint").style.display = ch.length ? "" : "none";
   box.classList.add("on");
+  requestAnimationFrame(() => { cardAnchorPlace(); requestAnimationFrame(cardAnchorPlace); });
   clearTimeout(CARD.hideT);
   const ttl = Math.max(20, Math.min(1200, Number(data.ttl) || 240));
   CARD.hideT = setTimeout(cardHide, ttl * 1000);
@@ -1795,9 +1988,10 @@ $("#scr-help").addEventListener("click", (e) => {
 $("#btnMic").addEventListener("click", vcTap);
 $("#btnAnnounce").addEventListener("click", () => { const p = SNAP.phrase.split(/[.|]/).map(x=>x.trim()).filter(Boolean); announce(p[0] || SNAP.phrase, true); });
 $("#btnSleep").addEventListener("click", () => show(current === "idle" ? "kitchen" : "idle"));
-$("#ann-close").addEventListener("click", () => $("#announce").classList.remove("on"));
+$("#ann-close").addEventListener("click", announceHide);
+const _annFbClose = $("#ann-fb-close");
+if (_annFbClose) _annFbClose.addEventListener("click", announceHide);
 $("#card-x").addEventListener("click", cardHide);
-$("#card").addEventListener("click", e => { if (e.target && e.target.id === "card") cardHide(); });
 $("#btnFed").addEventListener("click", () => {
   SNAP.fed = !SNAP.fed; renderBaby();
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_fed_today" });
@@ -1851,13 +2045,19 @@ setInterval(() => {
 
 /* auto-idle after 2 minutes of no touches (not while in announce) */
 let idleT = null;
-function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on")) show("idle"); }, 120000); }
+function armIdle(){
+  clearTimeout(idleT);
+  idleT = setTimeout(() => {
+    const bubbleOn = $("#m-bubble") && $("#m-bubble").classList.contains("on");
+  if (current !== "idle" && !$("#announce").classList.contains("on") && !$("#card").classList.contains("on") && !bubbleOn) show("idle");
+  }, 120000);
+}
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 document.addEventListener("pointerdown", () => { if (current === "idle") { mascotAwake = true; updateMascotSleepy(); } }, true);
 armIdle();
 mascotInit();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-r";
+const WALL_VER = "2026-12-21-s";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -1872,6 +2072,9 @@ $("#appback").onclick = closeApp;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if ($("#card").classList.contains("on")) { cardHide(); return; }
+  if (announceActive || ($("#announce") && $("#announce").classList.contains("on"))) { announceHide(); return; }
+  const bubbleOn = $("#m-bubble") && $("#m-bubble").classList.contains("on");
+  if (bubbleOn && mascotSayActive) { mascotHush(); return; }
   if (current === "help") { show("kitchen"); return; }
   closeApp();
 });
