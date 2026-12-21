@@ -1,0 +1,177 @@
+# Kitchen Wall: Franky says ONE fresh thing every time the fridge door opens.
+#
+# Design (Ivan, 2026-12-21): opening the fridge is the moment someone is standing right in front
+# of the wall, so that is when Franky speaks. Each opening gets one line that was not said before:
+# the candidate list is built from live state (expiring products, the baby's age/feeding plan,
+# shopping list, fridge usage stats, running kitchen timers, usage tips), and scripts/fridge_pick.py
+# keeps a small JSON store of what has already been shown. Unseen candidates go first in the
+# automation's order; when everything was shown the least-recently-shown one goes next, so a line
+# never repeats until the whole pool has rotated. Date/state based keys stop repeats across days.
+#
+# Integration with the existing fridge automations:
+#   - automation.kitchen_wall_wake_on_fridge_door (packages/kitchen_wake.yaml) still wakes the screen;
+#   - the live fridge age/feeding tip automation was the only user of script.kitchen_announce on
+#     fridge events; its daily age + feeding tip now lives in this candidate pool (key baby_age:<date>),
+#     so that automation is retired on the live system to avoid two announcements for one opening;
+#   - the other fridge automations (shopping list reminder, door-left-open, hungry offer, blink) do not
+#     call kitchen_announce and stay untouched.
+#
+# Announcement path: script.kitchen_announce -> script.kitchen_tablet_announce -> announce.json +
+# input_text.kitchen_announce -> wall.html -> Franky's bubble + Piper TTS (chime none: the voice is the
+# notification). franky_last_thought / franky_last_topic / franky_last_spoke are updated so the Franky
+# state machine knows what was said.
+#
+# Pick payload: {"now": ms, "min_gap_minutes": 3, "default_ttl_hours": 24,
+#                "items": [{"key", "text", "ttl_hours"}, ...]}
+# Store: /config/kitchen_fridge_queue.json (env FRIDGE_PICK_STORE overrides).
+
+shell_command:
+  kitchen_fridge_pick: "python3 /config/scripts/fridge_pick.py '{{ (payload | string).encode('utf-8') | base64_encode }}'"
+
+automation:
+  - id: kitchen_fridge_franky_one
+    alias: "Kitchen wall: Franky says one fresh thing on fridge open"
+    description: >-
+      Fridge door opened -> pick one candidate that was not announced before (fridge_pick.py) and say
+      it on the wall. Quiet hours, sleeping baby, night/quiet Franky mode and cinema/protection are off.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.fridge_door_up
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.kitchen_wall_online
+        state: "on"
+      - condition: template
+        value_template: "{{ 7 <= now().hour < 22 }}"
+      - condition: state
+        entity_id: input_boolean.baby_sleeping
+        state: "off"
+      - condition: template
+        value_template: "{{ states('input_select.franky_mode') not in ['night', 'quiet'] }}"
+      - condition: template
+        value_template: "{{ states('input_select.house_atmosphere') not in ['cinema', 'protection'] }}"
+      - condition: template
+        value_template: "{{ states('zone.home') | int(0) > 0 }}"
+    actions:
+      - variables:
+          # Ordered candidate pool; scripts/fridge_pick.py picks the first unseen one.
+          pick_items: >-
+            {% set ns = namespace(items=[]) %}
+            {% set today = now().strftime('%Y-%m-%d') %}
+            {% set exp = state_attr('binary_sensor.grocy_expiring_products', 'expiring_products') or [] %}
+            {% for p in exp %}
+              {% set nm = (p.name | default('')) | string %}
+              {% if nm %}
+                {% set due = (p.best_before_date | default(''))[:10] %}
+                {% set ns.items = ns.items + [{'key': 'exp:' ~ nm ~ ':' ~ due, 'ttl_hours': 72,
+                  'text': ('Срок истекает: ' ~ nm ~ '. Что приготовим?')[:140]}] %}
+              {% endif %}
+            {% endfor %}
+            {% set age = states('sensor.baby_age_text') %}
+            {% if age not in ['unknown', 'unavailable', ''] %}
+              {% set tip = (state_attr('sensor.baby_age_text', 'tip') | default('')) | string | trim %}
+              {% set ns.items = ns.items + [{'key': 'baby_age:' ~ today, 'ttl_hours': 24,
+                'text': ((age ~ ' ' ~ tip) | trim)[:140]}] %}
+            {% endif %}
+            {% set fd = states('sensor.baby_feeding_today') %}
+            {% if fd not in ['unknown', 'unavailable', ''] %}
+              {% set amt = (state_attr('sensor.baby_feeding_today', 'amount') | default('')) | string %}
+              {% set ns.items = ns.items + [{'key': 'baby_feed:' ~ today, 'ttl_hours': 24,
+                'text': (('Сегодня у малыша: ' ~ fd ~ ((', ' ~ amt) if amt else '')) | trim)[:140]}] %}
+            {% endif %}
+            {% set tm = (state_attr('sensor.baby_feeding_today', 'tomorrow_food') | default('')) | string %}
+            {% if tm %}
+              {% set ns.items = ns.items + [{'key': 'baby_tmrw:' ~ today, 'ttl_hours': 24,
+                'text': ('Завтра у малыша: ' ~ tm)[:140]}] %}
+            {% endif %}
+            {% set nnf = (state_attr('sensor.baby_next_new_food', 'food') | default('')) | string %}
+            {% if nnf %}
+              {% set d = (state_attr('sensor.baby_next_new_food', 'days_until') | default(9)) | int(9) %}
+              {% set txt = ('Сегодня новое блюдо: ' ~ nnf) if d == 0 else (('Завтра новое блюдо: ' ~ nnf) if d == 1 else ('Через ' ~ d ~ ' дн. новое блюдо: ' ~ nnf)) %}
+              {% set ns.items = ns.items + [{'key': 'baby_new:' ~ today, 'ttl_hours': 24,
+                'text': txt[:140]}] %}
+            {% endif %}
+            {% set an = (state_attr('sensor.baby_next_new_food', 'next_allergen') | default('')) | string %}
+            {% if an %}
+              {% set ad = (state_attr('sensor.baby_next_new_food', 'next_allergen_date') | default('')) | string %}
+              {% set ns.items = ns.items + [{'key': 'baby_allergen:' ~ ad, 'ttl_hours': 72,
+                'text': ('Следующий аллерген ' ~ ad[8:10] ~ '.' ~ ad[5:7] ~ ': ' ~ an)[:140]}] %}
+            {% endif %}
+            {% set dress = states('sensor.baby_dress_tip') %}
+            {% if dress not in ['unknown', 'unavailable', ''] %}
+              {% set ns.items = ns.items + [{'key': 'baby_dress:' ~ today, 'ttl_hours': 24,
+                'text': dress[:140]}] %}
+            {% endif %}
+            {% set sc = states('todo.shopping_list') | int(0) %}
+            {% if sc > 0 %}
+              {% set ns.items = ns.items + [{'key': 'shop:' ~ today ~ ':' ~ sc, 'ttl_hours': 24,
+                'text': ('В списке покупок ' ~ sc ~ ' позиций. Заглянуть?')[:140]}] %}
+            {% endif %}
+            {% set ot = states('sensor.fridge_opens_today') | int(0) %}
+            {% set av = states('sensor.fridge_opens_daily_average_7d') | float(0) %}
+            {% if ot > 0 and av > 0 and ot >= (av * 1.5) %}
+              {% set ns.items = ns.items + [{'key': 'fridge_stats:' ~ today, 'ttl_hours': 24,
+                'text': ('Холодильник сегодня открывали ' ~ ot ~ ' раз. Обычно около ' ~ (av | round(0) | int) ~ '.')[:140]}] %}
+            {% endif %}
+            {% for n in [1, 2, 3] %}
+              {% if states('timer.kitchen_' ~ n) == 'active' %}
+                {% set ns.items = ns.items + [{'key': 'timer:' ~ n ~ ':' ~ today, 'ttl_hours': 6,
+                  'text': ('Таймер ' ~ n ~ ' ещё идёт.')}] %}
+              {% endif %}
+            {% endfor %}
+            {% set tips = [
+              ('wake', 'Скажи «Hey Franky» и спроси меня голосом.'),
+              ('help', 'На экране «Что я умею» можно нажимать на фразы пальцем.'),
+              ('guest_on', 'Если пришли гости, скажи: включи гостевой режим.'),
+              ('guest_off', 'Гости ушли? Скажи: выключи гостевой режим.'),
+              ('recipe', 'Спроси: что приготовить из того, что есть в холодильнике.'),
+              ('expire', 'Спроси: что истекает первым, я посмотрю сроки.'),
+              ('timer', 'Скажи: поставь таймер на десять минут.'),
+              ('shopping', 'Скажи: добавь в список покупок молоко.'),
+              ('drag', 'Меня можно перетащить пальцем, куда удобно.'),
+              ('card', 'После ответа нажми кнопку подсказки, продолжу без голоса.')
+            ] %}
+            {% for t in tips %}
+              {% set ns.items = ns.items + [{'key': 'tip:' ~ t[0], 'ttl_hours': 24, 'text': t[1]}] %}
+            {% endfor %}
+            {{ ns.items }}
+      - action: shell_command.kitchen_fridge_pick
+        data:
+          payload: >-
+            {{ {'now': (now().timestamp() * 1000) | int,
+                'min_gap_minutes': 3,
+                'default_ttl_hours': 24,
+                'items': pick_items} | to_json }}
+        response_variable: fridge_pick
+        continue_on_error: true
+      - condition: template
+        value_template: >-
+          {{ fridge_pick is defined and fridge_pick.stdout is defined
+             and '"ok": true' in (fridge_pick.stdout | string) }}
+      - variables:
+          fridge_line: >-
+            {{ ((fridge_pick.stdout | string | from_json).text | default('')) | trim }}
+      - condition: template
+        value_template: "{{ fridge_line | length > 0 }}"
+      - action: script.kitchen_announce
+        continue_on_error: true
+        data:
+          category: info
+          chime: none
+          message: "{{ fridge_line }}"
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.franky_last_thought
+          value: "{{ fridge_line[:250] }}"
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.franky_last_topic
+          value: fridge
+      - action: input_datetime.set_datetime
+        data:
+          entity_id: input_datetime.franky_last_spoke
+          datetime: "{{ now() }}"
