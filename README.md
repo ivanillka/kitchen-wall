@@ -119,8 +119,9 @@ asking the ESP32 in another room never controls the kitchen screen.
   idle screen Franky cycles short tips from live stock, recipes, shopping, and baby data about every 14 s.
   Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot. The in-page voice chat
   transcript (`Слушаю…`, `Думаю…`, `Вы: …`, and the answer) is shown in the robot's bubble, and his mouth
-  lip-syncs to the volume of TTS the page plays (WebAudio `AnalyserNode`; the satellite's own voice keeps the
-  keyframe talk animation). All states are Street Fighter style frame-by-frame sprite strips
+  lip-syncs to the volume of TTS the page plays (WebAudio `AnalyserNode` on a parallel tap; in sprite mode
+  `Mascot.setTalk` picks the responding-strip mouth frame, and strips are preloaded on mount with SVG fallback
+  if a strip fails to load). All states are Street Fighter style frame-by-frame sprite strips
   (`www/mascot/*.png`, one generated frame per cell: idle 6, listening 6, thinking 6, responding 6,
   happy/poke 4, error 4, sleepy 4, drag 2; `SPRITES` in `mascot.js` maps state -> strip + fps, the SVG rig
   stays as the fallback when a strip is missing).
