@@ -354,7 +354,7 @@
   #m-antenna-r{ animation:m-sway-r 3s ease-in-out infinite alternate; }
   @keyframes m-sway-l{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
   @keyframes m-sway-r{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}
-  #m-eye-l,#m-eye-r{ transform-origin:center; transition:transform .08s ease; }
+  #m-eye-l,#m-eye-r{ transform-origin:center; transform-box:fill-box; transition:transform .08s ease; }
   #mascot.blink #m-eye-l,#mascot.blink #m-eye-r{ transform:scaleY(.08); }
   #m-pupil-l,#m-pupil-r{ transition:transform .12s ease-out; }
   #m-dots{ opacity:0; pointer-events:none; }
@@ -388,6 +388,7 @@
   #mascot.sleepy #m-rig{ animation-duration:5.5s; }
   #mascot.sleepy #m-antenna-l,#mascot.sleepy #m-antenna-r{ transform:rotate(14deg); animation:none; }
   #mascot.sleepy #m-antenna-r{ transform:rotate(-14deg); }
+  #mascot.sleepy #m-eye-l,#mascot.sleepy #m-eye-r{ transition-duration:.22s; }
   #mascot.sleepy.blink #m-eye-l,#mascot.sleepy.blink #m-eye-r{ transform:scaleY(.08); }
   #mascot.sleepy #m-dots{ opacity:1; }
   #mascot.sleepy #m-dots .md{ opacity:0; }
@@ -983,7 +984,13 @@ function updateMascotSleepy(){
   const m = $("#mascot");
   if (!m) return;
   const sleepy = current === "idle" && !mascotAwake;
+  const was = m.classList.contains("sleepy");
   m.classList.toggle("sleepy", sleepy);
+  if (was !== sleepy) mascotScheduleBlink();
+}
+function mascotGazeLocked(){
+  const m = $("#mascot");
+  return m && (m.classList.contains("st-thinking") || m.classList.contains("st-error"));
 }
 function setMascotState(state){
   const m = $("#mascot");
@@ -1018,18 +1025,21 @@ function mascotFlashError(ms){
 }
 function mascotScheduleBlink(){
   clearTimeout(mascotBlinkT);
-  const delay = 2500 + Math.random() * 3500;
+  const m = $("#mascot");
+  const sleepy = m && m.classList.contains("sleepy");
+  const delay = sleepy ? 5200 + Math.random() * 5800 : 2500 + Math.random() * 3500;
+  const blinkMs = sleepy ? 280 : 160;
   mascotBlinkT = setTimeout(() => {
-    const m = $("#mascot");
-    if (m) {
-      m.classList.add("blink");
-      setTimeout(() => { if (m) m.classList.remove("blink"); mascotScheduleBlink(); }, 160);
+    const el = $("#mascot");
+    if (el) {
+      el.classList.add("blink");
+      setTimeout(() => { if (el) el.classList.remove("blink"); mascotScheduleBlink(); }, blinkMs);
     } else mascotScheduleBlink();
   }, delay);
 }
 function mascotSetGaze(px, py){
   const m = $("#mascot");
-  if (!m) return;
+  if (!m || mascotGazeLocked()) return;
   const r = m.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height * 0.38;
   const dx = px - cx, dy = py - cy;
@@ -1046,6 +1056,7 @@ function mascotDecayGaze(){
   clearTimeout(mascotGazeT);
   mascotGazeT = setTimeout(() => {
     mascotGx = mascotGy = 0;
+    if (mascotGazeLocked()) return;
     const pl = $("#m-pupil-l"), pr = $("#m-pupil-r");
     if (pl) pl.style.transform = "";
     if (pr) pr.style.transform = "";
@@ -1060,8 +1071,10 @@ function mascotInit(){
   let drag = null;
   m.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
-    mascotAwake = true;
-    m.classList.remove("sleepy");
+    if (current === "idle") {
+      mascotAwake = true;
+      m.classList.remove("sleepy");
+    }
     m.classList.remove("snap");
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY,
       mx0: parseFloat(m.style.getPropertyValue("--mx")) || 0,
@@ -1127,7 +1140,7 @@ function tickClock(){
 let current = "kitchen";
 function show(scr){
   current = scr;
-  if (scr !== "idle") mascotAwake = false;
+  mascotAwake = false;
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
   updateMascotSleepy();
