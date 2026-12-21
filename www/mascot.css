@@ -9,6 +9,9 @@
 }
 #mascot.dragging{ cursor:grabbing; }
 #mascot-svg{ width:100%; height:100%; display:block; overflow:visible; }
+#m-sprite{ position:absolute; inset:0; display:none; background-repeat:no-repeat; background-position:0 0; pointer-events:none; }
+#mascot.sprite-mode #m-sprite{ display:block; }
+#mascot.sprite-mode #mascot-svg{ display:none; }
 @keyframes m-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.025)}}
 #m-rig{ transform-origin:100px 118px; animation:m-breathe 3.2s ease-in-out infinite; }
 #mascot.poked #m-rig{ animation:m-breathe 3.2s ease-in-out infinite, m-poke .5s ease; }

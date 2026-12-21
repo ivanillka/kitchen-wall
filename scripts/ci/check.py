@@ -226,9 +226,14 @@ def check_mascot_files() -> list[str]:
             ("kw_mascot_pos", "mascot position localStorage key missing"),
             ('id="m-visor"', "mascot visor part missing"),
             ('id="m-mouth"', "mascot mouth part missing"),
+            ("SPRITES", "sprite strips manifest missing"),
+            ("m-sprite", "sprite layer missing"),
+            ("mascot/idle.png", "idle sprite strip not referenced"),
         ]:
             if needle not in body:
                 errors.append(f"www/mascot.js: {why}")
+    if not (WWW / "mascot" / "idle.png").is_file():
+        errors.append("www/mascot/idle.png: sprite strip missing")
     if css.is_file():
         css_body = css.read_text(encoding="utf-8")
         for needle, why in [
@@ -244,9 +249,9 @@ def check_mascot_files() -> list[str]:
             errors.append(f"www/{name}: missing")
             continue
         text = path.read_text(encoding="utf-8")
-        if 'href="mascot.css"' not in text:
+        if 'href="mascot.css' not in text:
             errors.append(f"www/{name}: mascot.css link missing")
-        if 'src="mascot.js"' not in text:
+        if 'src="mascot.js' not in text:
             errors.append(f"www/{name}: mascot.js script missing")
 
 
@@ -309,8 +314,8 @@ def check_wall_page() -> list[str]:
         ("kitchen_wall_guest_until", "guest mode until entity marker missing"),
         ("data-q=", "tappable help rows missing"),
         ('id="help-note"', "help tap hint missing"),
-        ('href="mascot.css"', "mascot.css link missing"),
-        ('src="mascot.js"', "mascot.js script missing"),
+        ('href="mascot.css', "mascot.css link missing"),
+        ('src="mascot.js', "mascot.js script missing"),
         ("function resolveMascotState", "resolveMascotState helper missing"),
         ("Mascot.mount", "Mascot.mount call missing"),
         ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
