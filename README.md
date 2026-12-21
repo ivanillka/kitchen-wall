@@ -96,6 +96,12 @@ open a page, reload). They are guarded by `voice_source_tracker.yaml`: a script 
 voice command came from the wall satellite (or from Telegram/automation — i.e. no fresh foreign voice), so
 asking the ESP32 in another room never controls the kitchen screen.
 
+- **Help on screen** — tap **❓** in the header (or press `h`, or voice `screen:help`) for the «Что я умею»
+  cheat sheet; the idle screen rotates example «Hey Franky, …» phrases every few seconds under the wake hint.
+- **Guest mode** — turn on `input_boolean.kitchen_wall_guest` when someone who is not the admin is at the
+  wall: the header shows a «гость» pill, the **Малыш** tab and tailnet app tiles (Paperless, n8n, VPS,
+  OpenClaw) are hidden, and the guarded scripts refuse `screen:baby` and those private apps while the flag is on.
+
 `script.kitchen_recipe_find` (see `packages/kitchen_recipe_search.yaml`) searches `recipes.json` by title, tag or
 ingredient, puts a short answer into `input_text.kitchen_recipe_answer` (for a voice agent to read aloud) and
 outputs top-3 matches to `/local/kitchen/recipe_find.json`.
