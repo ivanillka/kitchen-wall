@@ -117,6 +117,17 @@ asking the ESP32 in another room never controls the kitchen screen.
   transcript (`Слушаю…`, `Думаю…`, `Вы: …`, and the answer) is shown in the robot's bubble, and his mouth
   lip-syncs to the volume of TTS the page plays (WebAudio `AnalyserNode`; the satellite's own voice keeps the
   keyframe talk animation).
+- **Fridge lines (`packages/kitchen_fridge_queue.yaml`):** every fridge-door opening gets one fresh line
+  from Franky. The automation builds the candidate pool from live state (expiring products, the baby's age
+  and feeding plan, shopping list count, fridge usage stats, running kitchen timers, usage tips) and
+  `scripts/fridge_pick.py` picks the first item not said before, keeping a small store in
+  `/config/kitchen_fridge_queue.json`; when everything was shown it rotates least-recently-shown, so a
+  phrase never repeats until the whole pool has been used. 3-minute gap, quiet hours 22-07, sleeping baby,
+  `franky_mode` night/quiet, cinema/protection and nobody home are skipped. It joins the shared
+  "one fridge phrase per opening" guard (`input_datetime.fridge_last_phrase`): it speaks only in a free
+  slot, leaves the 07:00-10:30 slot to the morning-tip automation while that can fire, and stamps the
+  guard after its line. It supersedes the live-only fridge age/feeding tip automation (that daily tip is
+  part of the pool).
 - **WebView note:** the Kiosk Satellite WebView on the tablet never advances CSS transitions (a transition
   stays at time 0, so a transitioned property keeps its old value and `#card` stayed invisible). `wall.html`
   therefore disables transitions globally and reveals `#card` / `#announce` / `#toast` with `@keyframes`.
