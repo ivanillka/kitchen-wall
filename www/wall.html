@@ -1080,7 +1080,7 @@ function ensureLipCtx(){
     _lipSrcMap = new WeakMap();
   }
   if (_lipCtx.state === "suspended") _lipCtx.resume().catch(() => {});
-  return true;
+  return _lipCtx.state === "running";
 }
 document.addEventListener("pointerdown", () => { ensureLipCtx(); }, { capture: true, passive: true, once: false });
 function mascotLipStop(){
@@ -1103,7 +1103,7 @@ function mascotLip(audioEl){
   const m = $("#mascot");
   if (!m) return;
   try {
-    if (!ensureLipCtx()) return;
+    if (!ensureLipCtx() || _lipCtx.state !== "running") return;
     let src = _lipSrcMap.get(audioEl);
     if (!src) {
       src = _lipCtx.createMediaElementSource(audioEl);

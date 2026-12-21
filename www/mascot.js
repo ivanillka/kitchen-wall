@@ -192,6 +192,7 @@
     if (!m) return;
     if (Date.now() < errUntil && state !== "error") return;
     if (state === lastState) {
+      applySleepy();
       applySprite(currentState());
       return;
     }
