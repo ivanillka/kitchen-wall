@@ -218,15 +218,21 @@
     applySprite(state);
   }
 
-  function applySprite(state) {
+  function resolveSprite(state) {
     var m = elMascot();
-    if (!m) return;
+    if (!m) return null;
     var name = state;
     var cls = m.classList;
     if (cls.contains("dragging")) name = "drag";
     else if (cls.contains("poked")) name = "happy";
     else if (cls.contains("sleepy") && state === "idle") name = "sleepy";
-    var sp = SPRITES[name] || SPRITES[state] || null;
+    return SPRITES[name] || SPRITES[state] || null;
+  }
+
+  function applySprite(state) {
+    var m = elMascot();
+    if (!m) return;
+    var sp = resolveSprite(state);
     var spr = document.getElementById("m-sprite");
     if (sp && spr) {
       if (sp.failed) {
@@ -237,6 +243,7 @@
       ensureSprite(sp, function () {
         var mm = elMascot();
         if (!mm) return;
+        if (resolveSprite(currentState()) !== sp) return;
         mm.classList.add("sprite-mode");
         playSprite(sp);
       }, function () {
@@ -508,7 +515,10 @@
       endDrag(true);
     }
     window.addEventListener("pointerup", onPtrEnd);
-    window.addEventListener("pointercancel", onPtrEnd);
+    window.addEventListener("pointercancel", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      endDrag(false);
+    });
   }
 
   function currentState() {
