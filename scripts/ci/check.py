@@ -68,22 +68,28 @@ def check_js_syntax() -> list[str]:
     if not node:
         return ["node not found: the inline JS check needs Node.js 18+ on PATH"]
     errors: list[str] = []
+
+    def _check_js(path: pathlib.Path, label: str, text: str) -> None:
+        if not text.strip():
+            return
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+            fh.write(text)
+            tmp = fh.name
+        try:
+            res = sh(node, "--check", tmp)
+            if res.returncode != 0:
+                first = (res.stderr or res.stdout).strip().splitlines()
+                msg = next((ln for ln in first if ln.strip()), "syntax error")
+                errors.append(f"{label}: {msg}")
+        finally:
+            os.unlink(tmp)
+
+    for path in sorted(WWW.glob("*.js")):
+        _check_js(path, str(path.relative_to(ROOT)), path.read_text(encoding="utf-8"))
     for path in sorted(WWW.glob("*.html")):
         blocks = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", path.read_text(encoding="utf-8"), re.S)
         for i, block in enumerate(blocks):
-            if not block.strip():
-                continue
-            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
-                fh.write(block)
-                tmp = fh.name
-            try:
-                res = sh(node, "--check", tmp)
-                if res.returncode != 0:
-                    first = (res.stderr or res.stdout).strip().splitlines()
-                    msg = next((ln for ln in first if ln.strip()), "syntax error")
-                    errors.append(f"{path.relative_to(ROOT)} script #{i + 1}: {msg}")
-            finally:
-                os.unlink(tmp)
+            _check_js(path, f"{path.relative_to(ROOT)} script #{i + 1}", block)
     return errors
 
 
@@ -203,6 +209,47 @@ def check_announce_script() -> list[str]:
     return errors
 
 
+def check_mascot_files() -> list[str]:
+    """Shared mascot assets and page hooks."""
+    errors: list[str] = []
+    css = WWW / "mascot.css"
+    js = WWW / "mascot.js"
+    if not css.is_file():
+        errors.append("www/mascot.css: missing")
+    if not js.is_file():
+        errors.append("www/mascot.js: missing")
+    if js.is_file():
+        body = js.read_text(encoding="utf-8")
+        for needle, why in [
+            ("window.Mascot", "window.Mascot export missing"),
+            ("mount: mount", "Mascot.mount export missing"),
+            ("kw_mascot_pos", "mascot position localStorage key missing"),
+            ('id="m-visor"', "mascot visor part missing"),
+            ('id="m-mouth"', "mascot mouth part missing"),
+        ]:
+            if needle not in body:
+                errors.append(f"www/mascot.js: {why}")
+    if css.is_file():
+        css_body = css.read_text(encoding="utf-8")
+        for needle, why in [
+            ("st-listening", "mascot listening state class missing"),
+            ("#mascot.lip", "mascot lip-sync CSS class missing"),
+            ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
+        ]:
+            if needle not in css_body:
+                errors.append(f"www/mascot.css: {why}")
+    for name in ("cook.html", "scan.html", "recount.html"):
+        path = WWW / name
+        if not path.is_file():
+            errors.append(f"www/{name}: missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if 'href="mascot.css"' not in text:
+            errors.append(f"www/{name}: mascot.css link missing")
+        if 'src="mascot.js"' not in text:
+            errors.append(f"www/{name}: mascot.js script missing")
+
+
 def check_fridge_pick_script() -> list[str]:
     """Smoke test scripts/fridge_pick.py: fresh picks first, full rotation, no immediate repeat, gap."""
     script = SCRIPTS / "fridge_pick.py"
@@ -262,11 +309,10 @@ def check_wall_page() -> list[str]:
         ("kitchen_wall_guest_until", "guest mode until entity marker missing"),
         ("data-q=", "tappable help rows missing"),
         ('id="help-note"', "help tap hint missing"),
-        ('id="mascot"', "mascot layer missing"),
-        ('id="m-visor"', "mascot visor part missing"),
-        ('id="m-mouth"', "mascot mouth part missing"),
-        ("kw_mascot_pos", "mascot position localStorage key missing"),
-        ("st-listening", "mascot listening state class missing"),
+        ('href="mascot.css"', "mascot.css link missing"),
+        ('src="mascot.js"', "mascot.js script missing"),
+        ("function resolveMascotState", "resolveMascotState helper missing"),
+        ("Mascot.mount", "Mascot.mount call missing"),
         ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
         ("kwCardIn", "card reveal keyframes missing"),
         ('id="m-bubble"', "mascot speech bubble layer missing"),
@@ -278,7 +324,6 @@ def check_wall_page() -> list[str]:
         ("kwPop", "bubble pop keyframes missing"),
         ("function mascotLip", "mascotLip lip-sync helper missing"),
         ("function mascotLipStop", "mascotLipStop helper missing"),
-        ("#mascot.lip", "mascot lip-sync CSS class missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
@@ -302,6 +347,7 @@ CHECKS = [
     ("announce-script", check_announce_script),
     ("fridge-pick-script", check_fridge_pick_script),
     ("wall-page", check_wall_page),
+    ("mascot-files", check_mascot_files),
 ]
 
 
