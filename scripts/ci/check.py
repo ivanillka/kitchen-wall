@@ -195,6 +195,8 @@ def check_wall_page() -> list[str]:
         ('id="m-mouth"', "mascot mouth part missing"),
         ("kw_mascot_pos", "mascot position localStorage key missing"),
         ("st-listening", "mascot listening state class missing"),
+        ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
+        ("kwCardIn", "card reveal keyframes missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
