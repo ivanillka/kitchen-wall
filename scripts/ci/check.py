@@ -248,6 +248,46 @@ def check_mascot_files() -> list[str]:
             errors.append(f"www/{name}: mascot.css link missing")
         if 'src="mascot.js"' not in text:
             errors.append(f"www/{name}: mascot.js script missing")
+
+
+def check_fridge_pick_script() -> list[str]:
+    """Smoke test scripts/fridge_pick.py: fresh picks first, full rotation, no immediate repeat, gap."""
+    script = SCRIPTS / "fridge_pick.py"
+    errors: list[str] = []
+    items = [
+        {"key": "a", "text": "A text"},
+        {"key": "b", "text": "B text", "ttl_hours": 72},
+        {"key": "c", "text": "C text"},
+    ]
+    now = 1797887000000
+    with tempfile.TemporaryDirectory() as tmp:
+        store = pathlib.Path(tmp) / "seen.json"
+
+        def call(offset_min: int = 0, gap: float = 0) -> dict:
+            payload = {"now": now + int(offset_min * 60000), "min_gap_minutes": gap,
+                       "default_ttl_hours": 24, "items": items}
+            b64 = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode()).decode()
+            res = sh(sys.executable, str(script), b64, "--out", str(store))
+            out = (res.stdout or "").strip().splitlines()
+            return json.loads(out[-1]) if out else {}
+
+        first = [call(i) for i in range(4)]
+        keys = [r.get("key") for r in first]
+        if keys[:3] != ["a", "b", "c"]:
+            errors.append(f"fridge_pick.py: expected the first rotation a,b,c, got {keys}")
+        if first[0].get("fresh") is not True or first[3].get("fresh") is not False:
+            errors.append("fridge_pick.py: fresh flag wrong (first true, wrapped false)")
+        if keys[3] == keys[2]:
+            errors.append("fridge_pick.py: wrapped pick repeated the previous item")
+        if call(4, 10).get("reason") != "gap":
+            errors.append("fridge_pick.py: min_gap_minutes not enforced")
+        empty = {"now": now + 999000, "items": []}
+        b64 = base64.b64encode(json.dumps(empty).encode()).decode()
+        res = sh(sys.executable, str(script), b64, "--out", str(pathlib.Path(tmp) / "e.json"))
+        if "empty" not in (res.stdout or ""):
+            errors.append("fridge_pick.py: empty candidate list should answer reason empty")
+    if not (PACKAGES / "kitchen_fridge_queue.yaml").is_file():
+        errors.append("packages/kitchen_fridge_queue.yaml: missing")
     return errors
 
 
@@ -305,6 +345,7 @@ CHECKS = [
     ("sanitisation", check_sanitisation),
     ("wall-card-script", check_wall_card_script),
     ("announce-script", check_announce_script),
+    ("fridge-pick-script", check_fridge_pick_script),
     ("wall-page", check_wall_page),
     ("mascot-files", check_mascot_files),
 ]
