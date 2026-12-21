@@ -7,7 +7,14 @@
      is only chroma-keyed and aligned). A state with a strip here is drawn from its strip; a state
      without one keeps the SVG rig until its frames exist. */
   var SPRITES = {
-    idle: { src: "mascot/idle.png", frames: 6, fps: 6 }
+    idle: { src: "mascot/idle.png", frames: 6, fps: 6 },
+    listening: { src: "mascot/listening.png", frames: 6, fps: 8 },
+    thinking: { src: "mascot/thinking.png", frames: 6, fps: 6 },
+    responding: { src: "mascot/responding.png", frames: 6, fps: 10 },
+    error: { src: "mascot/error.png", frames: 4, fps: 8 },
+    happy: { src: "mascot/happy.png", frames: 4, fps: 12 },
+    sleepy: { src: "mascot/sleepy.png", frames: 4, fps: 3 },
+    drag: { src: "mascot/drag.png", frames: 2, fps: 8 }
   };
   var sprKey = "", sprT = null;
   var MOUTH_D = {
@@ -126,7 +133,7 @@
     var sleepy = !!opts.getSleepy();
     var was = m.classList.contains("sleepy");
     m.classList.toggle("sleepy", sleepy);
-    if (was !== sleepy) scheduleBlink();
+    if (was !== sleepy) { scheduleBlink(); applySprite(currentState()); }
     return sleepy;
   }
 
@@ -157,7 +164,12 @@
   function applySprite(state) {
     var m = elMascot();
     if (!m) return;
-    var sp = SPRITES[state] || null;
+    var name = state;
+    var cls = m.classList;
+    if (cls.contains("dragging")) name = "drag";
+    else if (cls.contains("poked")) name = "happy";
+    else if (cls.contains("sleepy") && state === "idle") name = "sleepy";
+    var sp = SPRITES[name] || SPRITES[state] || null;
     var spr = document.getElementById("m-sprite");
     if (sp && spr) {
       m.classList.add("sprite-mode");
@@ -302,6 +314,7 @@
       };
       try { m.setPointerCapture(e.pointerId); } catch (err) {}
       m.classList.add("dragging");
+      applySprite(currentState());
     });
     m.addEventListener("pointermove", function (e) {
       if (!drag || e.pointerId !== drag.id) return;
@@ -336,14 +349,27 @@
           m.classList.remove("poked");
           m.classList.remove("blink");
           scheduleBlink();
+          applySprite(currentState());
         }, 500);
       }
       applySleepy();
+      applySprite(currentState());
     });
     m.addEventListener("pointercancel", function () {
       drag = null;
       m.classList.remove("dragging");
+      applySprite(currentState());
     });
+  }
+
+  function currentState() {
+    var m = elMascot();
+    if (!m) return "idle";
+    var names = ["listening", "thinking", "responding", "error"];
+    for (var i = 0; i < names.length; i++) {
+      if (m.classList.contains("st-" + names[i])) return names[i];
+    }
+    return "idle";
   }
 
   function mount(mountOpts) {
