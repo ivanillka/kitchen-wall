@@ -844,7 +844,7 @@ const HA = {
 function _dateShort(d) { if (!d) return ""; const p = String(d).split("-"); return p.length === 3 ? p[2] + "." + p[1] : d; }
 function _daysTo(d) { if (!d) return null; return Math.round((new Date(d + "T12:00:00") - new Date()) / 86400000); }
 
-let _annLast = null;
+let _annLast = null, _annShownTs = 0;
 function parseMailbox(s) {
   if (typeof s !== "string" || !s) return null;
   const parts = s.split("|");
@@ -852,10 +852,17 @@ function parseMailbox(s) {
   const ts = parseInt(parts[0], 10);
   return { ts: ts, chime: parts[1], category: parts[2], text: parts.slice(3).join("|") };
 }
+function announceMailboxIsFileWake(s) {
+  if (typeof s !== "string" || !s) return false;
+  const parts = s.split("|");
+  if (parts.length >= 4) return false;
+  return parts.length >= 2 && !isNaN(parseInt(parts[0], 10));
+}
 function handleAnnounceMailbox(st) {
   if (!st || typeof st.state !== "string" || !st.state) return;
   if (st.state === _annLast) return;
   _annLast = st.state;
+  if (announceMailboxIsFileWake(st.state)) { fetchAnnounce(); return; }
   const p = parseMailbox(st.state);
   if (!p) return;
   announceHA({ text: p.text, chime: p.chime, category: p.category });
@@ -896,9 +903,12 @@ function applyHA() {
   const mb = HA.states["input_text.kitchen_announce"];
   if (mb && typeof mb.state === "string" && mb.state !== _annLast) {
     // page was suspended while the screen was off: catch a fresh announcement on resume
-    const mp = parseMailbox(mb.state);
     _annLast = mb.state;
-    if (mp && mp.ts && (Date.now() - mp.ts) < 60000) announceHA({ text: mp.text, chime: mp.chime, category: mp.category });
+    if (announceMailboxIsFileWake(mb.state)) fetchAnnounce();
+    else {
+      const mp = parseMailbox(mb.state);
+      if (mp && mp.ts && (Date.now() - mp.ts) < 60000) announceHA({ text: mp.text, chime: mp.chime, category: mp.category });
+    }
   }
   const cmb = HA.states["input_text.kitchen_wall_card"];
   if (cmb && typeof cmb.state === "string" && cmb.state !== _cardLast) {
@@ -1243,6 +1253,61 @@ function mascotHush(skipRestore){
     if (!skipRestore) mascotSyncState();
   }
 }
+let mascotTipsOn = false, mascotTipsT = null, mascotTipsI = 0;
+function mascotTips(){
+  const out = [];
+  out.push("Скажи «Hey Franky» и спроси голосом");
+  out.push("Нажми на фразу на экране «Что я умею», спрошу без голоса");
+  const urgent = [...SNAP.stock].filter(s => (s.d ?? 99) <= 2).sort((a, b) => (a.d ?? 99) - (b.d ?? 99))[0];
+  if (urgent && urgent.name) {
+    const tip = "Скоро истекает: " + urgent.name + ". Что-нибудь приготовим?";
+    if (tip.length <= 90) out.push(tip);
+  }
+  if (SNAP.recipes && SNAP.recipes.length) {
+    const tip = "Сегодня можно приготовить: " + shortName(SNAP.recipes[0].t);
+    if (tip.length <= 90) out.push(tip);
+  }
+  const shopN = SNAP.shopping.filter(s => !s.done).length;
+  if (shopN) {
+    const tip = "В списке покупок " + shopN + " поз. Не забыть?";
+    if (tip.length <= 90) out.push(tip);
+  }
+  const babyNext = SNAP.baby && SNAP.baby.next ? SNAP.baby.next : (SNAP.next && SNAP.next.food ? SNAP.next.food : "");
+  if (babyNext) {
+    const tip = "Следующее новое блюдо: " + babyNext;
+    if (tip.length <= 90) out.push(tip);
+  }
+  out.push("Я Фрэнки. Перетащи меня пальцем, куда удобно");
+  return out;
+}
+function mascotTipsTick(){
+  if (!mascotTipsOn || current !== "idle") return;
+  const cardOn = $("#card") && $("#card").classList.contains("on");
+  if (cardOn || announceActive) return;
+  if (resolveMascotState() !== "idle") return;
+  const tips = mascotTips();
+  if (!tips.length) return;
+  const tip = tips[mascotTipsI % tips.length];
+  mascotTipsI = (mascotTipsI + 1) % tips.length;
+  mascotSay(tip, { ttl: 9000 });
+}
+function mascotTipsStop(){
+  mascotTipsOn = false;
+  clearTimeout(mascotTipsT);
+  mascotTipsT = null;
+}
+function mascotTipsStart(){
+  mascotTipsStop();
+  if (current !== "idle") return;
+  mascotTipsOn = true;
+  mascotTipsI = 0;
+  const loop = () => {
+    if (!mascotTipsOn) return;
+    mascotTipsTick();
+    mascotTipsT = setTimeout(loop, 14000);
+  };
+  mascotTipsT = setTimeout(() => { mascotTipsTick(); mascotTipsT = setTimeout(loop, 14000); }, 1500);
+}
 function mascotSay(text, opts){
   if (!text) return;
   const m = $("#mascot");
@@ -1295,6 +1360,7 @@ function show(scr){
   mascotAwake = false;
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
+  if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
   updateMascotSleepy();
 }
 function modePill(){
@@ -1638,22 +1704,37 @@ function announceShow(opts){
 async function announceHA(payload) {
   const text = payload && payload.text ? String(payload.text) : "";
   if (!text) return;
-  const up = (payload.chime || "up") !== "down";
+  const ch = String((payload && payload.chime) || "up").toLowerCase();
+  const up = ch !== "down";
   announceShow({ text: text, icon: "🔔", sub: payload.category || "", big: true });
   if (SNAP.sleeping) { toast("Тихо: Малыш спит"); return; }
-  chime(up);
+  if (ch !== "none") chime(up);
   try {
     const r = await fetch("/api/tts_get_url", { method: "POST", headers: { "Authorization": "Bearer " + HA.token, "Content-Type": "application/json" },
       body: JSON.stringify({ engine_id: "tts.piper", message: text, language: "ru_RU", options: { voice: "ru_RU-dmitri-medium" } }) });
     if (r.ok) {
       const j = await r.json();
-      const a = new Audio(j.url + "?t=" + Date.now());
-      window._annAudio = a;
-      setTimeout(() => { a.play().catch(e => toast("Звук заблокирован: " + (e && e.name))); }, 700);
-      return;
+      if (j && j.url) {
+        const x = new URL(j.url, location.href);
+        const a = new Audio(x.pathname + x.search + (x.search ? "&" : "?") + "t=" + Date.now());
+        window._annAudio = a;
+        setTimeout(() => { a.play().catch(e => toast("Звук заблокирован: " + (e && e.name))); }, 700);
+        return;
+      }
     }
   } catch (e) {}
   try { if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.speak(u); } } catch (e) {}
+}
+async function fetchAnnounce(){
+  try {
+    const j = await fetch("announce.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j || !j.text) return;
+    const ts = Number(j.ts) || 0;
+    if (Date.now() - ts > 60000) return;
+    if (ts === _annShownTs) return;
+    _annShownTs = ts;
+    announceHA({ text: j.text, chime: j.chime, category: j.category });
+  } catch (e) {}
 }
 function announce(text, up){
   announceShow({ text: text, icon: "🔔", sub: "chime + голос · демо", big: true });
@@ -2059,7 +2140,7 @@ document.addEventListener("pointerdown", () => { if (current === "idle") { masco
 armIdle();
 mascotInit();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-t";
+const WALL_VER = "2026-12-21-u";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -2081,12 +2162,9 @@ document.addEventListener("keydown", e => {
   closeApp();
 });
 
-(function idlePhraseCycle() {
-  let i = 0;
+(function idlePhraseInit() {
   const box = $("#idle-phrase");
-  function tick() { if (box) box.textContent = HINTS[i]; i = (i + 1) % HINTS.length; }
-  tick();
-  setInterval(tick, 7000);
+  if (box) box.textContent = HINTS[0];
 })();
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
 </script>
