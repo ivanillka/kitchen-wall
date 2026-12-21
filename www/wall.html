@@ -1360,7 +1360,7 @@ function armIdle(){ clearTimeout(idleT); idleT = setTimeout(() => { if (current 
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 armIdle();
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-21-k";
+const WALL_VER = "2026-12-21-l";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

@@ -58,7 +58,7 @@ def _choice(item) -> dict | None:
 
 def _choices(raw) -> list[dict]:
     if isinstance(raw, str):
-        raw = raw.replace(";", "\n").split("\n")
+        raw = raw.replace(";", "\n").replace("|", "\n").split("\n")
     elif isinstance(raw, dict):
         raw = [{"label": k, "prompt": v or k} for k, v in raw.items()]
     if not isinstance(raw, (list, tuple)):

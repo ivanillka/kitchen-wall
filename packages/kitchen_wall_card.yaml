@@ -26,7 +26,7 @@ input_text:
     max: 255
 
 shell_command:
-  kitchen_wall_card_write: "python3 /config/scripts/wall_card.py '{{ payload | base64_encode }}'"
+  kitchen_wall_card_write: "python3 /config/scripts/wall_card.py '{{ (payload | string).encode('utf-8') | base64_encode }}'"
 
 script:
   kitchen_wall_card:
@@ -58,7 +58,7 @@ script:
             {% set raw = choices | default('') %}
             {% set ns = namespace(items=[]) %}
             {% if raw is string %}
-              {% set items = raw.replace(';', '\n').split('\n') %}
+              {% set items = raw.replace(';', '\n').replace('|', '\n').split('\n') %}
             {% elif raw is mapping %}
               {% for k, v in raw.items() %}
                 {% set ns.items = ns.items + [{'label': k | string, 'prompt': (v if v else k) | string}] %}
