@@ -88,6 +88,9 @@
     if (!m) return { x: nx, y: ny };
     m.style.setProperty("--mx", nx + "px");
     m.style.setProperty("--my", ny + "px");
+    // Street Fighter style: the sprite faces the action. Frames are drawn facing right, so mirror
+    // him when he sits in the right half of the screen (he faces left, toward the wall content).
+    m.classList.toggle("flip", nx + MASCOT_SZ / 2 > window.innerWidth / 2);
     return { x: nx, y: ny };
   }
 
