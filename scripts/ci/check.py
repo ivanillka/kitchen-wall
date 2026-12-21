@@ -197,6 +197,10 @@ def check_wall_page() -> list[str]:
         ("st-listening", "mascot listening state class missing"),
         ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
         ("kwCardIn", "card reveal keyframes missing"),
+        ('id="m-bubble"', "mascot speech bubble layer missing"),
+        ("function mascotSay", "mascotSay helper missing"),
+        ("function bubblePlace", "bubblePlace helper missing"),
+        ("kwPop", "bubble pop keyframes missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
