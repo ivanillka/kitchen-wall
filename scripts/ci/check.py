@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Kitchen Wall checks — one script for the local gate and for GitHub Actions (free on a public repo).
+
+Standard library only; PyYAML is used when installed (the workflow installs it) so packages/*.yaml are
+parsed for real. Node is required for the inline-JS syntax check (webview code has no build step).
+
+    python3 scripts/ci/check.py            # run everything
+    python3 scripts/ci/check.py --list     # list the checks
+
+Exit code 0 = all green, 1 = at least one problem (each is printed as "FAIL <check>: <detail>").
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import pathlib
+import py_compile
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+WWW = ROOT / "www"
+SCRIPTS = ROOT / "scripts"
+PACKAGES = ROOT / "packages"
+
+# Files that must never be tracked: generated on the HA host (contains real inventory / tokens).
+RUNTIME_FILES = {
+    "kitchen.json", "products.json", "stock.json", "match.json", "stats.json", "recipes.json",
+    "map.json", "vision.json", "baby.json", "last_add.json", "recipe_find.json", "version.json",
+    "wall_card.json", "wall-token.txt",
+}
+
+# Never in a public repo. Placeholders documented in README stay allowed.
+FORBIDDEN = [
+    (r"\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", "LAN IP (10.x) in a public repo"),
+    (r"\b192\.168\.\d{1,3}\.\d{1,3}\b", "LAN IP (192.168.x) in a public repo"),
+    (r"\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b", "LAN IP (172.16-31.x) in a public repo"),
+    (r"(?<!your-host\.your-tailnet\.)\bts\.net\b", "real tailnet host (use your-host.your-tailnet.ts.net)"),
+    (r"(?<!your-home\.ui\.)\bnabu\.casa\b", "real Nabu Casa host (use your-home.ui.nabu.casa)"),
+    (r"\bgh[pousr]_[A-Za-z0-9]{20,}", "GitHub token"),
+    (r"\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}", "JWT / long-lived access token"),
+    (r"Габриэл|Бургас|gabriela", "family name in a public repo"),
+]
+TEXT_SUFFIXES = {".md", ".html", ".yaml", ".yml", ".py", ".sh", ".txt", ".json", ".svg", ".css", ".js"}
+
+
+def sh(*cmd: str, timeout: int = 120) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+
+
+def check_py_compile() -> list[str]:
+    errors: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for path in sorted(SCRIPTS.rglob("*.py")):
+            try:
+                py_compile.compile(str(path), cfile=os.path.join(tmp, "out.pyc"), doraise=True)
+            except py_compile.PyCompileError as exc:
+                errors.append(f"{path.relative_to(ROOT)}: {exc.msg}")
+    return errors
+
+
+def check_js_syntax() -> list[str]:
+    node = shutil.which("node")
+    if not node:
+        return ["node not found: the inline JS check needs Node.js 18+ on PATH"]
+    errors: list[str] = []
+    for path in sorted(WWW.glob("*.html")):
+        blocks = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", path.read_text(encoding="utf-8"), re.S)
+        for i, block in enumerate(blocks):
+            if not block.strip():
+                continue
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+                fh.write(block)
+                tmp = fh.name
+            try:
+                res = sh(node, "--check", tmp)
+                if res.returncode != 0:
+                    first = (res.stderr or res.stdout).strip().splitlines()
+                    msg = next((ln for ln in first if ln.strip()), "syntax error")
+                    errors.append(f"{path.relative_to(ROOT)} script #{i + 1}: {msg}")
+            finally:
+                os.unlink(tmp)
+    return errors
+
+
+def check_yaml() -> list[str]:
+    try:
+        import yaml  # type: ignore
+    except ImportError:
+        if os.environ.get("CI"):
+            return ["PyYAML is missing in CI: add `pip install pyyaml` to the workflow"]
+        print("SKIP yaml: PyYAML not installed (CI installs it; /usr/bin/python3 has it locally)")
+        return []
+    # HA tags (!secret, !include) are not plain YAML: accept them as opaque strings
+    class HALoader(yaml.SafeLoader):
+        pass
+
+    for tag in ("!secret", "!include", "!include_dir_named", "!include_dir_merge_list", "!include_dir_merge_named"):
+        HALoader.add_constructor(tag, lambda loader, node: f"{node.tag} {loader.construct_scalar(node)}")
+
+    errors: list[str] = []
+    for path in sorted(PACKAGES.glob("*.y*ml")) + sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        try:
+            data = yaml.load(path.read_text(encoding="utf-8"), Loader=HALoader)
+        except yaml.YAMLError as exc:
+            errors.append(f"{path.relative_to(ROOT)}: {exc}".replace("\n", " ")[:200])
+            continue
+        if data is None:
+            errors.append(f"{path.relative_to(ROOT)}: empty file")
+    return errors
+
+
+def _tracked_files() -> list[pathlib.Path]:
+    res = sh("git", "ls-files")
+    if res.returncode != 0:
+        return [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
+    return [ROOT / line for line in res.stdout.splitlines() if line.strip()]
+
+
+def check_sanitisation() -> list[str]:
+    errors: list[str] = []
+    patterns = [(re.compile(pat), why) for pat, why in FORBIDDEN]
+    for path in _tracked_files():
+        rel = path.relative_to(ROOT).as_posix()
+        if path.name in RUNTIME_FILES:
+            errors.append(f"{rel}: runtime data file must not be tracked")
+            continue
+        if path.suffix.lower() not in TEXT_SUFFIXES or not path.exists():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if rel in ("scripts/ci/check.py",) or ".github/" in rel:
+                continue  # the patterns themselves live here
+            for rx, why in patterns:
+                if rx.search(line):
+                    errors.append(f"{rel}:{lineno}: {why}")
+    return errors
+
+
+def check_wall_card_script() -> list[str]:
+    """Smoke test scripts/wall_card.py: normalises choices, clamps ttl, rejects junk."""
+    script = SCRIPTS / "wall_card.py"
+    errors: list[str] = []
+    payload = {
+        "text": "Ответ " * 200,
+        "title": "T" * 100,
+        "icon": "🍳",
+        "ttl": 99999,
+        "choices": "Да; Нет => нет совсем | Ничего",
+    }
+    b64 = base64.b64encode(json.dumps(payload, ensure_ascii=False).encode()).decode()
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "wall_card.json"
+        res = sh(sys.executable, str(script), b64, "--out", str(out))
+        if res.returncode != 0 or not out.exists():
+            return [f"wall_card.py failed on a valid payload: {(res.stderr or res.stdout).strip()[:160]}"]
+        card = json.loads(out.read_text(encoding="utf-8"))
+        if len(card.get("choices", [])) != 3:
+            errors.append(f"wall_card.py: expected 3 choices from a delimited string, got {len(card.get('choices', []))}")
+        if card["choices"] and card["choices"][1] != {"label": "Нет", "prompt": "нет совсем"}:
+            errors.append(f"wall_card.py: 'label => prompt' not split as expected: {card['choices'][1]}")
+        if card.get("ttl") != 1800:
+            errors.append(f"wall_card.py: ttl not clamped to 1800: {card.get('ttl')}")
+        if len(card.get("text", "")) > 600:
+            errors.append("wall_card.py: text not clipped to 600")
+        bad = sh(sys.executable, str(script), "!!!not-base64!!!", "--out", str(pathlib.Path(tmp) / "bad.json"))
+        if bad.returncode == 0:
+            errors.append("wall_card.py: garbage payload should fail (non-zero exit)")
+    return errors
+
+
+def check_wall_page() -> list[str]:
+    """Cheap invariants of www/wall.html (no browser needed)."""
+    errors: list[str] = []
+    page = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle, why in [
+        ('const WALL_VER = "', "WALL_VER marker missing"),
+        ('id="card"', "answer card overlay missing"),
+        ('id="announce"', "announce overlay missing"),
+        ('id="nav"', "bottom nav missing"),
+    ]:
+        if needle not in page:
+            errors.append(f"www/wall.html: {why}")
+    ver = re.search(r'const WALL_VER = "([^"]+)"', page)
+    if not ver:
+        errors.append("www/wall.html: WALL_VER value not found")
+    if 'wall-token.txt' not in page:
+        errors.append("www/wall.html: wall-token.txt fetch missing")
+    return errors
+
+
+CHECKS = [
+    ("py-compile", check_py_compile),
+    ("js-syntax", check_js_syntax),
+    ("yaml", check_yaml),
+    ("sanitisation", check_sanitisation),
+    ("wall-card-script", check_wall_card_script),
+    ("wall-page", check_wall_page),
+]
+
+
+def main(argv: list[str]) -> int:
+    if "--list" in argv:
+        for name, _ in CHECKS:
+            print(name)
+        return 0
+    failed = 0
+    for name, fn in CHECKS:
+        try:
+            problems = fn()
+        except Exception as exc:  # noqa: BLE001 - a crashing check is a failing check
+            problems = [f"check crashed: {type(exc).__name__}: {exc}"]
+        if problems:
+            failed += len(problems)
+            for problem in problems:
+                print(f"FAIL {name}: {problem}")
+        else:
+            print(f"ok   {name}")
+    if failed:
+        print(f"\n{failed} problem(s)")
+        return 1
+    print("\nall checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

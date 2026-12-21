@@ -29,6 +29,17 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 - Tablet: **Kiosk Satellite** (kiosk browser + native HA voice satellite), optional **FreeKiosk** as device owner for screen on/off over REST
 - Python 3 in the HA host container (scripts run via `shell_command`)
 
+## Checks
+
+One script is both the local gate and the GitHub Actions job (`.github/workflows/ci.yml`, free on a public
+repo): Python compile, inline-JS syntax (`node --check` on every `<script>` in `www/*.html`), YAML parse of
+`packages/*.yaml`, the no-personal-data scan (LAN IPs, real tailnet/Nabu Casa hosts, tokens, family names,
+runtime json files), a `wall_card.py` smoke test and a few `wall.html` invariants.
+
+```bash
+python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plain python3 skips that check
+```
+
 ## Install
 
 1. Copy the files to your HA config (or run `install.sh` on the HA host):
