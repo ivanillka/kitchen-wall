@@ -209,6 +209,52 @@ def check_announce_script() -> list[str]:
     return errors
 
 
+def check_ux_kit() -> list[str]:
+    """Feel & sound kit (fx.js/fx.css) and responsive page hooks."""
+    errors: list[str] = []
+    fxjs = WWW / "fx.js"
+    fxcss = WWW / "fx.css"
+    if not fxjs.is_file():
+        errors.append("www/fx.js: missing")
+    if not fxcss.is_file():
+        errors.append("www/fx.css: missing")
+    if fxjs.is_file():
+        body = fxjs.read_text(encoding="utf-8")
+        for needle, why in [
+            ("FX.tap", "FX.tap export missing"),
+            ("FX.done", "FX.done export missing"),
+            ("FX.setQuiet", "FX.setQuiet export missing"),
+            ("kw_fx", "kw_fx localStorage key missing"),
+            ("fx-ripple", "fx-ripple ripple helper missing"),
+        ]:
+            if needle not in body:
+                errors.append(f"www/fx.js: {why}")
+    if fxcss.is_file():
+        css_body = fxcss.read_text(encoding="utf-8")
+        if "fx-ripple" not in css_body:
+            errors.append("www/fx.css: fx-ripple keyframes missing")
+    pages = ("wall.html", "cook.html", "scan.html", "recount.html", "map.html", "storage.html", "kitchen.html")
+    for name in pages:
+        path = WWW / name
+        if not path.is_file():
+            errors.append(f"www/{name}: missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if 'fx.js?v=' not in text:
+            errors.append(f"www/{name}: fx.js cache-buster link missing")
+        if 'fx.css?v=' not in text:
+            errors.append(f"www/{name}: fx.css cache-buster link missing")
+        if 'name="viewport"' not in text:
+            errors.append(f"www/{name}: viewport meta missing")
+    wall = WWW / "wall.html"
+    if wall.is_file() and 'id="btnFx"' not in wall.read_text(encoding="utf-8"):
+        errors.append('www/wall.html: id="btnFx" missing')
+    mascot = WWW / "mascot.js"
+    if mascot.is_file() and "cheer" not in mascot.read_text(encoding="utf-8"):
+        errors.append("www/mascot.js: cheer helper missing")
+    return errors
+
+
 def check_mascot_files() -> list[str]:
     """Shared mascot assets and page hooks."""
     errors: list[str] = []
@@ -362,6 +408,7 @@ CHECKS = [
     ("fridge-pick-script", check_fridge_pick_script),
     ("wall-page", check_wall_page),
     ("mascot-files", check_mascot_files),
+    ("ux-kit", check_ux_kit),
 ]
 
 

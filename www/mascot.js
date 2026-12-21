@@ -375,6 +375,17 @@
     return "idle";
   }
 
+  function cheer(ms) {
+    var m = elMascot();
+    if (!m) return;
+    var dur = ms == null ? 450 : Number(ms) || 450;
+    m.classList.add("poked");
+    setTimeout(function () {
+      m.classList.remove("poked");
+      applySprite(currentState());
+    }, dur);
+  }
+
   function mount(mountOpts) {
     if (mountOpts) {
       if (typeof mountOpts.getState === "function") opts.getState = mountOpts.getState;
@@ -420,6 +431,7 @@
     savePos: savePos,
     restorePos: restorePos,
     getSize: function () { return MASCOT_SZ; },
-    wake: wake
+    wake: wake,
+    cheer: cheer
   };
 })();
