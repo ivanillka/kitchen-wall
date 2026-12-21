@@ -276,9 +276,13 @@ def check_mascot_files() -> list[str]:
             ("m-sprite", "sprite layer missing"),
             ("mascot/idle.png", "idle sprite strip not referenced"),
             ("classList.toggle(\"flip\"", "mascot facing flip missing"),
+            ("setTalk", "sprite lip-sync setTalk API missing"),
+            ("errUntil", "error flash guard (errUntil) missing"),
         ]:
             if needle not in body:
                 errors.append(f"www/mascot.js: {why}")
+        if js.is_file() and "new Image" not in body and "ensureSprite" not in body:
+            errors.append("www/mascot.js: sprite preload/fallback (new Image or ensureSprite) missing")
     if not (WWW / "mascot" / "idle.png").is_file():
         errors.append("www/mascot/idle.png: sprite strip missing")
     for strip in ("idle", "listening", "thinking", "responding", "error", "happy", "sleepy", "drag"):
@@ -384,6 +388,7 @@ def check_wall_page() -> list[str]:
         ("kwPop", "bubble pop keyframes missing"),
         ("function mascotLip", "mascotLip lip-sync helper missing"),
         ("function mascotLipStop", "mascotLipStop helper missing"),
+        ("Mascot.setTalk", "sprite lip-sync Mascot.setTalk call missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
