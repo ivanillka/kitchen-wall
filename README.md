@@ -104,9 +104,11 @@ asking the ESP32 in another room never controls the kitchen screen.
   «гость» pill (with «до HH:MM» when `input_datetime.kitchen_wall_guest_until` is set), the **Малыш** tab and
   tailnet app tiles (Paperless, n8n, VPS, OpenClaw) are hidden, and the guarded scripts refuse `screen:baby`
   and those private apps while the flag is on; a once-per-minute automation turns guest mode off after that time.
-- **Mascot:** on `wall.html`, the purple robot companion stays above every screen (drag it anywhere; position
-  is saved in `localStorage` as `kw_mascot_pos`). It blinks, follows your finger or cursor, reacts to a tap,
-  and mirrors the wall voice satellite state (and the in-page mic chat when that is active). The answer card,
+- **Mascot:** Franky is shared as `www/mascot.css` and `www/mascot.js` (`Mascot.mount(...)` on each page).
+  On `wall.html` the robot stays above every screen; on cook, scan, and recount he appears in the same corner
+  with the same saved position (`localStorage` key `kw_mascot_pos`). He blinks, follows your finger or cursor,
+  reacts to a tap, and on the wall mirrors the voice satellite (and in-page mic chat). Bubble, cards, and
+  voice-driven states are wall-only in `wall.html`. The answer card,
   announcements, and the «Что я умею» question chips show as Franky's speech bubble beside the robot (not a
   centred modal). Announcements arrive through the `kitchen_announce` mailbox (`announce.json` plus
   `input_text.kitchen_announce`; native `assist_satellite.announce` only when the wall is offline). On the

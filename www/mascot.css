@@ -1,0 +1,61 @@
+/* Kiosk Satellite WebView never advances CSS transitions; keyframe animations still run. */
+*, *::before, *::after{ transition:none !important; }
+
+#mascot{
+  position:fixed; left:0; top:0; z-index:45;
+  width:150px; height:150px; touch-action:none; cursor:grab; user-select:none;
+  transform:translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  filter:drop-shadow(0 6px 24px rgba(140,90,255,.45));
+}
+#mascot.dragging{ cursor:grabbing; }
+#mascot-svg{ width:100%; height:100%; display:block; overflow:visible; }
+@keyframes m-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.025)}}
+#m-rig{ transform-origin:100px 118px; animation:m-breathe 3.2s ease-in-out infinite; }
+#mascot.poked #m-rig{ animation:m-breathe 3.2s ease-in-out infinite, m-poke .5s ease; }
+@keyframes m-poke{0%,100%{transform:scaleY(1)}35%{transform:scaleY(.92) scaleX(1.06)}}
+#m-antenna-l,#m-antenna-r{ transform-origin:100px 34px; }
+#m-antenna-l{ animation:m-sway-l 3s ease-in-out infinite alternate; }
+#m-antenna-r{ animation:m-sway-r 3s ease-in-out infinite alternate; }
+@keyframes m-sway-l{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes m-sway-r{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}
+#m-eye-l,#m-eye-r{ transform-origin:center; transform-box:fill-box; transition:transform .08s ease; }
+#mascot.blink #m-eye-l,#mascot.blink #m-eye-r{ transform:scaleY(.08); }
+#m-pupil-l,#m-pupil-r{ transition:transform .12s ease-out; }
+#m-dots{ opacity:0; pointer-events:none; }
+#m-dots .md{ fill:#e9eef5; opacity:.85; }
+@keyframes m-dot-b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+#m-dots .md1{ animation:m-dot-b 1s ease infinite; }
+#m-dots .md2{ animation:m-dot-b 1s ease .15s infinite; }
+#m-dots .md3{ animation:m-dot-b 1s ease .3s infinite; }
+#m-mouth{ transform-origin:100px 88px; transition:d .2s ease; }
+#m-head{ transform-origin:100px 68px; }
+#mascot.st-listening{ filter:drop-shadow(0 6px 28px rgba(108,182,255,.55)); }
+#mascot.st-listening #m-eye-l,#mascot.st-listening #m-eye-r{ transform:scale(1.15); }
+#mascot.st-listening #m-antenna-l{ transform:rotate(-12deg); animation:none; }
+#mascot.st-listening #m-antenna-r{ transform:rotate(12deg); animation:none; }
+#mascot.st-listening #m-visor{ filter:drop-shadow(0 0 10px rgba(108,182,255,.7)); }
+#mascot.st-listening #m-head{ animation:m-tilt-listen 4s ease-in-out infinite; }
+@keyframes m-tilt-listen{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+#mascot.st-thinking{ filter:drop-shadow(0 6px 24px rgba(242,178,92,.4)); }
+#mascot.st-thinking #m-head{ transform:rotate(6deg); }
+#mascot.st-thinking #m-dots{ opacity:1; }
+#mascot.st-thinking #m-pupil-l{ transform:translate(3px,-3px); }
+#mascot.st-thinking #m-pupil-r{ transform:translate(3px,-3px); }
+#mascot.st-responding{ filter:drop-shadow(0 6px 28px rgba(95,211,155,.5)); }
+#mascot.st-responding #m-mouth{ animation:m-talk .35s steps(2) infinite; }
+#mascot.lip #m-mouth{ animation:none; }
+@keyframes m-talk{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1.4)}}
+#mascot.st-responding #m-antenna-l{ animation:m-ant-bounce .45s ease infinite; }
+#mascot.st-responding #m-antenna-r{ animation:m-ant-bounce .45s ease .12s infinite; }
+@keyframes m-ant-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#mascot.st-error{ filter:drop-shadow(0 6px 28px rgba(255,115,115,.55)); }
+#mascot.st-error #m-pupil-l,#mascot.st-error #m-pupil-r{ transform:translateY(3px); }
+#mascot.sleepy #m-rig{ animation-duration:5.5s; }
+#mascot.sleepy #m-antenna-l,#mascot.sleepy #m-antenna-r{ transform:rotate(14deg); animation:none; }
+#mascot.sleepy #m-antenna-r{ transform:rotate(-14deg); }
+#mascot.sleepy #m-eye-l,#mascot.sleepy #m-eye-r{ transition-duration:.22s; }
+#mascot.sleepy.blink #m-eye-l,#mascot.sleepy.blink #m-eye-r{ transform:scaleY(.08); }
+#mascot.sleepy #m-dots{ opacity:1; }
+#mascot.sleepy #m-dots .md{ opacity:0; }
+#mascot.sleepy #m-dots .m-zzz{ opacity:1; font-size:14px; font-weight:700; fill:#b79cff; font-family:system-ui,sans-serif; }
+#m-dots .m-zzz{ opacity:0; }
