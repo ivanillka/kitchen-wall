@@ -19,7 +19,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `www/recount.html` | Per-location inventory count |
 | `packages/kitchen_*.yaml` | HA packages: wall control scripts, stock/vision hooks, wake word, announcements, watchdog, timers |
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
-| `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder |
+| `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
 
 ## Requirements
 
@@ -61,6 +61,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
    ```
    kitchen.json   products.json   stock.json   match.json   stats.json
    recipes.json   map.json        vision.json  baby.json    version.json
+   wall_card.json   # written at runtime by script.kitchen_wall_card (answer card)
    ```
 
    `scripts/build_match.py` builds `match.json` (recipes ↔ what's in stock); `scripts/stock_*.py` maintain stock;
@@ -87,6 +88,50 @@ asking the ESP32 in another room never controls the kitchen screen.
 `script.kitchen_recipe_find` (see `packages/kitchen_recipe_search.yaml`) searches `recipes.json` by title, tag or
 ingredient, puts a short answer into `input_text.kitchen_recipe_answer` (for a voice agent to read aloud) and
 outputs top-3 matches to `/local/kitchen/recipe_find.json`.
+
+### Answer card with next-action chips
+
+`packages/kitchen_wall_card.yaml` + `scripts/wall_card.py` put a light card on the wall after a voice
+answer: the assistant's text, then the follow-up choices as big buttons — tap one to continue the scenario
+without voice.
+
+1. The conversation agent calls `script.kitchen_wall_card` (expose the script to Assist, and tell your
+   agent to use it when the answer has next steps):
+
+   ```yaml
+   action: script.kitchen_wall_card
+   data:
+     text: "Нашла 3 рецепта: гратен, пюре, винегрет"
+     title: "Поварёнок"          # optional
+     icon: "🍳"                  # optional
+     ttl: 240                    # optional, seconds the card stays (20-1800)
+     choices:                    # 2-5 short labels, or "Надпись => что сказать ассистенту"
+       - "Открыть рецепт"
+       - "Другой рецепт => покажи другой рецепт"
+   ```
+
+2. The script writes `wall_card.json` into the wall web root through `scripts/wall_card.py` (which clips and
+   validates everything: 6 chips max, 48-char labels) and bumps `input_text.kitchen_wall_card` as the wake-up
+   signal. The page only subscribes to `state_changed` (a non-admin token cannot subscribe to custom
+   events), so the payload lives in the file and the input_text carries just a `<ms-ts>|<nonce>` value.
+3. `wall.html` shows the card. Tapping a chip runs `assist_pipeline/run` on the wall pipeline with
+   `start_stage: intent` and the chip's phrase as `input.text` (no microphone), plays the returned TTS and
+   keeps `conversation_id`, so the follow-up stays in the same conversation. The tap also marks the wall as
+   the last voice source, so the guarded `script.kitchen_wall_*` helpers still obey it.
+
+Notes:
+- Set Kiosk Satellite's **Keep the answer on screen** to `0` (`voice.answer_linger`), so its own overlay is
+  gone by the time the card appears.
+- After copying `wall.html`, reload the kiosk browser (Kiosk Satellite **Reload page** /
+  `button.<kiosk>_reload_page`). The WebView can keep serving the cached previous page even after
+  `version.json` bumps `?v=`, so the version poll alone is not enough for the first deploy.
+- The `ha` CLI used by a voice agent (`ha script <name> key=value …`) passes every field as a string, so
+  `choices` also accepts one string: `choices="Открыть рецепт; Другой рецепт; Ничего"` (split on `;`, `|` or
+  newlines; `Надпись => фраза` keeps the button label and the phrase apart).
+- The card closes on tap outside, on ✕, on Esc, or after `ttl` seconds; the 2-minute auto-idle does not fire
+  while it is open.
+- Why not Kiosk Satellite's `esphome.<node>_notification`? Those cards are single-tap (one action per card)
+  and cannot offer several choices.
 
 ## License
 
