@@ -106,7 +106,9 @@ asking the ESP32 in another room never controls the kitchen screen.
   and those private apps while the flag is on; a once-per-minute automation turns guest mode off after that time.
 - **Mascot:** on `wall.html`, the purple robot companion stays above every screen (drag it anywhere; position
   is saved in `localStorage` as `kw_mascot_pos`). It blinks, follows your finger or cursor, reacts to a tap,
-  and mirrors the wall voice satellite state (and the in-page mic chat when that is active).
+  and mirrors the wall voice satellite state (and the in-page mic chat when that is active). The answer card,
+  announcements, and the «Что я умею» question chips show as Franky's speech bubble beside the robot (not a
+  centred modal). Call `mascotSay(text, ttl)` when you want a one-line spoken hint from the mascot.
 - **WebView note:** the Kiosk Satellite WebView on the tablet never advances CSS transitions (a transition
   stays at time 0, so a transitioned property keeps its old value and `#card` stayed invisible). `wall.html`
   therefore disables transitions globally and reveals `#card` / `#announce` / `#toast` with `@keyframes`.
