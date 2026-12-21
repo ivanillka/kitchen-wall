@@ -29,6 +29,10 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 - Tablet: **Kiosk Satellite** (kiosk browser + native HA voice satellite), optional **FreeKiosk** as device owner for screen on/off over REST
 - Python 3 in the HA host container (scripts run via `shell_command`)
 
+## Feel & sound
+
+`www/fx.js` and `www/fx.css` give taps and outcomes a soft WebAudio sound, `navigator.vibrate` haptic feedback, and a light ripple plus press squish on buttons. Toggle sound and vibration in the wall header (`#btnFx`, persisted in `localStorage` key `kw_fx`). When the baby sleeps, the wall calls `FX.setQuiet(true)` so UI sounds stay off while vibration still works. Every page in `www/` is layout-tuned down to phone width (stacked columns, `clamp()` type, 44 px touch targets).
+
 ## Checks
 
 One script is both the local gate and the GitHub Actions job (`.github/workflows/ci.yml`, free on a public
