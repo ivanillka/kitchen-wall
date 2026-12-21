@@ -1,0 +1,44 @@
+# Kitchen recipes: поиск рецепта голосом/агентом.
+# script.kitchen_recipe_find {query} → ответ в input_text.kitchen_recipe_answer (≤255) + recipe_find.json (топ-3 с индексами для cook.html#i)
+
+input_text:
+  kitchen_recipe_answer:
+    name: Kitchen recipe answer
+    max: 255
+
+shell_command:
+  kitchen_recipe_find: python3 /config/scripts/recipe_find.py "{{ q | replace('"', '') | replace('`', '') }}"
+
+script:
+  kitchen_recipe_find:
+    alias: "Кухня: найти рецепт"
+    description: >-
+      Найти рецепт по названию, тегу или ингредиенту. Ответ — в
+      input_text.kitchen_recipe_answer; топ-3 (k, t, time, i) — в /local/kitchen/recipe_find.json.
+    mode: queued
+    fields:
+      query:
+        description: "что ищем, напр. «гратен» или «курица»"
+    sequence:
+      - action: shell_command.kitchen_recipe_find
+        data:
+          q: "{{ query | default('') }}"
+        response_variable: rr
+      - variables:
+          raw: "{{ (rr.stdout if rr is defined and rr else '') | trim }}"
+          ans: "{{ raw.split('|||')[0] | trim }}"
+          auto: "{{ (raw.split('|||')[1] | trim) if '|||' in raw else '' }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.kitchen_recipe_answer
+        data:
+          value: "{{ ans[:255] }}"
+      - if:
+          - condition: template
+            value_template: "{{ ans != '' and ans.startswith('Нашла') }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.kitchen_wall_cmd
+            data:
+              value: "open:cook.html{{ ('#' ~ auto) if auto not in ['', '-'] else '' }}|{{ range(1, 99999) | random }}"

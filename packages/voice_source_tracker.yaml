@@ -1,0 +1,35 @@
+# Voice source tracker — which satellite is talking right now (wall vs ESP32 box)
+# Used by kitchen_wall_control scripts: the wall UI must not change when the person
+# talks to another satellite (e.g. the ESP32-S3 Box in the living room).
+
+input_text:
+  voice_last_source:
+    name: Voice last source satellite
+    max: 255
+
+input_datetime:
+  voice_last_source_at:
+    name: Voice last source at
+    has_date: true
+    has_time: true
+
+automation:
+  - id: voice_source_track
+    alias: "Voice: track last source satellite"
+    mode: queued
+    trigger:
+      - platform: state
+        entity_id:
+          - assist_satellite.kitchen_wall_assist_satellite
+          - assist_satellite.esp32_s3_box_3_d65914_assist_satellite
+          - assist_satellite.m5stack_atom_echos3r_voice_assistant_0f4e6c_assist_satellite
+        to: "listening"
+    action:
+      - action: input_text.set_value
+        data:
+          entity_id: input_text.voice_last_source
+          value: "{{ trigger.entity_id }}"
+      - action: input_datetime.set_datetime
+        data:
+          entity_id: input_datetime.voice_last_source_at
+          datetime: "{{ now() }}"

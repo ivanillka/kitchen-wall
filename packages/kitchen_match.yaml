@@ -1,0 +1,88 @@
+# Kitchen — match snapshot
+#
+# build_match.py lives in /config/scripts and runs INSIDE the HA core container
+# (the SSH add-on has no python3). It reads Grocy stock and writes
+# /config/www/kitchen/match.json, which the kitchen app fetches (no API key
+# ever reaches the browser).
+#
+# Runs every 15 minutes and at startup, so the badge follows stock changes.
+
+shell_command:
+  build_kitchen_match: >-
+    python3 /config/scripts/build_match.py /config/www/kitchen/recipes.json /config/www/kitchen/match.json
+
+automation:
+  - alias: "Kitchen — rebuild match snapshot"
+    id: kitchen_rebuild_match
+    triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: shell_command.build_kitchen_match
+
+  - alias: "Kitchen — add missing items to HA shopping list"
+    id: kitchen_add_missing
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_missing_a93952c589a2
+        local_only: false
+        allowed_methods: [POST]
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.json is defined and trigger.json.names is defined and trigger.json.names | length > 0 }}"
+    actions:
+      - action: todo.get_items
+        target:
+          entity_id: todo.shopping_list
+        response_variable: shop
+      - variables:
+          have: "{{ shop['todo.shopping_list']['items'] | selectattr('status','eq','needs_action') | map(attribute='summary') | map('lower') | list }}"
+      - repeat:
+          for_each: "{{ trigger.json.names }}"
+          sequence:
+            - condition: template
+              value_template: "{{ (repeat.item | string | lower) not in have }}"
+            - action: todo.add_item
+              target:
+                entity_id: todo.shopping_list
+              data:
+                item: "{{ repeat.item }}"
+    mode: queued
+
+  - alias: "Kitchen — auto refill HA shopping list"
+    id: kitchen_auto_refill
+    triggers:
+      - trigger: time
+        at: "09:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: todo.get_items
+        target:
+          entity_id: todo.shopping_list
+        response_variable: shop
+      - variables:
+          have: "{{ shop['todo.shopping_list']['items'] | selectattr('status','eq','needs_action') | map(attribute='summary') | map('lower') | list }}"
+      - repeat:
+          for_each: "{{ state_attr('sensor.kitchen_refill', 'items') or [] }}"
+          sequence:
+            - condition: template
+              value_template: "{{ (repeat.item | string | lower) not in have }}"
+            - action: todo.add_item
+              target:
+                entity_id: todo.shopping_list
+              data:
+                item: "{{ repeat.item }}"
+    mode: single
+
+command_line:
+  - sensor:
+      name: "Kitchen refill"
+      unique_id: kitchen_refill
+      command: "python3 /config/scripts/kitchen_refill.py"
+      value_template: "{{ value_json.count }}"
+      json_attributes:
+        - items
+      scan_interval: 900

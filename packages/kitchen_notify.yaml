@@ -1,0 +1,55 @@
+# Kitchen — expiring soon notification
+#
+# Fires at 09:00 every day and immediately when the Grocy expiring sensor turns
+# on. Uses the expiring_products attribute the grocy integration puts on the
+# binary sensor (name, best_before_date, amount_opened) — an opened product's
+# date is open date + its default_best_before_days_after_open, so opened food
+# with a short after-open window lands here automatically.
+#
+# Channel: notify.mobile_app_your_phone (HA companion app).
+
+automation:
+  - alias: "Kitchen — expiring soon notification"
+    id: kitchen_expiring_notify
+    triggers:
+      - trigger: time
+        at: "09:00:00"
+      - trigger: state
+        entity_id: binary_sensor.grocy_expiring_products
+        from: "off"
+        to: "on"
+      - trigger: state
+        entity_id: binary_sensor.grocy_expired_products
+        from: "off"
+        to: "on"
+    conditions:
+      # 2026-12-20: no pings at night — the sensor flapped at 01:18 and 01:50 and the phone alerted twice
+      - condition: time
+        after: "08:00:00"
+        before: "21:00:00"
+      - condition: or
+        conditions:
+          - condition: state
+            entity_id: binary_sensor.grocy_expiring_products
+            state: "on"
+          - condition: state
+            entity_id: binary_sensor.grocy_expired_products
+            state: "on"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: >-
+            {% set e = state_attr('binary_sensor.grocy_expiring_products','expiring_products') or [] %}
+            {% set x = state_attr('binary_sensor.grocy_expired_products','expired_products') or [] %}
+            {% if x %}Просрочено: {{ x | length }}{% endif %}{% if e %}{% if x %} · {% endif %}Скоро истекает: {{ e | length }}{% endif %}
+          message: >-
+            {% set e = state_attr('binary_sensor.grocy_expiring_products','expiring_products') or [] %}
+            {% set x = state_attr('binary_sensor.grocy_expired_products','expired_products') or [] %}
+            {% set ns = namespace(lines=[]) %}
+            {% for p in x %}{% set ns.lines = ns.lines + [p.name ~ ' — ПРОСРОЧЕН ' ~ (p.best_before_date[:10] if p.best_before_date else '')] %}{% endfor %}
+            {% for p in e %}
+              {% set opened = ' (открыт)' if (p.amount_opened or 0) > 0 else '' %}
+              {% set ns.lines = ns.lines + [p.name ~ opened ~ ' — до ' ~ (p.best_before_date[:10] if p.best_before_date else '')] %}
+            {% endfor %}
+            {{ ns.lines | join('\n') }}
+    mode: single

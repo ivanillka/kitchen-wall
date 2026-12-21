@@ -1,0 +1,47 @@
+# Kitchen timer tools — extend an active timer by N minutes (voice: «продли таймер на 5 минут»)
+script:
+  kitchen_timer_extend:
+    alias: "Kitchen timer: extend"
+    description: >-
+      Extend the active kitchen timer (slot 1-3) by minutes. Without slot → the
+      timer that finishes soonest. Uses finishes_at so it grows the remaining time.
+    mode: queued
+    fields:
+      slot:
+        description: "1, 2, 3 (optional; nearest active when omitted)"
+      minutes:
+        description: "minutes to add"
+    sequence:
+      - variables:
+          slot_v: >-
+            {% set s = slot | default('') | string | trim %}
+            {% if s in ['1', '2', '3'] %}{{ s }}
+            {% else %}
+              {% set ns = namespace(best=none, left=999999) %}
+              {% for i in [1, 2, 3] %}
+                {% set f = state_attr('timer.kitchen_' ~ i, 'finishes_at') %}
+                {% if is_state('timer.kitchen_' ~ i, 'active') and f %}
+                  {% set d = as_timestamp(f) - now().timestamp() %}
+                  {% if d < ns.left %}{% set ns.best = i %}{% set ns.left = d %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.best if ns.best is not none else 1 }}
+            {% endif %}
+      - variables:
+          ent: "timer.kitchen_{{ slot_v | trim }}"
+      - condition: template
+        value_template: "{{ is_state(ent, 'active') }}"
+      - variables:
+          cur_s: >-
+            {% set f = state_attr(ent, 'finishes_at') %}
+            {{ ((as_timestamp(f) - now().timestamp()) | int) if f else 0 }}
+          add_s: "{{ ([minutes | default(0) | float(0), 0] | max * 60) | int }}"
+      - variables:
+          dur: >-
+            {% set t = (cur_s | int(0)) + (add_s | int(0)) %}
+            {{ '%02d:%02d:%02d' | format(t // 3600, (t % 3600) // 60, t % 60) }}
+      - action: timer.start
+        target:
+          entity_id: "{{ ent }}"
+        data:
+          duration: "{{ dur }}"

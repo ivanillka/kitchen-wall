@@ -1,0 +1,29 @@
+# Стена: алерт низкого заряда.
+# 2026-12-21: планшет разрядился до 1% и отключился — никто не заметил (алерта не было).
+# Источник: sensor.kitchen_wall_battery (FreeKiosk REST :8080/api/battery, обновление 5 мин).
+
+automation:
+  - id: kitchen_wall_low_battery_alert
+    alias: "Стена: низкий заряд (<20%)"
+    description: >-
+      Планшет на стене разряжается: при <20% дольше 5 минут — пуш на телефоны
+      (зарядка/кабель/розетка). Один алерт на разряд, сброс при зарядке выше 30%.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.kitchen_wall_battery
+        below: 20
+        for:
+          minutes: 5
+    actions:
+      - action: notify.mobile_app_your_phone
+        continue_on_error: true
+        data:
+          title: Стена
+          message: "Заряд планшета {{ states('sensor.kitchen_wall_battery') }}% — проверь зарядку (кабель/адаптер/розетка)."
+      - action: notify.mobile_app_yasya_samsung_filip_6
+        continue_on_error: true
+        data:
+          title: Стена
+          message: "Заряд планшета {{ states('sensor.kitchen_wall_battery') }}% — проверь зарядку."

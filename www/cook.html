@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/local/kitchen/manifest.json">
+<link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
+<title>Кухня</title>
+<style>
+  :root{--bg:#0b1220;--card:#111a2b;--line:#232f47;--fg:#e8eefb;--muted:#8ea3c2;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{font-size:17px;line-height:1.45;overflow-x:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .wrap{max-width:920px;margin:0 auto;padding:14px}
+  header{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 14px}
+  .bar h1{font-size:19px;margin:0;font-weight:650;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .back{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;display:grid;place-items:center}
+  input.search{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:17px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--muted)}
+  .chip.on{border-color:var(--accent);color:#bfe9ff;background:#12324a}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+  .row .t{font-weight:600;font-size:18px}
+  .row .m{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .pill{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+  .btn{display:block;width:100%;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:650}
+  .btn.primary{background:#12324a;border-color:#1d4f70;color:#c9ecff;font-size:19px;padding:20px}
+  .btn:disabled{opacity:.45}
+  h2{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:22px 0 8px;font-weight:600}
+  ul.ing{list-style:none;padding:0;margin:0}
+  ul.ing li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+  ul.ing li:last-child{border-bottom:0}
+  .box{flex:0 0 26px;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:16px;color:transparent;margin-top:1px}
+  ul.ing li.done .box{background:#12324a;border-color:var(--accent);color:#c9ecff}
+  ul.ing li.done .nm{color:var(--muted);text-decoration:line-through}
+  .qty{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .opt{color:var(--muted);font-size:13px}
+  .steplist{counter-reset:s}
+  .steplist li{margin:12px 0;padding-left:38px;position:relative;color:#cddcf3}
+  .steplist li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--muted)}
+  .thumb{width:76px;height:57px;border-radius:10px;object-fit:cover;flex:0 0 76px;background:#0f1a2b;display:block}
+  .hero{width:100%;max-height:260px;object-fit:cover;border-radius:16px;display:block;margin:0 0 12px;background:#0f1a2b}
+  .stepicon{width:56px;height:56px;border-radius:14px;object-fit:cover;border:1px solid var(--line);display:block}
+  .mbadge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-size:12.5px;border:1px solid var(--line)}
+  .mbadge.ok{color:#bff5dd;border-color:#1f7a5a;background:#0f2a22}
+  .mbadge.mid{color:#ffe6a3;border-color:#7a6220;background:#2a2410}
+  .mbadge.low{color:#ffc6d0;border-color:#7a2a38;background:#2a1218}
+  .missing{color:#ffb3c1}
+  .stockbanner{margin:10px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#141d2e;color:var(--muted);font-size:14px}
+  /* cooking mode */
+  #cook{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+  #cook.on{display:flex}
+  .cook-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .cook-top .ttl{flex:1;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{height:4px;background:var(--line)}
+  .prog > i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .cook-body{flex:1;overflow-y:auto;padding:22px 18px 10px;display:flex;flex-direction:column;gap:16px}
+  .stepnum{color:var(--muted);font-size:15px}
+  .steptext{font-size:26px;line-height:1.42;font-weight:500}
+  .steptext b{color:#fff}
+  .usebox{display:flex;gap:8px;flex-wrap:wrap}
+  .usechip{padding:8px 12px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:14.5px}
+  .timers{display:flex;gap:10px;flex-wrap:wrap}
+  .timer{padding:14px 18px;border-radius:14px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+  .timer.run{border-color:var(--warn);color:#ffe6a3}
+  .timer.done{border-color:var(--ok);color:#bff5dd}
+  .cook-nav{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);background:rgba(11,18,32,.96)}
+  .cook-nav .btn{flex:1;padding:20px;font-size:18px}
+  .muted{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+  .badge{font-size:12px;color:var(--muted);margin-left:8px}
+  .serv{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .serv button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+  @media (min-width:700px){ .steptext{font-size:30px} }
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <div class="bar">
+    <button class="back" id="back" hidden>‹</button>
+    <h1 id="title">Кухня</h1>
+  </div>
+</header>
+
+<div class="wrap" id="view"></div>
+
+<div id="cook">
+  <div class="cook-top">
+    <button class="back" id="cookClose">✕</button>
+    <img class="stepicon" id="cookIcon" hidden alt="">
+    <div class="ttl" id="cookTitle"></div>
+    <div class="stepnum" id="cookPos"></div>
+  </div>
+  <div class="prog"><i id="cookBar"></i></div>
+  <div class="cook-body">
+    <div class="steptext" id="cookText"></div>
+    <div class="usebox" id="cookUse"></div>
+    <div class="timers" id="cookTimers"></div>
+  </div>
+  <div class="cook-nav">
+    <button class="btn" id="prev">Назад</button>
+    <button class="btn primary" id="next">Дальше</button>
+  </div>
+</div>
+
+<script>
+const DATA_URL = '/local/kitchen/recipes.json';
+let R = [];            // recipes
+let MATCH = null;      // match.json snapshot (stock coverage)
+let state = { screen:'list', q:'', tag:'', id:null, servings:1 };
+const view = document.getElementById('view');
+const hdr  = document.getElementById('hdr');
+
+const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const UNIT_RU = {g:'г',kg:'кг',ml:'мл',l:'л',pcs:'шт',tbsp:'ст. л.',tsp:'ч. л.',clove:'зубч.',pinch:'щеп.',bunch:'пучок',cup:'стакан',slice:'ломтик',can:'банка',pack:'уп','':'',clove:'зубч.'};
+
+function fmtQty(q, unit){
+  if(!q) return '';
+  const ru = UNIT_RU[unit]||unit||'';
+  if(!unit) return q;
+  return q + ' ' + ru;
+}
+
+// ---------- load ----------
+async function boot(){
+  // instant paint from cache
+  const cached = localStorage.getItem('recipes_v1');
+  if(cached){
+    try{ R = JSON.parse(cached); }catch(e){}
+  }
+  try{
+    const r = await fetch(DATA_URL + '?v=' + Date.now());
+    if(r.ok){
+      R = await r.json();
+      localStorage.setItem('recipes_v1', JSON.stringify(R));
+    }
+  }catch(e){ /* offline — keep cache */ }
+  try{
+    const mr = await fetch('/local/kitchen/match.json?v=' + Date.now());
+    if(mr.ok){ MATCH = await mr.json(); }
+  }catch(e){ /* no stock snapshot yet */ }
+  if(location.hash){ state.id = decodeURIComponent(location.hash.slice(1)); go('recipe', state.id); }
+  else go('list');
+}
+
+
+function matchBadge(r){
+  if(!MATCH || !MATCH.recipes || !MATCH.recipes[r.k]) return '';
+  if(!MATCH.in_stock_products) return '';
+  const m = MATCH.recipes[r.k];
+  const cls = m.p >= 70 ? 'ok' : m.p >= 40 ? 'mid' : 'low';
+  return `<span class="mbadge ${cls}">${m.h} из ${m.t} есть</span>`;
+}
+
+// ---------- list ----------
+function tags(){
+  const c = {};
+  R.forEach(r => (r.tg||[]).forEach(t => c[t]=(c[t]||0)+1));
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);
+}
+
+function renderList(){
+  const q = state.q.toLowerCase().trim();
+  let list = R.filter(r => {
+    if(state.tag && !(r.tg||[]).includes(state.tag)) return false;
+    if(!q) return true;
+    return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q);
+  });
+  view.innerHTML = `
+    <input class="search" id="q" placeholder="Найти блюдо или ингредиент…" value="${esc(state.q)}">
+    <div class="chips" id="chips">
+      <button class="chip ${state.tag===''?'on':''}" data-tag="">все</button>
+      ${tags().map(t=>`<button class="chip ${state.tag===t?'on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}
+    </div>
+    ${(!MATCH || !MATCH.in_stock_products) ? '<div class="stockbanner">Запасы в Grocy пока пусты. Бейдж «есть N из M» появится, как только появятся продукты в наличии.</div>' : ''}
+    <div id="rows">${list.length? list.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>'}</div>
+    <div class="muted" style="text-align:center;padding:18px 0;font-size:13px">${list.length} из ${R.length} рецептов</div>`;
+  document.getElementById('q').oninput = e => { state.q = e.target.value; const rows=document.getElementById('rows');
+    const q=e.target.value.toLowerCase().trim();
+    const l = R.filter(r => (!state.tag || (r.tg||[]).includes(state.tag)) && (!q || (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q)));
+    rows.innerHTML = l.length? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
+    attachRows(); };
+  document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{ state.tag=c.dataset.tag; renderList(); });
+  attachRows();
+}
+function rowHtml(r){
+  const idx = R.indexOf(r);
+  const tm = r.tm && (r.tm.total||r.tm.cook||r.tm.prep) || '';
+  return `<div class="card"><button class="row" data-i="${idx}">
+     <img class="thumb" loading="lazy" src="/local/kitchen/img/${r.k}.jpg" alt="">
+     <div style="flex:1">
+       <div class="t">${esc(r.t)}</div>
+       <div class="m">${tm? esc(tm)+' · ':''}${r.i.length} ингр. · ${r.st.length} шагов${r.tg&&r.tg.length?' · '+esc(r.tg.slice(0,3).join(', ')):''}</div>
+       ${matchBadge(r)}
+     </div>
+     <div style="font-size:22px;color:var(--muted)">›</div>
+   </button></div>`;
+}
+function attachRows(){ document.querySelectorAll('.row[data-i]').forEach(b=>b.onclick=()=>go('recipe', +b.dataset.i)); }
+
+// ---------- recipe ----------
+function scaleQty(q){
+  if(!q) return q;
+  const m = String(q).match(/^(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?(\+(\d+(?:[.,]\d+)?))?$/);
+  if(!m) return q;
+  const k = state.servings;
+  const f = n => { const v = parseFloat(n.replace(',','.'))*k; return (Math.round(v*100)/100).toString(); };
+  if(m[4]) return f(m[1])+'+'+f(m[4]);
+  return m[2] ? f(m[1])+'–'+f(m[2]) : f(m[1]);
+}
+
+function renderRecipe(){
+  const r = R[state.id];
+  if(!r){ view.innerHTML='<div class="empty">Рецепт не найден</div>'; return; }
+  const base = parseFloat(String(r.s).match(/\d+(?:[.,]\d+)?/)||'2') || 2;
+  state.baseServings = state.baseServings || base;
+  document.getElementById('title').textContent = r.t;
+  document.getElementById('back').hidden = false;
+  const tm = r.tm||{};
+  view.innerHTML = `
+    <img class="hero" src="/local/kitchen/img/${r.k}.jpg" alt="">
+    <div class="card">
+      <div class="t" style="font-size:21px;font-weight:650">${esc(r.t)}</div>
+      <div class="m muted" style="margin-top:6px">
+        ${tm.prep?'подготовка '+esc(tm.prep)+' · ':''}${tm.cook?'готовка '+esc(tm.cook)+' · ':''}${tm.total?'всего '+esc(tm.total):''}
+      </div>
+      ${r.tg.length?`<div class="chips">${r.tg.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}
+      <div class="serv">
+        <button id="sminus">−</button><span class="muted">порций: <b style="color:var(--fg)">${state.servings}</b></span><button id="splus">+</button>
+        <span class="muted" style="font-size:13px">(в рецепте ${esc(r.s||'—')})</span>
+      </div>
+    </div>
+    ${(() => {
+      if(!MATCH || !MATCH.recipes || !MATCH.recipes[r.k] || !MATCH.in_stock_products) return '';
+      const m = MATCH.recipes[r.k];
+      const cls = m.p >= 70 ? 'ok' : m.p >= 40 ? 'mid' : 'low';
+      return `<div class="stockbanner" style="margin-bottom:4px"><span class="mbadge ${cls}">${m.h} из ${m.t} есть</span>
+        ${m.m && m.m.length ? `<div style="margin-top:8px">Нет: <span class="missing">${m.m.map(esc).join(', ')}</span></div>` : ''}
+        ${m.mi && m.mi.length ? `<button class="btn" id="addMissing" style="margin-top:10px">+ В список покупок (${m.mi.length})</button>` : ''}</div>`;
+    })()}
+    <h2>Ингредиенты</h2>
+    <div class="card"><ul class="ing" id="ings">
+      ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
+        <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">— по желанию</span>':''}</div>
+        <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div></li>`).join('')}
+    </ul></div>
+    <h2>Шаги</h2>
+    <div class="card"><ol class="steplist">${r.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>
+    <button class="btn primary" id="startCook" style="margin:16px 0 40px">👨‍🍳 Готовить</button>`;
+  document.getElementById('back').hidden = false;
+  document.querySelectorAll('#ings li').forEach(li=>li.onclick=()=>li.classList.toggle('done'));
+  const am = document.getElementById('addMissing');
+  if(am) am.onclick = async () => {
+    const mi = (MATCH.recipes[r.k].mi || []);
+    const ids = mi.map(x => x[0]);
+    const names = mi.map(x => x[1]);
+    if(!names.length) return;
+    am.disabled = true; const was = am.textContent; am.textContent = 'Добавляю…';
+    try{
+      const res = await fetch('/api/webhook/kitchen_missing_a93952c589a2', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids, names})});
+      am.textContent = res.ok ? '✓ Добавлено в список покупок' : ('Ошибка ' + res.status);
+    }catch(e){ am.textContent = 'Ошибка сети'; am.disabled = false; }
+  };
+  document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; renderRecipe();} };
+  document.getElementById('splus').onclick = ()=>{ state.servings++; renderRecipe(); };
+  document.getElementById('startCook').onclick = ()=>startCook();
+}
+
+
+const ACTION_RULES = [
+  [/whisk|beat (?:until|the)|whip/i,'whisk'],
+  [/knead|dough.*rest/i,'knead'],
+  [/blend|blender|pur[eé]e in/i,'blend'],
+  [/air ?fry|airfry|air-fryer/i,'airfry'],
+  [/preheat.*oven|bake|oven/i,'bake'],
+  [/roast|grill/i,'roast'],
+  [/steam|steamer/i,'steam'],
+  [/bring to a boil|boil/i,'boil'],
+  [/simmer|low heat|cover.*(?:low|gentle)/i,'simmer'],
+  [/fry|saut[eé]|sear|brown|skillet|pan/i,'fry'],
+  [/grate/i,'grate'],
+  [/peel/i,'peel'],
+  [/mince|mash|crush/i,'mince'],
+  [/chop|slice|dice|cut|cube/i,'chop'],
+  [/drain|strain|colander/i,'drain'],
+  [/marinate/i,'marinate'],
+  [/garnish|sprinkle|top with|finish with/i,'garnish'],
+  [/serve|plate|transfer to.*(?:plate|bowl)|divide/i,'serve'],
+  [/chill|refrigerat|cool.*(?:room|fridge)|fridge/i,'chill'],
+  [/toss|combine|stir|fold|mix|add|pour|scoop|scrape|spread/i,'mix'],
+  [/season|salt|pepper|taste/i,'season'],
+  [/rest|set aside|cool|doneness|check|wait|minutes/i,'wait'],
+  [/взб|венчик|whisk/i,'whisk'],
+  [/замес|вымеш|месить|knead/i,'knead'],
+  [/блендер|blend/i,'blend'],
+  [/аэрогрил|air ?fry|ейр ?фраер|эир ?фраер/i,'airfry'],
+  [/духовк|запека|запеч|выпека|bake|oven/i,'bake'],
+  [/грил|ростер|roast/i,'roast'],
+  [/на пару|пароварк|мантоварк|steam/i,'steam'],
+  [/кипят|кипящ|закип|варим|варить|варка|довести до кипен|boil/i,'boil'],
+  [/туш|томи|томим|томить|на медленном огне|под крышкой|simmer/i,'simmer'],
+  [/обжар|жарь|жарим|жарить|сковород|fry|saute|пассер/i,'fry'],
+  [/натер|тёрк|терк|grate/i,'grate'],
+  [/очист|почист|кожур|овощечистк|пиллер|волокн|peel/i,'peel'],
+  [/измел|мелко руб|mince/i,'mince'],
+  [/нарез|порез|шинк|соломк|кубик|резк|резать|режем|разрезать|кусочк|chop|slice/i,'chop'],
+  [/процед|откин|слить|дуршлаг|обсуш|промокн|просуш|drain/i,'drain'],
+  [/маринов|маринад|marinate/i,'marinate'],
+  [/украс|посып.*зелен|garnish/i,'garnish'],
+  [/подав|подача|сервир|разлить|вылож|на тарелк|serve/i,'serve'],
+  [/холодильник|охлад|в холод|chill/i,'chill'],
+  [/перемеш|смеш|размеш|соедин|добавля|добавьте|влива|всып|ввод|mix/i,'mix'],
+  [/соль|солим|перец|приправ|посол|поперч|специ|season/i,'season'],
+  [/остав|дать постоять|отдохн|настаив|wait/i,'wait'],
+];
+function actionIcon(text){
+  for(const [re,name] of ACTION_RULES){ if(re.test(text)) return name; }
+  return null;
+}
+
+// ---------- cooking mode ----------
+let cook = { step:0, woke:null };
+function dur(s){
+  // find first duration in a step: "20 минут", "1 час", "2-3 минуты", "30 сек", "5 min"
+  const re = /(\d+)(?:\s*[-–]\s*\d+)?\s*(час|ч\.|hour|hour[s]?|мин|минут|минуты|min|minute[s]?|сек|sec|second[s]?)/i;
+  const m = s.match(re);
+  if(!m) return null;
+  const n = parseInt(m[1],10), u = m[2].toLowerCase();
+  const mult = /час|hour|ч\./.test(u) ? 3600 : /мин|min/.test(u) ? 60 : 1;
+  return n*mult;
+}
+function hms(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+
+function startCook(){
+  cook.step = 0;
+  document.getElementById('cook').classList.add('on');
+  if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(w=>cook.woke=w).catch(()=>{}); }
+  paintCook();
+}
+function endCook(){
+  document.getElementById('cook').classList.remove('on');
+  if(cook.woke){ try{cook.woke.release();}catch(e){} cook.woke=null; }
+  document.querySelectorAll('.timer').forEach(t=>{ if(t._iv) clearInterval(t._iv); });
+}
+
+function paintCook(){
+  const r = R[state.id]; const st = r.st.slice();
+  document.getElementById('cookTitle').textContent = r.t;
+  document.getElementById('cookPos').textContent = `${cook.step+1} / ${st.length}`;
+  document.getElementById('cookBar').style.width = ((cook.step)/(Math.max(1,st.length)))*100 + '%';
+  const text = st[cook.step] || '';
+  document.getElementById('cookText').textContent = text;
+  const ic = document.getElementById('cookIcon');
+  const an = actionIcon(text);
+  if(an){ ic.src = '/local/kitchen/icons/icon-' + an + '.jpg'; ic.hidden = false; } else { ic.hidden = true; }
+
+  // which ingredients does this step mention?
+  const low = text.toLowerCase();
+  const used = r.i.filter(i => i[0].split(' ').some(w => w.length>3 && low.includes(w.toLowerCase().replace(/[.,]/g,''))));
+  document.getElementById('cookUse').innerHTML = used.map(i=>`<span class="usechip">${esc(i[0])} ${esc(fmtQty(scaleQty(i[1]), i[2]))}</span>`).join('');
+
+  // timers
+  const box = document.getElementById('cookTimers'); box.innerHTML='';
+  const sec = dur(text);
+  if(sec){
+    const b = document.createElement('button');
+    b.className='timer'; b.textContent='⏱ '+hms(sec);
+    let left = sec, running=false;
+    b.onclick = ()=>{
+      if(running){ clearInterval(b._iv); running=false; b.className='timer'; b.textContent='⏱ '+hms(left); return; }
+      if(left<=0) left = sec;
+      running=true; b.className='timer run';
+      b._iv = setInterval(()=>{
+        left--; b.textContent='⏱ '+hms(Math.max(0,left));
+        if(left<=0){ clearInterval(b._iv); running=false; b.className='timer done'; b.textContent='✓ время вышло';
+          if(navigator.vibrate) navigator.vibrate([200,120,200]); playBeep(); }
+      }, 1000);
+    };
+    box.appendChild(b);
+  }
+  document.getElementById('prev').disabled = cook.step===0;
+  document.getElementById('next').textContent = (cook.step===st.length-1) ? 'Готово ✓' : 'Дальше';
+}
+function playBeep(){
+  try{
+    const a = new (window.AudioContext||window.webkitAudioContext)();
+    const o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value=880; g.gain.value=0.08;
+    o.start(); setTimeout(()=>{o.stop(); a.close();}, 400);
+  }catch(e){}
+}
+
+// ---------- routing ----------
+function go(screen, id){
+  state.screen = screen;
+  if(id!==undefined) state.id = id;
+  document.getElementById('cook').classList.remove('on');
+  document.getElementById('back').hidden = (screen==='list');
+  document.getElementById('title').textContent = screen==='list' ? 'Кухня' : '';
+  if(screen==='list'){ renderList(); }
+  else { state.servings = state.servings || 1; renderRecipe(); }
+  window.scrollTo(0,0);
+  history.replaceState(null,'', screen==='recipe' ? '#'+state.id : location.pathname);
+}
+document.getElementById('back').onclick = ()=>go('list');
+document.getElementById('cookClose').onclick = endCook;
+document.getElementById('prev').onclick = ()=>{ if(cook.step>0){cook.step--; paintCook();} };
+document.getElementById('next').onclick = ()=>{
+  const r = R[state.id];
+  if(cook.step < r.st.length-1){ cook.step++; paintCook(); }
+  else { endCook(); }
+};
+document.addEventListener('keydown', e=>{
+  if(!document.getElementById('cook').classList.contains('on')) return;
+  if(e.key==='ArrowRight') document.getElementById('next').click();
+  if(e.key==='ArrowLeft') document.getElementById('prev').click();
+  if(e.key==='Escape') endCook();
+});
+
+boot();
+</script>
+
+<!-- kitchen-home: added 2026-12-19 (wall navigation) -->
+<script>
+(function(){
+  if (document.getElementById('kitchenHome')) return;
+  var a = document.createElement('a');
+  a.id = 'kitchenHome';
+  a.href = 'wall.html';
+  a.title = 'Назад на стену';
+  a.textContent = '⌂';
+  a.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;width:56px;height:56px;border-radius:50%;background:rgba(23,29,38,.92);border:1px solid #2c3947;color:#e9eef5;display:grid;place-items:center;font-size:30px;line-height:1;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);opacity:.9';
+  document.body.appendChild(a);
+})();
+</script>
+</body>
+</html>
