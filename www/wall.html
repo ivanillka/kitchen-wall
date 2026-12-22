@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-n">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -199,6 +199,10 @@
   .lamp-fx-head button{width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font-size:18px; cursor:pointer; flex:0 0 auto;}
   .lamp-fx-sub{font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--dim); flex:0 0 auto;}
   .lamp-fx-fav{display:flex; gap:8px; flex-wrap:wrap; flex:0 0 auto;}
+  .lamp-fx-item{display:flex; gap:6px; min-width:0;}
+  .lamp-fx-item button[data-fx]{flex:1 1 auto; min-width:0;}
+  .lamp-fx-star{flex:0 0 42px; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--dim); font-size:17px; cursor:pointer;}
+  .lamp-fx-star.on{color:#ffd27e; border-color:rgba(242,178,92,.5); background:rgba(242,178,92,.1);}
   .lamp-fx-fav button, .lamp-fx-list button{
     border-radius:999px; border:1px solid var(--line); background:var(--bg2); color:var(--txt);
     font:inherit; cursor:pointer;
@@ -564,7 +568,7 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-n">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-p">📷 Сканер</a>
           </div>
         </div>
 
@@ -776,8 +780,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-n"></script>
-<script src="fx.js?v=2026-12-22-n"></script>
+<script src="mascot.js?v=2026-12-22-p"></script>
+<script src="fx.js?v=2026-12-22-p"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -831,7 +835,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-n", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-p", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -890,7 +894,7 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
-    if (id === "light.living_room_light") { renderLamp(); return; }
+    if (id === "light.living_room_light") { renderLamp(); if (current === "idle") renderIdleChips(); return; }
     if (id === "binary_sensor.fridge_door_up") {
       const on = HA.states[id] && HA.states[id].state === "on";
       if (on && !_fridgeDoorOn) _doorSince = Date.now();
@@ -970,6 +974,22 @@ const LAMP_COLORS = [
 ];
 const LAMP_FAV = ["None", "Aurora", "Sunset", "Christmas", "Rainbow", "Candle", "Ocean", "Party", "Relax", "Reading"];
 let _lampTouch = 0, _lampFxSig = "";
+const LAMP_FAV_KEY = "kw_lamp_fav";
+function lampFavList(){
+  try{
+    const raw = localStorage.getItem(LAMP_FAV_KEY);
+    if (raw){ const a = JSON.parse(raw); if (Array.isArray(a)) return a; }
+  }catch(e){}
+  return LAMP_FAV.slice();
+}
+function lampFavToggle(name){
+  const list = lampFavList();
+  const i = list.indexOf(name);
+  if (i >= 0) list.splice(i, 1); else list.push(name);
+  try{ localStorage.setItem(LAMP_FAV_KEY, JSON.stringify(list)); }catch(e){}
+  _lampFxSig = "";
+  lampFillFx();
+}
 function lampState() { return (HA.states && HA.states[LAMP_ENT]) || null; }
 function lampOnNow() { const s = lampState(); return !!(s && s.state === "on"); }
 function lampAttr(k, dflt) { const s = lampState(); const a = s && s.attributes; return (a && a[k] !== undefined && a[k] !== null) ? a[k] : dflt; }
@@ -1090,7 +1110,11 @@ function lampInit() {
   $("#lampFx").addEventListener("click", ev => { if (ev.target && ev.target.id === "lampFx") lampCloseFx(); });
   $("#lampFxSearch").addEventListener("input", () => { _lampFxSig = ""; lampFillFx(); });
   ["#lampFxFav", "#lampFxList"].forEach(sel => $(sel).addEventListener("click", ev => {
-    const b = ev.target && ev.target.closest ? ev.target.closest("button[data-fx]") : null;
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    const star = t.closest("button[data-star]");
+    if (star){ lampFavToggle(star.dataset.star); return; }
+    const b = t.closest("button[data-fx]");
     if (b) lampPickFx(b.dataset.fx);
   }));
   renderLamp();
@@ -1115,9 +1139,11 @@ function lampFillFx() {
   const list = (lampAttr("effect_list", []) || []).slice();
   const cur = String(lampAttr("effect", "") || "");
   const q = String(($("#lampFxSearch") || {}).value || "").trim().toLowerCase();
-  const sig = list.length + "|" + cur + "|" + q + "|" + list.join(",");
+  const favAll = lampFavList();
+  const sig = list.length + "|" + cur + "|" + q + "|" + list.join(",") + "|" + favAll.join(",");
   if (sig === _lampFxSig) return;
   _lampFxSig = sig;
+  const fav = favAll.filter(n => list.indexOf(n) >= 0);
   const mk = (name) => {
     const b = document.createElement("button");
     b.type = "button"; b.dataset.fx = name;
@@ -1125,7 +1151,18 @@ function lampFillFx() {
     if (name === cur) b.className = "on";
     return b;
   };
-  const fav = LAMP_FAV.filter(n => list.indexOf(n) >= 0);
+  const mkRow = (name) => {
+    const w = document.createElement("div");
+    w.className = "lamp-fx-item";
+    w.appendChild(mk(name));
+    const st = document.createElement("button");
+    st.type = "button"; st.dataset.star = name; st.title = "В избранное"; st.setAttribute("aria-label", "В избранное: " + name);
+    const on = fav.indexOf(name) >= 0;
+    st.className = "lamp-fx-star" + (on ? " on" : "");
+    st.textContent = on ? "★" : "☆";
+    w.appendChild(st);
+    return w;
+  };
   const favBox = $("#lampFxFav");
   favBox.innerHTML = "";
   const fragFav = document.createDocumentFragment();
@@ -1137,11 +1174,10 @@ function lampFillFx() {
   box.innerHTML = "";
   const frag = document.createDocumentFragment();
   let n = 0;
-  list.forEach(name => { if (!q || name.toLowerCase().indexOf(q) >= 0) { frag.appendChild(mk(name)); n++; } });
+  list.forEach(name => { if (!q || name.toLowerCase().indexOf(q) >= 0) { frag.appendChild(mkRow(name)); n++; } });
   box.appendChild(frag);
   $("#lampFxCount").textContent = q ? ("найдено " + n + " из " + list.length) : (list.length ? "(" + list.length + ")" : "");
 }
-
 function applyHA() {
   if (!HA.connected) return;
   const mb = HA.states["input_text.kitchen_announce"];
@@ -1857,6 +1893,10 @@ function updateHeaderTimer(){
 }
 function renderIdleChips(){
   const c = $("#idle-chips"); c.innerHTML = "";
+  if (lampOnNow()) {
+    const ls = lampFmtState().replace(/^вкл · /, "");
+    c.appendChild(el("span", "idle-chip", "<span class='k'>💡 Гостиная</span>" + esc(ls)));
+  }
   const B0 = (typeof BABY !== "undefined") ? BABY : null;
   const f = SNAP.feeding || (B0 && B0.feeding) || {};
   c.appendChild(el("span", "idle-chip", "<span class='k'>Малышу</span>" + esc(f.dish) + " · " + esc(f.amount)));
@@ -2529,7 +2569,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-n";
+const WALL_VER = "2026-12-22-p";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

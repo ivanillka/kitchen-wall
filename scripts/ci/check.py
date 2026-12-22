@@ -601,6 +601,30 @@ def check_cook_log() -> list[str]:
     return errors
 
 
+def check_lamp_extras() -> list[str]:
+    """Living-room lamp extras: editable favourites, idle chip, night helper package, upper-left cabinet."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("kw_lamp_fav", "lamp-fx-star", "function lampFavList", "lampFavToggle"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (lamp favourites)")
+    if "lampOnNow()) {" not in wall and "if (lampOnNow())" not in wall:
+        errors.append("www/wall.html: idle lamp chip missing")
+    pkg = ROOT / "packages" / "kitchen_living_room_lamp.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_living_room_lamp.yaml: missing")
+    else:
+        t = pkg.read_text(encoding="utf-8")
+        for needle in ("living_room_lamp_night", "light.living_room_light", "brightness_pct: 12", "after: \"23:00:00\""):
+            if needle not in t:
+                errors.append(f"packages/kitchen_living_room_lamp.yaml: {needle} missing")
+    for name, needle in (("scan.html", '14:"Верхний шкаф · левый"'), ("storage.html", "id:14"),
+                         ("kitchen.html", 'id:14,name:"Верхний шкаф · левый"')):
+        if needle not in (WWW / name).read_text(encoding="utf-8"):
+            errors.append(f"www/{name}: {needle} missing (upper-left cabinet location)")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -617,6 +641,7 @@ CHECKS = [
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
     ("cook-log", check_cook_log),
+    ("lamp-extras", check_lamp_extras),
 ]
 
 

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -247,7 +247,7 @@ let current = null;
 let lastCode = '';
 let qstep = 1, qmin = 0.5, qbulk = false;
 let lastSaved = null, closeTimer = null;
-const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником"};
+const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
 let chosenLoc = 3;
 let newUnit = 2;
 const UNAME = {2:'шт',4:'г',6:'мл'};
@@ -968,7 +968,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-22-m', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-22-p', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1110,8 +1110,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-22-m"></script>
-<script src="fx.js?v=2026-12-22-m"></script>
+<script src="mascot.js?v=2026-12-22-p"></script>
+<script src="fx.js?v=2026-12-22-p"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
