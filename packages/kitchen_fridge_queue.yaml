@@ -139,21 +139,14 @@ automation:
                   'text': ('Таймер ' ~ n ~ ' ещё идёт.')}] %}
               {% endif %}
             {% endfor %}
-            {% set tips = [
-              ('wake', 'Скажи «Hey Franky» и спроси меня голосом.'),
-              ('help', 'На экране «Что я умею» можно нажимать на фразы пальцем.'),
-              ('guest_on', 'Если пришли гости, скажи: включи гостевой режим.'),
-              ('guest_off', 'Гости ушли? Скажи: выключи гостевой режим.'),
-              ('recipe', 'Спроси: что приготовить из того, что есть в холодильнике.'),
-              ('expire', 'Спроси: что истекает первым, я посмотрю сроки.'),
-              ('timer', 'Скажи: поставь таймер на десять минут.'),
-              ('shopping', 'Скажи: добавь в список покупок молоко.'),
-              ('drag', 'Меня можно перетащить пальцем, куда удобно.'),
-              ('card', 'После ответа нажми кнопку подсказки, продолжу без голоса.')
-            ] %}
-            {% for t in tips %}
-              {% set ns.items = ns.items + [{'key': 'tip:' ~ t[0], 'ttl_hours': 24, 'text': t[1]}] %}
-            {% endfor %}
+            {% set wcount = states('counter.fridge_opens_window') | int(0) %}
+            {% set hthr = states('input_number.fridge_hungry_threshold') | int(4) %}
+            {% if wcount >= hthr %}
+              {% set ns.items = ns.items + [{'key': 'hungry:' ~ today ~ ':' ~ now().strftime('%Y%m%d%H'), 'ttl_hours': 6,
+                'text': ('Холодильник открывался ' ~ wcount ~ ' раз за 15 минут. Ищешь что-то конкретное? Скажи — добавлю в список.')[:140]}] %}
+            {% endif %}
+            {# the screen and the help page already teach voice / tapping, so no instruction lines here;
+               every line in this pool is built from the kitchen state of the moment #}
             {{ ns.items }}
       - action: shell_command.kitchen_fridge_pick
         data:
