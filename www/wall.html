@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-a">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-a">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-b">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -66,6 +66,10 @@
   .pill.voice.processing{color:var(--amber); border-color:rgba(242,178,92,.4); background:rgba(242,178,92,.08);}
   .pill.voice.responding{color:var(--green); border-color:rgba(95,211,155,.35); background:rgba(95,211,155,.08);}
   .pill.guest{color:var(--mut); border-color:var(--line); font-size:13px;}
+  .pill.user{color:var(--mut); border-color:var(--line); font-size:13px; gap:6px;}
+  .pill.user.warn{color:var(--amber); border-color:rgba(242,178,92,.4); background:rgba(242,178,92,.08);}
+  .pill.user .udot{width:7px; height:7px; border-radius:50%; flex:0 0 auto;}
+  #idle-greet.greet{font-size:clamp(16px, 2.8vh, 24px); color:var(--mut); margin:0 0 4px; line-height:1.25;}
   .todo-row .dlbl{font-size:var(--fs-xs); color:var(--amber); margin-left:auto; flex:0 0 auto;}
   .todo-row.overdue .dlbl{color:var(--red);}
   .iconbtn{
@@ -428,6 +432,7 @@
     </div>
     <div class="pills">
       <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер">⏱</button>
+      <span id="ksUserChip" class="pill user" hidden></span>
       <span class="pill voice" id="pillVoice" aria-live="polite" style="display:none"></span>
       <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
@@ -443,6 +448,7 @@
     <!-- ================= IDLE ================= -->
     <section class="screen" id="scr-idle">
       <div>
+        <div id="idle-greet" class="greet" hidden></div>
         <div id="idle-clock">--:--</div>
         <div id="idle-date">—</div>
       </div>
@@ -640,8 +646,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-a"></script>
-<script src="fx.js?v=2026-12-22-a"></script>
+<script src="mascot.js?v=2026-12-22-b"></script>
+<script src="fx.js?v=2026-12-22-b"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -762,7 +768,7 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
-    if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen|assist_satellite\.)/.test(id)) applyHA();
+    if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen|assist_satellite\.|select\.kitchen_wall|sensor\.kitchen_wall)/.test(id)) applyHA();
   },
   call(domain, service, data) { return HA.send({ type: "call_service", domain, service, service_data: data || {} }); }
 };
@@ -865,10 +871,8 @@ function applyHA() {
   const fd = S["input_boolean.baby_fed_today"]; if (fd) SNAP.fed = fd.state === "on";
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
   SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
-  const guestOn = S["input_boolean.kitchen_wall_guest"] && S["input_boolean.kitchen_wall_guest"].state === "on";
-  renderGuest(guestOn);
-  if (_guestOn !== guestOn) { _guestOn = guestOn; renderApps(); }
-  else if (_guestOn == null) _guestOn = guestOn;
+  applyKsUser(ksActiveUser());
+  driveGuestRender();
   renderVoicePill();
   renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping();
 }
@@ -1188,6 +1192,129 @@ function modePill(){
 }
 
 let _guestOn = null;
+let _ksUserKey = null;
+let _ksPrevIsGuest = false;
+let _ksGuestHaOn = false;
+let _ksVoiceMatchSpeaker = "";
+
+function ksActiveUser() {
+  try {
+    const ks = window.kioskSatellite;
+    if (ks && typeof ks.getActiveUser === "function") {
+      const u = ks.getActiveUser();
+      if (u === null) return null;
+      if (u && typeof u === "object") return u;
+    }
+  } catch (e) {}
+  const S = (typeof HA !== "undefined" && HA.states) ? HA.states : {};
+  const sel = S["select.kitchen_wall_active_user"];
+  const roleSt = S["sensor.kitchen_wall_active_role"];
+  const nameRaw = sel && typeof sel.state === "string" ? sel.state.trim() : "";
+  const roleName = roleSt && typeof roleSt.state === "string" ? roleSt.state.trim() : "";
+  const name = (nameRaw && nameRaw !== "unknown" && nameRaw !== "unavailable") ? nameRaw : "";
+  const roleOk = roleName && roleName !== "unknown" && roleName !== "unavailable" ? roleName : "";
+  if (!name && !roleOk) return null;
+  const isGuest = /guest/i.test(name || roleOk) || /\bguest\b/i.test(roleOk);
+  return { name: name || roleOk, isGuest: isGuest, role: { name: roleOk }, id: "", color: "", personEntity: "" };
+}
+
+function renderKsUserChip() {
+  const chip = $("#ksUserChip");
+  if (!chip) return;
+  const u = window.KS_USER;
+  if (!u || !u.name) { chip.hidden = true; chip.textContent = ""; return; }
+  chip.hidden = false;
+  chip.className = "pill user" + (u.isGuest ? " warn" : "");
+  if (u.isGuest) {
+    chip.textContent = "Гость";
+    return;
+  }
+  chip.innerHTML = "";
+  if (u.color) {
+    const dot = document.createElement("span");
+    dot.className = "udot";
+    dot.style.background = u.color;
+    chip.appendChild(dot);
+  }
+  chip.appendChild(document.createTextNode(u.name));
+}
+
+function renderIdleGreet() {
+  const g = $("#idle-greet");
+  if (!g) return;
+  const u = window.KS_USER;
+  if (!u || !u.name) { g.hidden = true; g.textContent = ""; return; }
+  g.hidden = false;
+  g.textContent = u.isGuest ? "Гостевой режим" : ("Привет, " + u.name + "!");
+}
+
+function syncKsGuestHa(u) {
+  if (!u) {
+    _ksPrevIsGuest = false;
+    return;
+  }
+  const haGuest = HA.connected && HA.states["input_boolean.kitchen_wall_guest"]
+    && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
+  const ksGuest = !!u.isGuest;
+  if (ksGuest && !haGuest && !_ksPrevIsGuest && HA.connected) {
+    try {
+      HA.call("input_boolean", "turn_on", { entity_id: "input_boolean.kitchen_wall_guest" });
+      _ksGuestHaOn = true;
+    } catch (e) {}
+  } else if (!ksGuest && _ksPrevIsGuest && _ksGuestHaOn && haGuest && HA.connected) {
+    try {
+      HA.call("input_boolean", "turn_off", { entity_id: "input_boolean.kitchen_wall_guest" });
+      _ksGuestHaOn = false;
+    } catch (e) {}
+  }
+  _ksPrevIsGuest = ksGuest;
+}
+
+function applyKsUser(u) {
+  window.KS_USER = u || null;
+  renderKsUserChip();
+  renderIdleGreet();
+  if (!u) { _ksPrevIsGuest = false; return; }
+  const key = String(u.id || "") + "|" + String(u.name || "") + "|" + (u.isGuest ? "1" : "0");
+  if (key !== _ksUserKey) {
+    _ksUserKey = key;
+    const roleLbl = u.role && u.role.name ? (" · " + u.role.name) : "";
+    toast("Профиль: " + u.name + roleLbl);
+    if (window.FX && FX.tap) FX.tap();
+  }
+  syncKsGuestHa(u);
+}
+
+function driveGuestRender() {
+  const S = HA.states;
+  const haGuest = S["input_boolean.kitchen_wall_guest"] && S["input_boolean.kitchen_wall_guest"].state === "on";
+  const guest = haGuest || (window.KS_USER && window.KS_USER.isGuest);
+  renderGuest(guest);
+  if (_guestOn !== guest) { _guestOn = guest; renderApps(); }
+  else if (_guestOn == null) _guestOn = guest;
+}
+
+function ksSpeaker() {
+  try {
+    const ks = window.kioskSatellite;
+    if (ks && typeof ks.getVoiceMatch === "function") {
+      const vm = ks.getVoiceMatch();
+      if (vm && typeof vm === "object") {
+        const n = vm.name || vm.personName || "";
+        if (n) return String(n);
+      }
+    }
+  } catch (e) {}
+  if (_ksVoiceMatchSpeaker) return _ksVoiceMatchSpeaker;
+  const S = (typeof HA !== "undefined" && HA.states) ? HA.states : {};
+  const sp = S["sensor.kitchen_wall_speaker"];
+  if (sp && typeof sp.state === "string") {
+    const st = sp.state.trim();
+    if (st && st !== "unknown" && st !== "unavailable") return st;
+  }
+  return "";
+}
+
 function guestUntilTimeHm(st) {
   if (!st || typeof st.state !== "string") return null;
   const raw = st.state.trim();
@@ -1225,7 +1352,8 @@ function renderVoicePill() {
   const labels = { listening: "🎙 слушаю", processing: "⌛ думаю", responding: "🔊 отвечаю" };
   pill.className = "pill voice";
   if (labels[s]) {
-    pill.textContent = labels[s];
+    const spk = ksSpeaker();
+    pill.textContent = spk ? (spk + " · " + labels[s]) : labels[s];
     pill.classList.add(s);
     pill.style.display = "";
   } else {
@@ -1992,7 +2120,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-a";
+const WALL_VER = "2026-12-22-b";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -2019,6 +2147,23 @@ document.addEventListener("keydown", e => {
   if (box) box.textContent = HINTS[0];
 })();
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
+window.addEventListener("kiosksatellite:active-user", (e) => {
+  try {
+    applyKsUser(e.detail);
+    driveGuestRender();
+  } catch (err) {}
+});
+window.addEventListener("kiosksatellite:voice-match", (e) => {
+  try {
+    const d = e.detail;
+    if (d && d.state === "recognized" && d.speaker) {
+      _ksVoiceMatchSpeaker = String(d.speaker.name || d.speaker.personName || "");
+    } else if (d && d.state !== "recognized") {
+      _ksVoiceMatchSpeaker = "";
+    }
+    renderVoicePill();
+  } catch (err) {}
+});
 </script>
 </body>
 </html>
