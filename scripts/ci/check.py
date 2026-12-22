@@ -643,6 +643,24 @@ def check_media_synth() -> list[str]:
     return errors
 
 
+def check_templates() -> list[str]:
+    """Settings screen with 10 wall templates (one for all screens or default + per-screen)."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ('id="scr-settings"', 'data-scr="settings"', "const TPL = [", "function applyTpl",
+                   "function renderTplSettings", "function tplInit", "kw_tpl", "TPL_KEY",
+                   'id: "kids"', "section.screen[data-tpl=", "tpl-grid", "tpl-mode"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (templates settings)")
+    ids = ["classic", "synth", "kids", "light", "wood", "ocean", "forest", "space", "sunset", "pixel"]
+    for tid in ids:
+        if f'id: "{tid}", name:' not in wall:
+            errors.append(f"www/wall.html: template {tid} missing")
+    if wall.count('id: "') < 10:
+        errors.append("www/wall.html: expected 10 templates")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -661,6 +679,7 @@ CHECKS = [
     ("cook-log", check_cook_log),
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
+    ("templates", check_templates),
 ]
 
 
