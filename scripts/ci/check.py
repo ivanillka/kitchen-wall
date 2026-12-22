@@ -395,6 +395,11 @@ def check_wall_page() -> list[str]:
         ("function mascotLip", "mascotLip lip-sync helper missing"),
         ("function mascotLipStop", "mascotLipStop helper missing"),
         ("Mascot.setTalk", "sprite lip-sync Mascot.setTalk call missing"),
+        ("getActiveUser", "Kiosk Satellite getActiveUser wiring missing"),
+        ("kiosksatellite:active-user", "Kiosk Satellite active-user event missing"),
+        ('id="ksUserChip"', "KS active user header chip missing"),
+        ('id="idle-greet"', "idle screen greeting missing"),
+        ("kitchen_wall_active_user", "ESPHome active-user select fallback missing"),
     ]:
         if needle not in page:
             errors.append(f"www/wall.html: {why}")
