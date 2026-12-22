@@ -95,11 +95,13 @@ script:
           vol: >-
             {% set h = now().hour + now().minute / 60 %}
             {% if 7 <= h < 10 %}45{% elif 10 <= h < 19 %}70{% elif 19 <= h < 22 %}45{% else %}25{% endif %}
+      # Master + media share only: the assistant share stays at 100 and Kiosk Satellite's
+      # adaptive volume (audio.adaptive_volume, curve on the captured room noise) picks the
+      # answer loudness, so a night-time curve never quarters it twice into silence.
       - action: number.set_value
         continue_on_error: true
         target:
           entity_id:
-            - number.kitchen_wall_assistant_volume
             - number.kitchen_wall_media_volume
             - number.kitchen_wall_volume
         data:
@@ -180,7 +182,6 @@ automation:
         continue_on_error: true
         target:
           entity_id:
-            - number.kitchen_wall_assistant_volume
             - number.kitchen_wall_media_volume
             - number.kitchen_wall_volume
         data:
