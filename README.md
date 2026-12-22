@@ -33,6 +33,8 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 
 `www/fx.js` and `www/fx.css` give taps and outcomes a soft WebAudio sound, `navigator.vibrate` haptic feedback, and a light ripple plus press squish on buttons. Toggle sound and vibration in the wall header (`#btnFx`, persisted in `localStorage` key `kw_fx`). When the baby sleeps, the wall calls `FX.setQuiet(true)` so UI sounds stay off while vibration still works. Every page in `www/` is layout-tuned down to phone width (stacked columns, `clamp()` type, 44 px touch targets).
 
+- **Kiosk Satellite profile:** the wall reads the tablet’s active user (`getActiveUser()` and `kiosksatellite:active-user`, with `select.kitchen_wall_active_user` / `sensor.kitchen_wall_active_role` as an ESPHome fallback) to greet by name and to follow the Guest profile; recognised Ground Control speakers show in the voice pill (`getVoiceMatch()` / `sensor.kitchen_wall_speaker`).
+
 ## Checks
 
 One script is both the local gate and the GitHub Actions job (`.github/workflows/ci.yml`, free on a public
