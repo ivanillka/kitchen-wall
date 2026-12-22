@@ -22,6 +22,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
 | `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
 | `scripts/obsidian_recipes.py`, `sync_recipes.py` | Sync the Obsidian recipe notes (`03-Knowledge/Food/Recipes/*.md`) into `recipes.json`: parse → merge (existing keys/entries stay, new titles appended) → upload → rebuild `match.json` (`build_kitchen_match`). Run every 10 min from cron; `--dry-run` shows what would change |
+| `scripts/cook_log.py`, `sync_cook_log.py` + `packages/kitchen_cook_log.yaml` | Cooking journal: `cook.html` posts the end-of-session entry (steps passed + enough time) to a webhook; HA upserts it in `/config/www/kitchen/cook_log.jsonl` and stores the photo in `cook_photos/`; the laptop sync renders `03-Knowledge/Food/Cooking log.md` in the vault |
 
 ## Requirements
 
