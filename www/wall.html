@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-n">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -145,8 +145,72 @@
   #scr-kitchen .grid{
     flex:1 1 auto;
     grid-template-columns: 330px minmax(0,1fr) 360px;
-    grid-template-rows: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto;
   }
+  /* ---------- living-room lamp tile ---------- */
+  .lamp-card{grid-column:1 / -1; padding-top:12px; padding-bottom:12px;}
+  .lamp-card h3{margin-bottom:8px;}
+  .lamp-row{display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px 22px;}
+  .lamp-power{
+    display:flex; align-items:center; gap:10px; min-height:52px; padding:10px 18px; flex:0 0 auto;
+    border-radius:14px; border:1px solid var(--line); background:var(--card2); color:var(--mut);
+    font:inherit; font-size:15px; font-weight:650; cursor:pointer;
+  }
+  .lamp-power:active{transform:scale(.99);}
+  .lamp-power .bulb{font-size:22px; line-height:1; filter:grayscale(1) brightness(.75);}
+  .lamp-power.on{color:#ffe1a6; border-color:rgba(242,178,92,.55); background:rgba(242,178,92,.14);}
+  .lamp-power.on .bulb{filter:none;}
+  .lamp-ctl{display:flex; flex-direction:column; gap:2px; flex:0 1 180px; min-width:150px;}
+  .lamp-ctl-ct{flex:0 1 236px;}
+  .lamp-lbl{display:flex; align-items:baseline; gap:6px; font-size:11.5px; letter-spacing:.07em; color:var(--dim); text-transform:uppercase;}
+  .lamp-lbl b{margin-left:auto; font-size:13.5px; letter-spacing:0; color:var(--txt); font-variant-numeric:tabular-nums; text-transform:none;}
+  .lamp-range{width:100%; height:44px; margin:0; padding:0; background:transparent; accent-color:var(--amber);}
+  .lamp-range.lamp-ct{accent-color:#8fb7ff;}
+  .lamp-chips{display:flex; gap:6px;}
+  .lamp-chips button{
+    flex:1 1 0; min-height:34px; padding:4px 6px; border-radius:10px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--mut); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap;
+  }
+  .lamp-chips button:active{background:var(--card2);}
+  .lamp-colors{flex:0 0 auto; min-width:0;}
+  .lamp-swatches{display:flex; gap:8px; align-items:center; height:44px;}
+  .lamp-sw{width:32px; height:32px; border-radius:50%; border:2px solid rgba(255,255,255,.18); padding:0; cursor:pointer; flex:0 0 auto;}
+  .lamp-sw:active{transform:scale(.94);}
+  .lamp-sw.on{border-color:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.16);}
+  .lamp-fxbtn{
+    margin-left:auto; min-height:44px; max-width:270px; padding:10px 16px; border-radius:12px;
+    border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:14px;
+    cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .lamp-fxbtn.on{color:var(--violet); border-color:rgba(182,156,255,.5); background:rgba(182,156,255,.1);}
+  /* effects sheet */
+  #lampFx{position:fixed; inset:0; z-index:80; display:flex; align-items:flex-end; justify-content:center; background:rgba(4,7,11,.62);}
+  #lampFx[hidden]{display:none;}
+  .lamp-fx-box{
+    width:min(940px, 100%); max-height:78vh; display:flex; flex-direction:column; gap:10px;
+    background:var(--card); border:1px solid var(--line); border-radius:20px 20px 0 0; padding:16px 18px 18px;
+  }
+  .lamp-fx-head{display:flex; align-items:center; gap:10px; flex:0 0 auto;}
+  .lamp-fx-head b{font-size:16px; white-space:nowrap;}
+  .lamp-fx-head input{
+    flex:1 1 auto; min-width:0; height:42px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--txt); font:inherit; font-size:15px; padding:0 12px;
+  }
+  .lamp-fx-head button{width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font-size:18px; cursor:pointer; flex:0 0 auto;}
+  .lamp-fx-sub{font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--dim); flex:0 0 auto;}
+  .lamp-fx-fav{display:flex; gap:8px; flex-wrap:wrap; flex:0 0 auto;}
+  .lamp-fx-fav button, .lamp-fx-list button{
+    border-radius:999px; border:1px solid var(--line); background:var(--bg2); color:var(--txt);
+    font:inherit; cursor:pointer;
+  }
+  .lamp-fx-fav button{min-height:40px; padding:8px 14px; font-size:14px;}
+  .lamp-fx-list{
+    overflow:auto; min-height:0; flex:1 1 auto; display:grid; gap:8px;
+    grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); align-content:start; scrollbar-width:thin;
+  }
+  .lamp-fx-list button{min-height:44px; padding:8px 12px; border-radius:12px; font-size:13.5px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lamp-fx-fav button:active, .lamp-fx-list button:active{background:var(--card2);}
+  .lamp-fx-fav button.on, .lamp-fx-list button.on{color:var(--violet); border-color:rgba(182,156,255,.55); background:rgba(182,156,255,.12);}
   .stock-row{
     display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px dashed var(--line);
   }
@@ -500,7 +564,7 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-m">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-n">📷 Сканер</a>
           </div>
         </div>
 
@@ -514,6 +578,33 @@
           <button class="shopclear" id="shopClear" type="button" hidden>🧹 убрать купленное</button>
           <h3 style="margin-top:14px;">⏱ Таймеры</h3>
           <div class="timer-chips" id="timer-chips"></div>
+        </div>
+
+        <div class="card lamp-card" id="lampCard">
+          <h3>💡 Гостиная <span class="n" id="lampState">—</span></h3>
+          <div class="lamp-row">
+            <button class="lamp-power" id="lampPower" type="button" aria-pressed="false">
+              <span class="bulb">💡</span><span id="lampPowerTxt">выключена</span>
+            </button>
+            <div class="lamp-ctl">
+              <label class="lamp-lbl" for="lampBri">Яркость <b id="lampBriVal">—</b></label>
+              <input class="lamp-range" id="lampBri" type="range" min="1" max="100" step="1" value="100" aria-label="Яркость лампы">
+            </div>
+            <div class="lamp-ctl lamp-ctl-ct">
+              <label class="lamp-lbl" for="lampCt">Температура <b id="lampCtVal">—</b></label>
+              <input class="lamp-range lamp-ct" id="lampCt" type="range" min="2700" max="6500" step="100" value="2700" aria-label="Цветовая температура">
+              <div class="lamp-chips" id="lampCtQuick">
+                <button type="button" data-k="2700">тёплый</button>
+                <button type="button" data-k="4000">нейтральный</button>
+                <button type="button" data-k="6500">холодный</button>
+              </div>
+            </div>
+            <div class="lamp-ctl lamp-colors">
+              <span class="lamp-lbl">Цвет</span>
+              <div class="lamp-swatches" id="lampSwatches"></div>
+            </div>
+            <button class="lamp-fxbtn" id="lampFxBtn" type="button" title="Эффекты лампы">🎨 <span id="lampFxNow">Эффект</span></button>
+          </div>
         </div>
 
       </div>
@@ -660,6 +751,20 @@
   </div>
   <div id="toast"></div>
 
+  <div id="lampFx" hidden>
+    <div class="lamp-fx-box" role="dialog" aria-label="Эффекты лампы">
+      <div class="lamp-fx-head">
+        <b>🎨 Эффекты</b>
+        <input id="lampFxSearch" type="search" inputmode="search" autocomplete="off" placeholder="Поиск эффекта…" aria-label="Поиск эффекта">
+        <button id="lampFxClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="lamp-fx-sub" id="lampFxFavLbl">Избранные</div>
+      <div class="lamp-fx-fav" id="lampFxFav"></div>
+      <div class="lamp-fx-sub">Все эффекты <span id="lampFxCount"></span></div>
+      <div class="lamp-fx-list" id="lampFxList"></div>
+    </div>
+  </div>
+
   <div id="m-bubble" role="status">
     <div id="m-bubble-plain"></div>
     <div id="m-bubble-rich" hidden>
@@ -671,8 +776,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-m"></script>
-<script src="fx.js?v=2026-12-22-m"></script>
+<script src="mascot.js?v=2026-12-22-n"></script>
+<script src="fx.js?v=2026-12-22-n"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -726,7 +831,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-m", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-n", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -785,6 +890,7 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
+    if (id === "light.living_room_light") { renderLamp(); return; }
     if (id === "binary_sensor.fridge_door_up") {
       const on = HA.states[id] && HA.states[id].state === "on";
       if (on && !_fridgeDoorOn) _doorSince = Date.now();
@@ -855,6 +961,187 @@ function handleWallCmd(st) {
   }
 }
 
+/* ---------- living-room lamp (light.living_room_light) ---------- */
+const LAMP_ENT = "light.living_room_light";
+const LAMP_COLORS = [
+  ["тёплый", [255, 196, 128]], ["красный", [255, 90, 79]], ["оранжевый", [255, 150, 60]],
+  ["зелёный", [86, 214, 128]], ["голубой", [90, 180, 255]], ["синий", [80, 96, 255]],
+  ["фиолетовый", [168, 110, 255]], ["розовый", [255, 105, 180]]
+];
+const LAMP_FAV = ["None", "Aurora", "Sunset", "Christmas", "Rainbow", "Candle", "Ocean", "Party", "Relax", "Reading"];
+let _lampTouch = 0, _lampFxSig = "";
+function lampState() { return (HA.states && HA.states[LAMP_ENT]) || null; }
+function lampOnNow() { const s = lampState(); return !!(s && s.state === "on"); }
+function lampAttr(k, dflt) { const s = lampState(); const a = s && s.attributes; return (a && a[k] !== undefined && a[k] !== null) ? a[k] : dflt; }
+function lampCall(service, data) {
+  if (!HA.connected) { toast("Нет связи с HA"); return; }
+  _lampTouch = Date.now();
+  HA.call("light", service, Object.assign({ entity_id: LAMP_ENT }, data || {}));
+  setTimeout(renderLamp, 250);
+}
+function lampFmtState() {
+  const s = lampState();
+  if (!s || !s.state || s.state === "unavailable" || s.state === "unknown") return "нет связи";
+  if (s.state !== "on") return "выключена";
+  const pct = Math.round((Number(lampAttr("brightness", 0)) / 255) * 100);
+  const fx = String(lampAttr("effect", "") || "");
+  if (fx && fx !== "None") return "вкл · " + pct + "% · " + fx;
+  const mode = String(lampAttr("color_mode", "") || "");
+  const k = lampAttr("color_temp_kelvin", null);
+  if (k && (mode === "color_temp" || (mode !== "rgb" && mode !== "hs" && mode !== "xy"))) return "вкл · " + pct + "% · " + k + " K";
+  return "вкл · " + pct + "%";
+}
+function renderLamp() {
+  const card = $("#lampCard"); if (!card) return;
+  const s = lampState();
+  const on = !!(s && s.state === "on");
+  const pw = $("#lampPower");
+  pw.classList.toggle("on", on);
+  pw.setAttribute("aria-pressed", on ? "true" : "false");
+  $("#lampPowerTxt").textContent = on ? "включена" : "выключена";
+  $("#lampState").textContent = lampFmtState();
+
+  // while the finger is on a slider the echo from HA must not yank it back
+  const dragging = (Date.now() - _lampTouch) < 1500;
+  const briEl = $("#lampBri");
+  const bri = on ? Math.round((Number(lampAttr("brightness", 0)) / 255) * 100) : 0;
+  if (!dragging) briEl.value = bri;
+  $("#lampBriVal").textContent = dragging ? (briEl.value + "%") : (on ? bri + "%" : "—");
+
+  const kmin = Number(lampAttr("min_color_temp_kelvin", 2700)) || 2700;
+  const kmax = Number(lampAttr("max_color_temp_kelvin", 6500)) || 6500;
+  const ctEl = $("#lampCt");
+  ctEl.min = kmin; ctEl.max = kmax;
+  const ct = lampAttr("color_temp_kelvin", null);
+  if (!dragging && ct) ctEl.value = ct;
+  $("#lampCtVal").textContent = (dragging || ct) ? (ctEl.value + " K") : "—";
+
+  // active swatch (only when the lamp is in a colour mode)
+  const mode = String(lampAttr("color_mode", "") || "");
+  const rgb = lampAttr("rgb_color", null);
+  let activeSw = -1;
+  if (on && rgb && mode !== "color_temp") {
+    let best = 1e9;
+    LAMP_COLORS.forEach((c, i) => {
+      const d = Math.abs(c[1][0] - rgb[0]) + Math.abs(c[1][1] - rgb[1]) + Math.abs(c[1][2] - rgb[2]);
+      if (d < best) { best = d; activeSw = i; }
+    });
+    if (best > 120) activeSw = -1;
+  }
+  document.querySelectorAll("#lampSwatches .lamp-sw").forEach((b, i) => b.classList.toggle("on", i === activeSw));
+
+  const fx = String(lampAttr("effect", "") || "");
+  const fxOn = !!(fx && fx !== "None");
+  const fb = $("#lampFxBtn");
+  fb.classList.toggle("on", fxOn);
+  $("#lampFxNow").textContent = fxOn ? ("Эффект: " + fx) : "Эффект";
+  const sh = $("#lampFx");
+  if (sh && !sh.hidden) lampFillFx();
+}
+function lampInit() {
+  if (!$("#lampCard")) return;
+  const sw = $("#lampSwatches");
+  LAMP_COLORS.forEach(([name, rgb]) => {
+    const b = el("button", "lamp-sw");
+    b.type = "button"; b.title = name; b.setAttribute("aria-label", "Цвет: " + name);
+    b.style.background = "rgb(" + rgb.join(",") + ")";
+    b.addEventListener("click", () => {
+      const pct = lampOnNow() ? Math.max(1, Math.round((Number(lampAttr("brightness", 255)) / 255) * 100)) : 100;
+      lampCall("turn_on", { rgb_color: rgb, brightness_pct: pct });
+      if (window.FX && FX.tap) FX.tap();
+    });
+    sw.appendChild(b);
+  });
+  $("#lampPower").addEventListener("click", () => {
+    if (!HA.connected) { toast("Нет связи с HA"); return; }
+    if (window.FX && FX.tap) FX.tap();
+    if (lampOnNow()) lampCall("turn_off"); else lampCall("turn_on");
+  });
+  const briEl = $("#lampBri"); let briT = null;
+  const pushBri = () => {
+    const v = Math.max(1, Math.min(100, parseInt(briEl.value, 10) || 1));
+    $("#lampBriVal").textContent = v + "%";
+    lampCall("turn_on", { brightness_pct: v });
+  };
+  briEl.addEventListener("input", () => {
+    $("#lampBriVal").textContent = briEl.value + "%"; _lampTouch = Date.now();
+    clearTimeout(briT); briT = setTimeout(pushBri, 320);
+  });
+  briEl.addEventListener("change", () => { clearTimeout(briT); pushBri(); });
+
+  const ctEl = $("#lampCt"); let ctT = null;
+  const pushCt = () => {
+    const v = Math.max(2700, Math.min(6500, parseInt(ctEl.value, 10) || 2700));
+    $("#lampCtVal").textContent = v + " K";
+    lampCall("turn_on", { color_temp_kelvin: v });
+  };
+  ctEl.addEventListener("input", () => {
+    $("#lampCtVal").textContent = ctEl.value + " K"; _lampTouch = Date.now();
+    clearTimeout(ctT); ctT = setTimeout(pushCt, 320);
+  });
+  ctEl.addEventListener("change", () => { clearTimeout(ctT); pushCt(); });
+  document.querySelectorAll("#lampCtQuick button").forEach(b => b.addEventListener("click", () => {
+    ctEl.value = b.dataset.k; pushCt();
+    if (window.FX && FX.tap) FX.tap();
+  }));
+
+  $("#lampFxBtn").addEventListener("click", lampOpenFx);
+  $("#lampFxClose").addEventListener("click", lampCloseFx);
+  $("#lampFx").addEventListener("click", ev => { if (ev.target && ev.target.id === "lampFx") lampCloseFx(); });
+  $("#lampFxSearch").addEventListener("input", () => { _lampFxSig = ""; lampFillFx(); });
+  ["#lampFxFav", "#lampFxList"].forEach(sel => $(sel).addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("button[data-fx]") : null;
+    if (b) lampPickFx(b.dataset.fx);
+  }));
+  renderLamp();
+}
+function lampOpenFx() {
+  const sh = $("#lampFx"); if (!sh) return;
+  sh.hidden = false; _lampFxSig = "";
+  const se = $("#lampFxSearch"); if (se) se.value = "";
+  lampFillFx();
+  const cur = $("#lampFxFav .on") || $("#lampFxList .on");
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+}
+function lampCloseFx() { const sh = $("#lampFx"); if (sh) sh.hidden = true; }
+function lampPickFx(name) {
+  lampCall("turn_on", { effect: name });
+  if (window.FX && FX.tap) FX.tap();
+  lampCloseFx();
+  toast(name === "None" ? "Эффект снят" : ("Эффект: " + name));
+}
+function lampFillFx() {
+  const box = $("#lampFxList"); if (!box) return;
+  const list = (lampAttr("effect_list", []) || []).slice();
+  const cur = String(lampAttr("effect", "") || "");
+  const q = String(($("#lampFxSearch") || {}).value || "").trim().toLowerCase();
+  const sig = list.length + "|" + cur + "|" + q + "|" + list.join(",");
+  if (sig === _lampFxSig) return;
+  _lampFxSig = sig;
+  const mk = (name) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.fx = name;
+    b.textContent = name === "None" ? "Без эффекта" : name;
+    if (name === cur) b.className = "on";
+    return b;
+  };
+  const fav = LAMP_FAV.filter(n => list.indexOf(n) >= 0);
+  const favBox = $("#lampFxFav");
+  favBox.innerHTML = "";
+  const fragFav = document.createDocumentFragment();
+  fav.forEach(n => fragFav.appendChild(mk(n)));
+  favBox.appendChild(fragFav);
+  const showFav = fav.length > 0 && !q;
+  favBox.style.display = showFav ? "" : "none";
+  $("#lampFxFavLbl").style.display = showFav ? "" : "none";
+  box.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  let n = 0;
+  list.forEach(name => { if (!q || name.toLowerCase().indexOf(q) >= 0) { frag.appendChild(mk(name)); n++; } });
+  box.appendChild(frag);
+  $("#lampFxCount").textContent = q ? ("найдено " + n + " из " + list.length) : (list.length ? "(" + list.length + ")" : "");
+}
+
 function applyHA() {
   if (!HA.connected) return;
   const mb = HA.states["input_text.kitchen_announce"];
@@ -900,7 +1187,7 @@ function applyHA() {
   if (!window._ksEventMode) { const ku = ksActiveUser(); if (ku !== undefined) applyKsUser(ku); }
   driveGuestRender();
   renderVoicePill();
-  renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping();
+  renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp();
 }
 
 function refreshShopping() {
@@ -2184,6 +2471,11 @@ $("#reaction-note").addEventListener("input", e => {
 });
 
 document.addEventListener("keydown", e => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) {
+    if (e.key === "Escape") { lampCloseFx(); e.target.blur(); }
+    return;
+  }
+  if (e.key === "Escape") { lampCloseFx(); return; }
   const k = e.key.toLowerCase();
   if (k === "1") show("kitchen");
   if (k === "2") {
@@ -2198,6 +2490,7 @@ document.addEventListener("keydown", e => {
 
 tickClock(); setInterval(tickClock, 1000); setInterval(() => renderDoorPill(), 1000);
 renderStock(); renderRecipes(); renderShopping(); renderIdleChips(); renderBaby(); renderApps();
+lampInit();
 show("kitchen");
 modePill();
 loadLive();
@@ -2236,7 +2529,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-m";
+const WALL_VER = "2026-12-22-n";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
