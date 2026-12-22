@@ -501,6 +501,27 @@ def check_state_memory() -> list[str]:
     return errors
 
 
+def check_plan_binding() -> list[str]:
+    """Baby lines on the wall and in the fridge pool come from the feeding plan sensors, never from
+    the static age tip / baby.json snapshot."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    if "const f = SNAP.feeding || (B0 && B0.feeding) || {};" not in wall:
+        errors.append("www/wall.html: Gabriela screen prefers baby.json over the live plan sensor again")
+    for needle in ("_allergenDays", 'dish: a.dish || ""'):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing")
+    queue = (ROOT / "packages" / "kitchen_fridge_queue.yaml").read_text(encoding="utf-8")
+    if "state_attr('sensor.baby_age_text', 'tip')" in queue:
+        errors.append("packages/kitchen_fridge_queue.yaml: the stale age tip is back in the fridge pool")
+    if "sensor.baby_dress_tip" in queue:
+        errors.append("packages/kitchen_fridge_queue.yaml: dress tip is not part of the feeding plan")
+    for needle in ("sensor.baby_feeding_today", "state_attr(pf, 'allergen')", "'dish'", "event_today"):
+        if needle not in queue:
+            errors.append(f"packages/kitchen_fridge_queue.yaml: plan field {needle} missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -515,6 +536,7 @@ CHECKS = [
     ("storage-plan", check_storage_plan),
     ("recipes-sync", check_recipes_sync),
     ("state-memory", check_state_memory),
+    ("plan-binding", check_plan_binding),
 ]
 
 

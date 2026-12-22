@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-l">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-l">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -500,7 +500,7 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-l">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-m">📷 Сканер</a>
           </div>
         </div>
 
@@ -671,8 +671,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-l"></script>
-<script src="fx.js?v=2026-12-22-l"></script>
+<script src="mascot.js?v=2026-12-22-m"></script>
+<script src="fx.js?v=2026-12-22-m"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -726,7 +726,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-l", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-m", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -882,7 +882,7 @@ function applyHA() {
   const n = S["sensor.baby_next_new_food"];
   if (n && n.attributes && n.attributes.food) {
     const a = n.attributes;
-    SNAP.next = { date: _dateShort(a.date), food: a.food, days: a.days_until != null ? a.days_until : SNAP.next.days,
+    SNAP.next = { date: _dateShort(a.date), food: a.food, dish: a.dish || "", days: a.days_until != null ? a.days_until : SNAP.next.days,
       allergen: a.next_allergen || SNAP.next.allergen, allergenDate: _dateShort(a.next_allergen_date),
       allergenDays: _daysTo(a.next_allergen_date) != null ? _daysTo(a.next_allergen_date) : SNAP.next.allergenDays };
   }
@@ -1571,7 +1571,7 @@ function updateHeaderTimer(){
 function renderIdleChips(){
   const c = $("#idle-chips"); c.innerHTML = "";
   const B0 = (typeof BABY !== "undefined") ? BABY : null;
-  const f = (B0 && B0.feeding) ? B0.feeding : SNAP.feeding;
+  const f = SNAP.feeding || (B0 && B0.feeding) || {};
   c.appendChild(el("span", "idle-chip", "<span class='k'>Малышу</span>" + esc(f.dish) + " · " + esc(f.amount)));
   const n = (B0 && B0.next) ? B0.next : SNAP.next;
   c.appendChild(el("span", "idle-chip", "<span class='k'>новое</span>через " + esc(n.days) + " дн: " + esc(n.food)));
@@ -1590,9 +1590,18 @@ async function loadBaby(){
     if (j && j.feeding) { BABY = j; modePill(); renderBaby(); renderIdleChips(); }
   } catch(e) {}
 }
+function _allergenDays(txt){
+  const m = String(txt || "").match(/^(\d{1,2})\.(\d{1,2})$/); if (!m) return null;
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  let d = new Date(now.getFullYear(), +m[2] - 1, +m[1]);
+  if (d - now < -180 * 86400000) d = new Date(now.getFullYear() + 1, +m[2] - 1, +m[1]);
+  return Math.round((d - now) / 86400000);
+}
 function renderBaby(){
   const B0 = (typeof BABY !== "undefined") ? BABY : null;
-  const f = (B0 && B0.feeding) ? B0.feeding : SNAP.feeding;
+  // the plan comes straight from HA (the feeding-today sensor, refreshed from the plan file every 10 min);
+  // baby.json is only an offline fallback, otherwise the screen shows the day the file was built
+  const f = SNAP.feeding || (B0 && B0.feeding) || {};
   $("#gab-dish").textContent = f.dish || "—";
   $("#gab-day").textContent = f.day ? "день " + f.day + " · " + f.weekday : "";
   const tags = $("#gab-tags"); tags.innerHTML = "";
@@ -1607,11 +1616,15 @@ function renderBaby(){
   $("#btnFed").textContent = SNAP.fed ? "✅ Покормили сегодня" : "🍽 Покормили сегодня";
   $("#btnSleepGab").textContent = SNAP.sleeping ? "🌙 Малыш спит" : "🌙 Малыш спит";
 
-  const n = (B0 && B0.next) ? B0.next : SNAP.next;
+  const n = SNAP.next || (B0 && B0.next) || {};
   $("#next-d").textContent = n.date + " · через " + n.days + " дн";
-  $("#next-f").textContent = n.food;
+  $("#next-f").textContent = n.dish || n.food;
   const al = $("#alle-list"); al.innerHTML = "";
-  ((B0 && B0.allergens && B0.allergens.length) ? B0.allergens : SNAP.allergens).forEach(a => {
+  ((B0 && B0.allergens && B0.allergens.length) ? B0.allergens : SNAP.allergens).map(a => {
+    const dd = _allergenDays(a.date);
+    if (dd == null) return a;
+    return Object.assign({}, a, { days: dd, st: a.date + " · через " + dd + " дн", cls: dd <= 14 ? "red" : (dd <= 30 ? "amber" : "green") });
+  }).filter(a => a.days == null || a.days >= 0).forEach(a => {
     const row = el("div", "allergen-row");
     row.appendChild(el("span", "adot " + a.cls));
     row.appendChild(el("span", "an", esc(a.n)));
@@ -2223,7 +2236,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-l";
+const WALL_VER = "2026-12-22-m";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
