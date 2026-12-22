@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Хранение</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
 <style>
   :root { --bg:#0a0f15; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8; --acc:#5eead4; --acc2:#38bdf8; }
   * { box-sizing:border-box; }
@@ -100,7 +100,7 @@
   <span class="sub">где что лежит · по Grocy</span>
   <div id="tools">
     <a href="kitchen.html" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:8px 10px">🗺 План кухни</a>
-    <a href="scan.html?v=2026-12-22-m" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid rgba(94,234,212,.35);border-radius:9px;padding:8px 10px;background:rgba(94,234,212,.06)">📷 Добавить</a>
+    <a href="scan.html?v=2026-12-22-p" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid rgba(94,234,212,.35);border-radius:9px;padding:8px 10px;background:rgba(94,234,212,.06)">📷 Добавить</a>
     <input id="search" type="search" placeholder="Найти продукт…">
     <button id="btnGhost">обычные места</button>
     <button id="btnRefresh">↻</button>
@@ -142,7 +142,7 @@
   </div>
 </div>
 
-<script src="fx.js?v=2026-12-22-m"></script>
+<script src="fx.js?v=2026-12-22-p"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -163,7 +163,8 @@ const LOCS = [
   {id:10, name:"Стеллаж 4 · банки и химия", icon:"🧴"},
   {id:11, name:"Пол — кладовка", icon:"🧺"},
   {id:12, name:"Прочее", icon:"📦"},
-  {id:13, name:"Над холодильником", icon:"📦"}
+  {id:13, name:"Над холодильником", icon:"📦"},
+  {id:14, name:"Верхний шкаф · левый", icon:"🚪"}
 ];
 
 let PRODUCTS=[], STOCK=[], LAST=null, showGhost=true;
