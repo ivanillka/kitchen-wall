@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-i">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-i">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-j">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-j">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -172,6 +172,26 @@
   .rec-time{flex:0 0 auto; font-size:13px; color:var(--mut);}
 
   .todo-row{display:flex; align-items:center; gap:10px; padding:9px 0; font-size:var(--fs-lg);}
+  .todo-row{cursor:pointer; min-height:46px;}
+  .todo-row .x{margin-left:auto; flex:0 0 auto; min-width:40px; min-height:40px; border-radius:10px; border:1px solid var(--line);
+    background:transparent; color:var(--dim); font-size:15px; line-height:1; cursor:pointer;}
+  .todo-row .x:hover, .todo-row .x:active{color:var(--red); border-color:rgba(255,120,120,.5);}
+  .todo-row .dlbl + .x{margin-left:8px;}
+  .shopadd{display:flex; gap:8px; margin:0 0 8px;}
+  .shopadd input{flex:1; min-height:46px; min-width:0; padding:8px 12px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card2); color:var(--txt); font-size:16px; font-family:inherit;}
+  .shopadd input::placeholder{color:var(--dim);}
+  .shopadd input:focus{outline:none; border-color:rgba(76,125,255,.6);}
+  .shopadd button{min-width:48px; min-height:46px; border-radius:12px; border:1px solid rgba(76,125,255,.45);
+    background:rgba(76,125,255,.14); color:var(--txt); font-size:22px; line-height:1; cursor:pointer;}
+  .shopadd button:active{background:rgba(76,125,255,.24);}
+  .shopclear{margin-top:6px; min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--line);
+    background:transparent; color:var(--dim); font-size:13px; cursor:pointer;}
+  .shopclear:hover{color:var(--txt); border-color:rgba(76,125,255,.45);}
+  .rec-row{cursor:pointer;}
+  .rec-row:active{background:rgba(76,125,255,.10);}
+  .stock-row{cursor:pointer;}
+  .stock-row:active{background:rgba(76,125,255,.10);}
   .todo-row .box{
     width:22px; height:22px; border-radius:7px; border:1.5px solid var(--dim); flex:0 0 auto;
     display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:var(--bg);
@@ -477,13 +497,18 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-i">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-j">📷 Сканер</a>
           </div>
         </div>
 
         <div class="card">
           <h3>🛒 Список покупок</h3>
+          <div class="shopadd">
+            <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
+            <button id="shopAdd" type="button" title="Добавить">＋</button>
+          </div>
           <div class="scroll" id="shopping-list"></div>
+          <button class="shopclear" id="shopClear" type="button" hidden>🧹 убрать купленное</button>
           <h3 style="margin-top:14px;">⏱ Таймеры</h3>
           <div class="timer-chips" id="timer-chips"></div>
         </div>
@@ -554,7 +579,7 @@
 
     <!-- ================= MAP ================= -->
     <section class="screen" id="scr-map"><iframe src="map.html" title="Карта квартиры"></iframe></section>
-    <section class="screen" id="scr-storage"><iframe src="storage.html" title="Хранение"></iframe></section>
+    <section class="screen" id="scr-storage"><iframe id="storageFrame" src="storage.html" title="Хранение"></iframe></section>
 
     <!-- ================= HELP ================= -->
     <section class="screen" id="scr-help">
@@ -643,8 +668,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-i"></script>
-<script src="fx.js?v=2026-12-22-i"></script>
+<script src="mascot.js?v=2026-12-22-j"></script>
+<script src="fx.js?v=2026-12-22-j"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -698,7 +723,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-i", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-j", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -887,6 +912,23 @@ function findItems(o) {
   if (Array.isArray(o.items)) return o.items;
   for (const k in o) { const r = findItems(o[k]); if (r) return r; }
   return null;
+}
+function addShopItem(){
+  const inp = $("#shopNew"); if (!inp) return;
+  const t = (inp.value || "").trim(); if (!t) return;
+  if (HA.connected) {
+    HA.call("todo", "add_item", { entity_id: "todo.shopping_list", item: t }).then(() => { inp.value = ""; refreshShopping(); });
+  } else { SNAP.shopping.push({ t, done: false, uid: "local-" + Date.now() }); inp.value = ""; renderShopping(); }
+  if (window.FX && FX.tap) FX.tap();
+}
+function removeShopItem(s){
+  if (HA.connected && s.uid) HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }).then(() => refreshShopping());
+  else { SNAP.shopping = SNAP.shopping.filter(x => x !== s); renderShopping(); }
+}
+function clearBought(){
+  const done = SNAP.shopping.filter(s => s.done && s.uid);
+  if (!done.length || !HA.connected) return;
+  Promise.all(done.map(s => HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }))).then(() => refreshShopping());
 }
 
 
@@ -1199,6 +1241,7 @@ function show(scr, opts){
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
+  if (scr === "storage") { const f = $("#storageFrame"); if (f && !opts.keepFrame) f.src = "storage.html"; }
   Mascot.sync();
 }
 function modePill(){
@@ -1411,6 +1454,12 @@ function renderStock(){
     const amt = it.a != null ? (Number(it.a) % 1 === 0 ? Number(it.a) : Number(it.a).toFixed(1)) + " " + (it.u || "") : "";
     row.appendChild(el("div", "am", esc(amt.trim())));
     row.appendChild(el("span", "due " + dueClass(it.d ?? 99), esc(dueLabel(it.d))));
+    row.title = "Где лежит и изменить";
+    row.addEventListener("click", () => {
+      const f = $("#storageFrame");
+      if (f) f.src = "storage.html?q=" + encodeURIComponent(it.name);
+      show("storage", { keepFrame: true });
+    });
     box.appendChild(row);
   });
   $("#kpi-stock").textContent = SNAP.stock.length;
@@ -1431,6 +1480,10 @@ function renderRecipes(){
     tt.innerHTML = esc(shortName(r.t)) + "<small>" + esc(r.h + "/" + r.tt) + "</small>";
     row.appendChild(tt);
     row.appendChild(el("div", "rec-time", esc(r.time || "")));
+    if (r.k) {
+      row.title = "Открыть рецепт";
+      row.addEventListener("click", () => { location.href = "cook.html#" + encodeURIComponent(r.k); });
+    }
     box.appendChild(row);
   });
   $("#kpi-rec").textContent = SNAP.recipeCount;
@@ -1441,6 +1494,7 @@ function renderShopping(){
   if (!SNAP.shopping.length) box.appendChild(el("div", "empty", "список пуст"));
   SNAP.shopping.forEach(s => {
     const row = el("div", "todo-row" + (s.done ? " done" : ""));
+    row.title = s.done ? "Нажмите, чтобы вернуть в список" : "Нажмите, чтобы отметить купленным";
     row.appendChild(el("span", "box", s.done ? "✓" : ""));
     row.appendChild(el("span", "", esc(s.t)));
     if (s.due && !s.done) {
@@ -1451,14 +1505,21 @@ function renderShopping(){
         row.appendChild(el("span", "dlbl", days < 0 ? "просрочено" : (days === 0 ? "сегодня" : (days === 1 ? "завтра" : "через " + days + " дн"))));
       }
     }
+    const del = el("button", "x", "✕");
+    del.type = "button"; del.title = "Убрать из списка";
+    del.addEventListener("click", (ev) => { ev.stopPropagation(); removeShopItem(s); });
+    row.appendChild(del);
     row.addEventListener("click", () => {
       if (HA.connected && s.uid) {
+        if (window.FX && FX.tap) FX.tap();
         HA.call("todo", "update_item", { entity_id: "todo.shopping_list", item: s.uid, status: s.done ? "needs_action" : "completed" }).then(() => refreshShopping());
       } else { s.done = !s.done; renderShopping(); }
     });
     box.appendChild(row);
   });
   $("#kpi-shop").textContent = active.length;
+  const cb = $("#shopClear");
+  if (cb) { const doneN = SNAP.shopping.filter(s => s.done).length; cb.hidden = !doneN; cb.textContent = "🧹 убрать купленное (" + doneN + ")"; }
   const tc = $("#timer-chips"); tc.innerHTML = "";
   SNAP.timers.forEach(t => {
     const c = el("button", "tchip" + (t.state === "active" ? " run" : ""), timerLabel(t));
@@ -1738,7 +1799,7 @@ async function loadLive(){
         .slice(0, 8)
         .map(([k, v]) => {
           const r = title[k] || {};
-          return {t: r.t || k, p: v.p || 0, h: v.h || 0, tt: v.t || 0, time: (r.tm && r.tm.total) || ""};
+          return {k, t: r.t || k, p: v.p || 0, h: v.h || 0, tt: v.t || 0, time: (r.tm && r.tm.total) || ""};
         });
       if (rows.length) SNAP.recipes = rows;
       SNAP.recipeCount = Object.values(match.recipes).filter(v => (v.p || 0) > 0).length;
@@ -2147,7 +2208,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-i";
+const WALL_VER = "2026-12-22-j";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -2170,6 +2231,12 @@ document.addEventListener("keydown", e => {
 });
 
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
+(function(){
+  const add = $("#shopAdd"), inp = $("#shopNew"), clr = $("#shopClear");
+  if (add) add.addEventListener("click", addShopItem);
+  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); addShopItem(); } });
+  if (clr) clr.addEventListener("click", clearBought);
+})();
 window.addEventListener("kiosksatellite:active-user", (e) => {
   try {
     window._ksEventMode = true;
