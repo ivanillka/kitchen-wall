@@ -9,8 +9,8 @@
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-n">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#232f47;--fg:#e8eefb;--muted:#8ea3c2;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,6 +74,26 @@
   .timer.done{border-color:var(--ok);color:#bff5dd}
   .cook-nav{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);background:rgba(11,18,32,.96)}
   .cook-nav .btn{flex:1;padding:20px;font-size:18px}
+  /* cooking session log sheet */
+  #cooklog{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,16,.72)}
+  #cooklog[hidden]{display:none}
+  .cl-box{width:min(640px,100%);max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px}
+  .cl-head{font-size:20px;font-weight:700}
+  .cl-sum{color:var(--muted);font-size:14.5px}
+  .cl-photo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .cl-photo .btn{width:auto;padding:12px 16px;font-size:15px}
+  .cl-hint{color:var(--muted);font-size:13px;flex:1 1 150px}
+  .cl-photo img{width:96px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+  .cl-lbl{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .cl-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .cl-chips button{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#0f1a2b;font-size:14.5px;color:var(--muted)}
+  .cl-chips button.on{border-color:var(--accent);color:#bfe9ff;background:#12324a}
+  #clNote{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;color:var(--fg);font-size:16px}
+  .cl-actions{display:flex;gap:10px}
+  .cl-actions .btn{flex:1;padding:15px;font-size:16px}
+  .logline{margin:12px 0 0;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:#0f1a2b;font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .logline .btn{width:auto;padding:8px 12px;font-size:13.5px}
+  .logline img{width:72px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
   .muted{color:var(--muted)}
   .empty{color:var(--muted);text-align:center;padding:40px 10px}
   .badge{font-size:12px;color:var(--muted);margin-left:8px}
@@ -119,6 +139,42 @@
   </div>
 </div>
 
+<div id="cooklog" hidden>
+  <div class="cl-box" role="dialog" aria-label="Итог готовки">
+    <div class="cl-head">🍳 Готово!</div>
+    <div class="cl-sum" id="clSum"></div>
+    <div class="cl-photo">
+      <input id="clPhotoInp" type="file" accept="image/*" capture="environment" hidden>
+      <button class="btn" id="clPhotoBtn" type="button">📷 Добавить фото</button>
+      <img id="clPhotoPrev" hidden alt="">
+      <span class="cl-hint" id="clPhotoHint">Добавьте фото готового блюда — сейчас или позже</span>
+    </div>
+    <div>
+      <div class="cl-lbl">Как получилось?</div>
+      <div class="cl-chips" id="clRate">
+        <button type="button" data-r="5">🔥 Отлично</button>
+        <button type="button" data-r="4">👍 Хорошо</button>
+        <button type="button" data-r="2">🤔 Не очень</button>
+      </div>
+    </div>
+    <div>
+      <div class="cl-lbl">Что изменить в следующий раз?</div>
+      <div class="cl-chips" id="clTags">
+        <button type="button" data-t="больше соли">больше соли</button>
+        <button type="button" data-t="меньше соли">меньше соли</button>
+        <button type="button" data-t="дольше готовить">дольше готовить</button>
+        <button type="button" data-t="острее">острее</button>
+        <button type="button" data-t="меньше масла">меньше масла</button>
+      </div>
+      <input id="clNote" type="text" placeholder="Заметка (необязательно)" autocomplete="off" style="margin-top:8px">
+    </div>
+    <div class="cl-actions">
+      <button class="btn" id="clSkip" type="button">Не сейчас</button>
+      <button class="btn primary" id="clSave" type="button">Сохранить в журнал</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const DATA_URL = '/local/kitchen/recipes.json';
 let R = [];            // recipes
@@ -157,6 +213,7 @@ async function boot(){
   }catch(e){ /* no stock snapshot yet */ }
   if(location.hash){ state.id = decodeURIComponent(location.hash.slice(1)); go('recipe', state.id); }
   else go('list');
+  clRetryPush();
 }
 
 
@@ -234,6 +291,14 @@ function renderRecipe(){
   document.getElementById('title').textContent = r.t;
   document.getElementById('back').hidden = false;
   const tm = r.tm||{};
+  const logKid = r.k || state.id;
+  const lastLogs = clLogs().filter(x => x.k === logKid);
+  const lastLog = lastLogs.length ? lastLogs[lastLogs.length - 1] : null;
+  const logHtml = lastLog ? `<div class="logline" id="cookLogLine">
+      <span>📓 Готовили ${clDate(lastLog.ts)} · ${lastLog.mins} мин${lastLog.rating ? ' · ' + clRatingLabel(lastLog.rating) : ''}${lastLog.tags && lastLog.tags.length ? ' · «' + esc(lastLog.tags.join(', ')) + '»' : ''}${lastLog.note ? ' · ' + esc(lastLog.note) : ''}</span>
+      ${lastLog.photo ? `<img src="${lastLog.photo}" alt="">` : ''}
+      ${lastLog.photoPending ? `<button class="btn" id="cookLogPhotoBtn" type="button">📷 Добавить фото</button><input id="cookLogPhotoInp" type="file" accept="image/*" capture="environment" hidden>` : ''}
+    </div>` : '';
   view.innerHTML = `
     <img class="hero" src="/local/kitchen/img/${r.k}.jpg" alt="" onerror="this.style.display='none'">
     <div class="card">
@@ -255,6 +320,7 @@ function renderRecipe(){
         ${m.m && m.m.length ? `<div style="margin-top:8px">Нет: <span class="missing">${m.m.map(esc).join(', ')}</span></div>` : ''}
         ${m.mi && m.mi.length ? `<button class="btn" id="addMissing" style="margin-top:10px">+ В список покупок (${m.mi.length})</button>` : ''}</div>`;
     })()}
+    ${logHtml}
     <h2>Ингредиенты</h2>
     <div class="card"><ul class="ing" id="ings">
       ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
@@ -282,6 +348,20 @@ function renderRecipe(){
   document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; saveServ(); renderRecipe();} };
   document.getElementById('splus').onclick = ()=>{ state.servings++; saveServ(); renderRecipe(); };
   document.getElementById('startCook').onclick = ()=>startCook();
+  const lpb = document.getElementById('cookLogPhotoBtn');
+  if (lpb) lpb.onclick = () => document.getElementById('cookLogPhotoInp').click();
+  const lpi = document.getElementById('cookLogPhotoInp');
+  if (lpi) lpi.onchange = e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    clDownscale(f, url => {
+      if (!url) return;
+      const list = clLogs(); const ent = list.filter(x => x.k === (r.k || state.id)).pop();
+      if (!ent) return;
+      ent.photo = url; ent.photoPending = false; ent.pushed = false;
+      clSaveLogs(list); pushCookLog(ent); renderRecipe();
+    });
+    e.target.value = '';
+  };
 }
 
 
@@ -343,6 +423,151 @@ let cook = { step:0, woke:null };
 const CS_KEY = 'kw_cook_state';
 function cookSaved(){ try{ return JSON.parse(localStorage.getItem(CS_KEY) || '{}') || {}; }catch(e){ return {}; } }
 function cookSave(fn){ try{ const s = cookSaved(); fn(s); localStorage.setItem(CS_KEY, JSON.stringify(s)); }catch(e){} }
+
+/* ---------- cooking session journal ---------- */
+const CL_KEY = 'kw_cook_log', CSESS_KEY = 'kw_cook_session', CL_WEBHOOK = '/api/webhook/kitchen_cooklog_5d1e1470b2a9';
+let sess = null, clPhoto = null, clRating = 0, clTags = [];
+function clLogs(){ try{ return JSON.parse(localStorage.getItem(CL_KEY) || '[]') || []; }catch(e){ return []; } }
+function clSaveLogs(list){
+  try{ localStorage.setItem(CL_KEY, JSON.stringify(list)); }
+  catch(e){ // quota: drop the photo payloads of the oldest entries first
+    try{ const slim = list.map((x, i) => i < list.length - 3 ? Object.assign({}, x, { photo: null }) : x); localStorage.setItem(CL_KEY, JSON.stringify(slim)); }catch(e2){}
+  }
+}
+function clDate(ts){ const d = new Date(ts); return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0'); }
+function clRatingLabel(r){ return r >= 5 ? '🔥 Отлично' : r === 4 ? '👍 Хорошо' : r ? '🤔 Не очень' : ''; }
+function sessSave(){ try{ if (sess) localStorage.setItem(CSESS_KEY, JSON.stringify(sess)); }catch(e){} }
+function sessLoad(k){
+  try{
+    const x = JSON.parse(localStorage.getItem(CSESS_KEY) || 'null');
+    if (x && x.k === k && !x.done && (Date.now() - x.start) < 6 * 3600 * 1000) return x;
+  }catch(e){}
+  return null;
+}
+function sessStart(k, total, step){
+  sess = sessLoad(k) || { k: k, start: Date.now(), stepsMax: step || 0, total: total, timers: 0 };
+  sess.total = total; sess.stepsMax = Math.max(sess.stepsMax || 0, step || 0);
+  sessSave();
+}
+function sessTouch(step){ if (sess){ sess.stepsMax = Math.max(sess.stepsMax || 0, step || 0); sessSave(); } }
+function sessTimer(){ if (sess){ sess.timers = (sess.timers || 0) + 1; sessSave(); } }
+function sessEnd(){ if (sess){ sess.done = true; } try{ localStorage.removeItem(CSESS_KEY); }catch(e){} sess = null; }
+function recipeTotalSec(r){
+  const tm = (r && r.tm) || {};
+  const parse = t => {
+    const str = String(t || '').toLowerCase(); let sec = 0, m;
+    const re = /(\d+(?:[.,]\d+)?)\s*(час[а-яё]*|ч\.?|hours?|h(?![a-z])|мин[а-яё]*|minutes?|min)/g;
+    while ((m = re.exec(str))) {
+      const n = parseFloat(String(m[1]).replace(',', '.'));
+      sec += n * (/^(час|ч|h|hour)/.test(m[2]) ? 3600 : 60);
+    }
+    return sec;
+  };
+  return parse(tm.total) || (parse(tm.prep) + parse(tm.cook));
+}
+function cookLogMins(){ return sess ? Math.max(1, Math.round((Date.now() - sess.start) / 60000)) : 0; }
+function enoughTime(){
+  if (!sess) return false;
+  const el = (Date.now() - sess.start) / 1000;
+  const need = Math.max(90, Math.min(20 * 60, Math.round(recipeTotalSec(R[state.id] || {}) * 0.4)));
+  return el >= need;
+}
+function finishCook(){
+  // offer the journal only when the cook really walked through every step and spent enough time on it
+  if (sess && sess.total > 1 && sess.stepsMax >= sess.total - 1 && enoughTime()) { openCookLog(); return; }
+  sessEnd();
+  endCook();
+}
+function clDownscale(file, cb){
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const enc = (max, q) => {
+        const sc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        try{ return c.toDataURL('image/jpeg', q); }catch(e){ return null; }
+      };
+      let url = enc(800, 0.62);
+      // the base64 travels to HA as one shell argument (like the scanner photo): keep it comfortably small
+      if (url && url.length > 110000) url = enc(520, 0.5);
+      cb(url);
+    };
+    img.onerror = () => cb(null);
+    img.src = fr.result;
+  };
+  fr.onerror = () => cb(null);
+  fr.readAsDataURL(file);
+}
+function pushCookLog(entry){
+  try{
+    const body = { id: entry.id, k: entry.k, t: entry.t, ts: entry.ts, mins: entry.mins, steps: entry.steps, timers: entry.timers || 0,
+      rating: entry.rating || 0, tags: (entry.tags || []).join(', '), note: entry.note || '',
+      photo: entry.photo ? String(entry.photo).split(',')[1] || '' : '', pending: entry.photoPending ? 1 : 0 };
+    fetch(CL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(res => { if (!res.ok) return; const l = clLogs(); const i = l.findIndex(x => x.id === entry.id); if (i >= 0){ l[i].pushed = true; clSaveLogs(l); } })
+      .catch(() => {});
+  }catch(e){}
+}
+function clRetryPush(){
+  const todo = clLogs().filter(x => !x.pushed).slice(-3);
+  todo.forEach(pushCookLog);
+}
+function openCookLog(){
+  clPhoto = null; clRating = 0; clTags = [];
+  const r = R[state.id] || {};
+  const stN = (r.st || []).length;
+  document.getElementById('clSum').textContent = (r.t || '') + ' · ' + cookLogMins() + ' мин · все ' + stN + ' шагов' + (sess && sess.timers ? ' · таймер ' + sess.timers + '×' : '');
+  const prev = document.getElementById('clPhotoPrev'); prev.hidden = true; prev.removeAttribute('src');
+  document.getElementById('clPhotoBtn').textContent = '📷 Добавить фото';
+  document.getElementById('clPhotoHint').textContent = 'Добавьте фото готового блюда — сейчас или позже';
+  document.querySelectorAll('#clRate button').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#clTags button').forEach(b => b.classList.remove('on'));
+  document.getElementById('clNote').value = '';
+  document.getElementById('cooklog').hidden = false;
+}
+function closeCookLog(){ document.getElementById('cooklog').hidden = true; }
+function saveCookLog(skip){
+  const r = R[state.id] || {};
+  if (!skip && sess){
+    const entry = { id: Date.now(), ts: Date.now(), k: r.k || state.id, t: r.t || state.id, mins: cookLogMins(),
+      steps: (r.st || []).length, timers: sess.timers || 0, rating: clRating, tags: clTags.slice(),
+      note: (document.getElementById('clNote').value || '').trim(), photo: clPhoto || null,
+      photoPending: !clPhoto, pushed: false };
+    const list = clLogs(); list.push(entry);
+    clSaveLogs(list.slice(-40));
+    pushCookLog(entry);
+  }
+  sessEnd();
+  closeCookLog();
+  endCook();
+  if (state.screen === 'recipe') renderRecipe();
+}
+document.getElementById('clPhotoBtn').onclick = () => document.getElementById('clPhotoInp').click();
+document.getElementById('clPhotoInp').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  clDownscale(f, url => {
+    if (!url) return;
+    clPhoto = url;
+    const im = document.getElementById('clPhotoPrev'); im.src = url; im.hidden = false;
+    document.getElementById('clPhotoBtn').textContent = '📷 Заменить фото';
+    document.getElementById('clPhotoHint').textContent = 'Фото прикреплено к записи журнала';
+  });
+  e.target.value = '';
+};
+document.querySelectorAll('#clRate button').forEach(b => b.onclick = () => {
+  clRating = clRating === +b.dataset.r ? 0 : +b.dataset.r;
+  document.querySelectorAll('#clRate button').forEach(x => x.classList.toggle('on', +x.dataset.r === clRating));
+});
+document.querySelectorAll('#clTags button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t; const i = clTags.indexOf(t);
+  if (i >= 0) clTags.splice(i, 1); else clTags.push(t);
+  b.classList.toggle('on', i < 0);
+});
+document.getElementById('clSave').onclick = () => saveCookLog(false);
+document.getElementById('clSkip').onclick = () => saveCookLog(true);
 function dur(s){
   // find first duration in a step: "20 минут", "1 час", "2-3 минуты", "30 сек", "5 min"
   const re = /(\d+)(?:\s*[-–]\s*\d+)?\s*(час|ч\.|hour|hour[s]?|мин|минут|минуты|min|minute[s]?|сек|sec|second[s]?)/i;
@@ -358,6 +583,7 @@ function startCook(){
   const total = ((R[state.id] || {}).st || []).length;
   const savedStep = ((cookSaved().steps || {})[state.id]) || 0;
   cook.step = Math.min(Math.max(0, savedStep), Math.max(0, total - 1));
+  sessStart(state.id, total, cook.step);
   document.getElementById('cook').classList.add('on');
   if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(w=>cook.woke=w).catch(()=>{}); }
   paintCook();
@@ -371,6 +597,7 @@ function endCook(){
 function paintCook(){
   const r = R[state.id]; const st = r.st.slice();
   cookSave(s => { s.steps = s.steps || {}; s.steps[state.id] = cook.step; });
+  sessTouch(cook.step);
   document.getElementById('cookTitle').textContent = r.t;
   document.getElementById('cookPos').textContent = `${cook.step+1} / ${st.length}`;
   document.getElementById('cookBar').style.width = ((cook.step)/(Math.max(1,st.length)))*100 + '%';
@@ -409,6 +636,7 @@ function paintCook(){
       if (running){ clearInterval(b._iv); running = false; b.className = 'timer'; cookSave(s => { if (s.timers) delete s.timers[key]; }); b.textContent = '⏱ ' + hms(left); return; }
       if (left <= 0) left = sec;
       running = true; b.className = 'timer run';
+      sessTimer();
       cookSave(s => { s.timers = s.timers || {}; s.timers[key] = Date.now() + left * 1000; });
       b._iv = setInterval(tick, 1000);
       b.textContent = '⏱ ' + hms(left);
@@ -448,9 +676,10 @@ document.getElementById('prev').onclick = ()=>{ if(cook.step>0){cook.step--; pai
 document.getElementById('next').onclick = ()=>{
   const r = R[state.id];
   if(cook.step < r.st.length-1){ cook.step++; paintCook(); }
-  else { endCook(); }
+  else { finishCook(); }
 };
 document.addEventListener('keydown', e=>{
+  if(!document.getElementById('cooklog').hidden) return;
   if(!document.getElementById('cook').classList.contains('on')) return;
   if(e.key==='ArrowRight') document.getElementById('next').click();
   if(e.key==='ArrowLeft') document.getElementById('prev').click();
@@ -473,8 +702,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-22-m"></script>
-<script src="fx.js?v=2026-12-22-m"></script>
+<script src="mascot.js?v=2026-12-22-n"></script>
+<script src="fx.js?v=2026-12-22-n"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

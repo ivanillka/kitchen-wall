@@ -530,6 +530,72 @@ def check_plan_binding() -> list[str]:
     return errors
 
 
+def check_cook_log() -> list[str]:
+    """Cooking session journal: cook.html ends a session into a webhook, HA stores jsonl + photos,
+    the vault sync turns it into 03-Knowledge/Food/Cooking log.md."""
+    errors: list[str] = []
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("kw_cook_log", "kw_cook_session", "function finishCook", "function openCookLog",
+                   "clPhotoInp", "function enoughTime", "function clDownscale"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cooking journal)")
+    m = re.search(r"CL_WEBHOOK = '/api/webhook/([a-z0-9_]+)'", cook)
+    if not m:
+        errors.append("www/cook.html: journal webhook id missing")
+    pkg = ROOT / "packages" / "kitchen_cook_log.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_cook_log.yaml: missing")
+    else:
+        ptext = pkg.read_text(encoding="utf-8")
+        if m and f"webhook_id: {m.group(1)}" not in ptext:
+            errors.append("packages/kitchen_cook_log.yaml: webhook_id does not match cook.html")
+        if "kitchen_cook_log_add" not in ptext:
+            errors.append("packages/kitchen_cook_log.yaml: shell_command action missing")
+        if "base64_encode" not in ptext:
+            errors.append("packages/kitchen_cook_log.yaml: base64 text arguments missing")
+    script = ROOT / "scripts" / "cook_log.py"
+    if not script.is_file():
+        errors.append("scripts/cook_log.py: missing")
+    else:
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as td:
+            env = dict(os.environ, COOK_LOG_OUT=td + "/log.jsonl", COOK_LOG_PHOTOS=td + "/photos")
+            def b64(x):
+                return base64.b64encode(x.encode("utf-8")).decode()
+            photo = base64.b64encode(b"\xff\xd8fakejpg").decode()
+            args = ["101", "grechka", b64("Гречка"), "1797950000", "24", "6", "1", "5", b64("больше соли"), b64("мало масла"), "1", ""]
+            run = lambda *cmd: subprocess.run([sys.executable, str(script), *cmd], env=env, capture_output=True, text=True, timeout=60)
+            r1 = run(*args)
+            if r1.returncode != 0:
+                errors.append(f"scripts/cook_log.py: first upsert failed: {(r1.stdout or '')[:120]} {(r1.stderr or '')[:120]}")
+            args2 = list(args); args2[10] = "0"; args2[11] = photo  # later photo upload, same id
+            r2 = run(*args2)
+            if r2.returncode != 0:
+                errors.append(f"scripts/cook_log.py: photo upsert failed: {(r2.stderr or '')[:120]}")
+            try:
+                lines = [json.loads(x) for x in open(td + "/log.jsonl", encoding="utf-8") if x.strip()]
+            except Exception as e:  # noqa: BLE001
+                lines = []
+                errors.append(f"scripts/cook_log.py: unreadable jsonl: {e}")
+            if len(lines) != 1:
+                errors.append(f"scripts/cook_log.py: upsert by id broken (lines={len(lines)})")
+            elif lines[0].get("photo") != "1797950000_grechka.jpg" or lines[0].get("pending") is not False:
+                errors.append("scripts/cook_log.py: photo/pending not updated on the second call")
+            elif lines[0].get("tags") != ["больше соли"] or lines[0].get("rating") != 5:
+                errors.append("scripts/cook_log.py: tags/rating decoded wrong")
+            if not os.path.isfile(td + "/photos/1797950000_grechka.jpg"):
+                errors.append("scripts/cook_log.py: photo file not written")
+    sync = ROOT / "scripts" / "sync_cook_log.py"
+    if not sync.is_file():
+        errors.append("scripts/sync_cook_log.py: missing")
+    else:
+        st = sync.read_text(encoding="utf-8")
+        for needle in ("cook_log.jsonl", "Cooking log.md", "cook_photos"):
+            if needle not in st:
+                errors.append(f"scripts/sync_cook_log.py: {needle} missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -545,6 +611,7 @@ CHECKS = [
     ("recipes-sync", check_recipes_sync),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
+    ("cook-log", check_cook_log),
 ]
 
 
