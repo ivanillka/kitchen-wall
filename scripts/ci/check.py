@@ -643,6 +643,26 @@ def check_media_synth() -> list[str]:
     return errors
 
 
+def check_fridge_quick_mark() -> list[str]:
+    """Fridge quick-mark: take sheet, deep links, post-close hint."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ('id="takeSheet"', "openTakeSheet", "kitchen_consume_c082cf02bfd9",
+                   "scan.html?mode=put&loc=3", "scan.html?mode=take&loc=3", "maybeFridgeHint",
+                   "kw_fridge_hint_stats", 'id="fridgeHint"', "products.json", "kw_fridge_hint"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (fridge quick-mark)")
+    storage = (WWW / "storage.html").read_text(encoding="utf-8")
+    for needle in ("URLSearchParams", "take", "loc"):
+        if needle not in storage:
+            errors.append(f"www/storage.html: {needle} missing (fridge quick-mark)")
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    for needle in ("URLSearchParams", "mode"):
+        if needle not in scan:
+            errors.append(f"www/scan.html: {needle} missing (fridge quick-mark)")
+    return errors
+
+
 def check_templates() -> list[str]:
     """Settings screen with 10 wall templates (one for all screens or default + per-screen)."""
     errors: list[str] = []
@@ -680,6 +700,7 @@ CHECKS = [
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
     ("templates", check_templates),
+    ("fridge-quick-mark", check_fridge_quick_mark),
 ]
 
 
