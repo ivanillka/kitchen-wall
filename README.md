@@ -12,7 +12,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 
 | Path | What it is |
 |---|---|
-| `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, baby screens + HA WebSocket live states |
+| `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, media (old-school synth dashboard), settings (10 design templates) + HA WebSocket live states |
 | `www/cook.html` | Step-by-step recipes ("Поварёнок") with `#<index>` deep links |
 | `www/kitchen.html`, `storage.html`, `map.html` | Grocy stock / storage map / apartment map |
 | `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add); the "Куда положить?" sheet renders the kitchen storage plan from `kitchen.json` (same plan as `kitchen.html`), front camera by default, tap the video to flip cameras |
@@ -23,6 +23,20 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
 | `scripts/obsidian_recipes.py`, `sync_recipes.py` | Sync the Obsidian recipe notes (`03-Knowledge/Food/Recipes/*.md`) into `recipes.json`: parse → merge (existing keys/entries stay, new titles appended) → upload → rebuild `match.json` (`build_kitchen_match`). Run every 10 min from cron; `--dry-run` shows what would change |
 | `scripts/cook_log.py`, `sync_cook_log.py` + `packages/kitchen_cook_log.yaml` | Cooking journal: `cook.html` posts the end-of-session entry (steps passed + enough time) to a webhook; HA upserts it in `/config/www/kitchen/cook_log.jsonl` and stores the photo in `cook_photos/`; the laptop sync renders `03-Knowledge/Food/Cooking log.md` in the vault |
+
+### Design templates (Settings screen)
+
+`⚙️ Настройки` on the wall (or a template card in `#scr-settings`) offers **10 colour skins**: Ночь (default),
+Синтвейв, Детская, Светлая, Тёплое дерево, Океан, Лес, Космос, Закат, Пиксель. Every skin is plain CSS:
+a `--bg/--card/--line/--txt/...` variable set scoped to `body[data-tpl=…]` and `section.screen[data-tpl=…]`,
+plus a few decorative rules (glow, grid, dots, scanlines). Two modes:
+
+- **Один на все экраны** — one template for the whole wall;
+- **По умолчанию + исключения** — pick a default template and override any screen (kitchen, baby, apps,
+  map, storage, media) with its own template (`—` means default).
+
+The choice lives in `localStorage` (`kw_tpl`), so it survives reloads and needs no HA state. The settings
+screen itself always uses the default skin so it stays readable. `scr-media` keeps its synth design.
 
 ## Requirements
 
