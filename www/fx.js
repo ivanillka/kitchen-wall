@@ -181,10 +181,8 @@
     var st = window.getComputedStyle(el).position;
     if (st === "static") {
       el.style.position = "relative";
-      el.classList.add("fx-ripple-host");
-    } else if (el.tagName === "BUTTON") {
-      el.classList.add("fx-ripple-host");
     }
+    el.classList.add("fx-ripple-host");
     var span = document.createElement("span");
     span.className = "fx-ripple";
     span.style.width = span.style.height = size + "px";
