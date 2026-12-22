@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-r">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-r">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-s">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-s">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -315,6 +315,46 @@
     font:inherit; cursor:pointer;
   }
   .lamp-fx-fav button{min-height:40px; padding:8px 14px; font-size:14px;}
+  #takeSheet{position:fixed; inset:0; z-index:82; display:flex; align-items:flex-end; justify-content:center; background:rgba(4,7,11,.62); pointer-events:none; opacity:0;}
+  #takeSheet.on{pointer-events:auto; opacity:1; animation:takeSheetIn .28s ease-out;}
+  @keyframes takeSheetIn{ from{ opacity:0; } to{ opacity:1; } }
+  #takeSheet .take-box{
+    width:min(720px, 100%); max-height:82vh; display:flex; flex-direction:column; gap:10px;
+    background:var(--card); border:1px solid var(--line); border-radius:20px 20px 0 0; padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+    transform:translateY(12px); animation:takeBoxUp .32s ease-out forwards;
+  }
+  @keyframes takeBoxUp{ from{ transform:translateY(28px); } to{ transform:translateY(0); } }
+  .take-head{display:flex; align-items:flex-start; gap:10px; flex:0 0 auto;}
+  .take-head h3{margin:0; font-size:18px;}
+  .take-head .take-sub{font-size:13px; color:var(--dim); margin-top:2px;}
+  .take-head .take-x{margin-left:auto; width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font-size:18px; cursor:pointer;}
+  .take-grid{display:flex; flex-wrap:wrap; gap:8px; overflow:auto; min-height:0; flex:1 1 auto; max-height:48vh;}
+  .take-chip{min-height:44px; padding:10px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:14px; cursor:pointer;}
+  .take-chip b{font-weight:700;}
+  .take-msg{min-height:22px; font-size:13px; color:var(--dim); flex:0 0 auto;}
+  .take-msg.ok{color:var(--green);}
+  .take-msg.err{color:var(--red);}
+  .take-foot{display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:0 0 auto;}
+  .take-foot button{min-height:44px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:14px; cursor:pointer;}
+  .take-foot button.primary{border-color:rgba(76,125,255,.55); background:rgba(76,125,255,.12); color:var(--txt);}
+  .take-undo{opacity:0; pointer-events:none;}
+  .take-undo.show{opacity:1; pointer-events:auto;}
+  .pill.door{cursor:pointer;}
+  #fridgeHint{
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 88px); transform:translateX(-50%);
+    z-index:76; display:none; align-items:center; gap:8px; padding:10px 14px; border-radius:999px;
+    background:var(--card); border:1px solid var(--line); color:var(--txt); box-shadow:0 8px 28px rgba(0,0,0,.45);
+    font-size:14px; max-width:min(96vw, 520px); white-space:nowrap;
+  }
+  #fridgeHint.on{display:flex; animation:fridgeHintIn .35s ease-out;}
+  @keyframes fridgeHintIn{ from{ opacity:0; transform:translateX(-50%) translateY(10px); } to{ opacity:1; transform:translateX(-50%) translateY(0); } }
+  #fridgeHint button{min-height:40px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:13px; cursor:pointer;}
+  #fridgeHint button.accent{border-color:rgba(76,125,255,.5); color:var(--accent);}
+  .fridge-set{margin-top:8px; padding:12px 14px; border-radius:16px; border:1px solid var(--line); background:var(--card);}
+  .fridge-set h3{margin:0 0 10px; font-size:16px;}
+  .fridge-set .fr-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+  .fridge-set .fr-stats{font-size:13px; color:var(--dim); margin-top:8px;}
+  .fridge-set .fr-reset{margin-top:8px; font-size:12.5px; color:var(--mut); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline;}
   .lamp-fx-list{
     overflow:auto; min-height:0; flex:1 1 auto; display:grid; gap:8px;
     grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); align-content:start; scrollbar-width:thin;
@@ -630,7 +670,7 @@
       <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер">⏱</button>
       <span id="ksUserChip" class="pill user" hidden style="display:none"></span>
       <span class="pill voice" id="pillVoice" aria-live="polite" style="display:none"></span>
-      <span class="pill door" id="pillDoor" style="display:none" title="Дверь холодильника открыта">🚪 дверь открыта</span>
+      <button type="button" class="pill door" id="pillDoor" style="display:none" title="Дверь холодильника открыта · что взял?">🚪 дверь открыта</button>
       <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
       <button class="iconbtn" id="btnFx" title="Звук и вибрация" type="button">🔊</button>
@@ -675,7 +715,7 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-r">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-s">📷 Сканер</a>
           </div>
         </div>
 
@@ -849,6 +889,7 @@
       <div class="tpl-head" style="justify-content:flex-start; padding-bottom:6px;">
         <button type="button" class="tpl-reset" id="tplReset" style="margin-left:0;">↺ Сбросить к «Ночь»</button>
       </div>
+      <div class="fridge-set" id="fridgeSettingsCard"></div>
     </section>
 
     <!-- ================= HELP ================= -->
@@ -891,6 +932,13 @@
     </section>
   </main>
 
+  <div id="fridgeHint" aria-live="polite">
+    <span>🚪 Взял или положил?</span>
+    <button type="button" data-act="take">− Взял</button>
+    <button type="button" data-act="put" class="accent">＋ Положил</button>
+    <button type="button" data-act="skip" aria-label="Закрыть">✕</button>
+  </div>
+
   <nav id="nav">
     <button data-scr="kitchen" class="on"><span class="e">🧊</span>Кухня</button>
     <button data-scr="baby"><span class="e">👶</span>Малыш</button>
@@ -929,6 +977,25 @@
   </div>
   <div id="toast"></div>
 
+  <div id="takeSheet" aria-hidden="true">
+    <div class="take-box" role="dialog" aria-label="Что взял из холодильника">
+      <div class="take-head">
+        <div>
+          <h3>🚪 Что взял?</h3>
+          <div class="take-sub">Холодильник · тап = −1</div>
+        </div>
+        <button type="button" class="take-x" id="takeClose" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="take-grid" id="takeList"></div>
+      <div class="take-msg" id="takeMsg"></div>
+      <div class="take-foot">
+        <button type="button" class="primary" id="takePut">＋ Положил</button>
+        <button type="button" id="takeScan">📷 Нет в списке</button>
+        <button type="button" class="take-undo" id="takeUndo" title="Вернуть">↶</button>
+      </div>
+    </div>
+  </div>
+
   <div id="lampFx" hidden>
     <div class="lamp-fx-box" role="dialog" aria-label="Эффекты лампы">
       <div class="lamp-fx-head">
@@ -954,8 +1021,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-r"></script>
-<script src="fx.js?v=2026-12-22-r"></script>
+<script src="mascot.js?v=2026-12-22-s"></script>
+<script src="fx.js?v=2026-12-22-s"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -971,6 +1038,7 @@
 let BABY = null;
 const SNAP = {
   live: false,
+  products: [],
   stock: [
     {id:38, name:"Молоко", a:1, u:"мл", due:"2026-12-21", d:2},
     {id:99, name:"Rajčatový kečup jemný", a:1, u:"шт", due:"2026-12-21", d:2},
@@ -1009,7 +1077,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-r", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-s", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -1071,8 +1139,13 @@ const HA = {
     if (id.indexOf("media_player.") === 0 || id === "input_select.living_room_scene") { if (current === "media") renderMedia(); return; }
     if (id === "light.living_room_light") { renderLamp(); if (current === "idle") renderIdleChips(); if (current === "media") renderMedia(); return; }
     if (id === "binary_sensor.fridge_door_up") {
+      const wasOn = _fridgeDoorOn;
       const on = HA.states[id] && HA.states[id].state === "on";
-      if (on && !_fridgeDoorOn) _doorSince = Date.now();
+      if (on && !wasOn) _doorSince = Date.now();
+      if (wasOn && !on) {
+        const dur = Date.now() - (_doorSince || Date.now());
+        if (dur >= 3000) maybeFridgeHint();
+      }
       _fridgeDoorOn = on;
       // the voice line for this opening comes from HA (kitchen_fridge_franky_one -> kitchen_announce);
       // locally only the visual "door open" state is shown, so nothing is said twice
@@ -1675,6 +1748,107 @@ function renderTplSettings(){
       perBox.appendChild(row);
     });
   }
+  renderFridgeSettings();
+}
+const FRIDGE_HINT_KEY = "kw_fridge_hint";
+const FRIDGE_HINT_STATS_KEY = "kw_fridge_hint_stats";
+let _fridgeHintHideT = null;
+
+function fridgeHintEnabled(){
+  try { return localStorage.getItem(FRIDGE_HINT_KEY) !== "0"; } catch(e){ return true; }
+}
+function fridgeHintStatsRead(){
+  const day = new Date().toISOString().slice(0, 10);
+  let s;
+  try { s = JSON.parse(localStorage.getItem(FRIDGE_HINT_STATS_KEY) || "null"); } catch(e){ s = null; }
+  if (!s || typeof s !== "object") s = { shown: 0, took: 0, put: 0, skipped: 0, t: [], day: day, today: { shown: 0, took: 0, put: 0, skipped: 0 } };
+  if (!s.today || typeof s.today !== "object") s.today = { shown: 0, took: 0, put: 0, skipped: 0 };
+  if (s.day !== day) { s.day = day; s.today = { shown: 0, took: 0, put: 0, skipped: 0 }; }
+  if (!Array.isArray(s.t)) s.t = [];
+  const cut = Date.now() - 3600000;
+  s.t = s.t.filter(x => typeof x === "number" && x >= cut);
+  return s;
+}
+function fridgeHintStatsSave(s){
+  const cut = Date.now() - 3600000;
+  s.t = (s.t || []).filter(x => typeof x === "number" && x >= cut);
+  try { localStorage.setItem(FRIDGE_HINT_STATS_KEY, JSON.stringify(s)); } catch(e){}
+}
+function hideFridgeHint(){
+  const h = $("#fridgeHint"); if (!h) return;
+  h.classList.remove("on");
+  clearTimeout(_fridgeHintHideT);
+}
+function showFridgeHint(){
+  const h = $("#fridgeHint"); if (!h) return;
+  h.classList.add("on");
+  clearTimeout(_fridgeHintHideT);
+  _fridgeHintHideT = setTimeout(hideFridgeHint, 12000);
+}
+function fridgeHintRecord(kind){
+  const s = fridgeHintStatsRead();
+  s.shown = (s.shown || 0) + (kind === "shown" ? 1 : 0);
+  s.took = (s.took || 0) + (kind === "took" ? 1 : 0);
+  s.put = (s.put || 0) + (kind === "put" ? 1 : 0);
+  s.skipped = (s.skipped || 0) + (kind === "skipped" ? 1 : 0);
+  if (kind === "shown") {
+    s.t.push(Date.now());
+    s.today.shown = (s.today.shown || 0) + 1;
+  } else if (kind === "took") s.today.took = (s.today.took || 0) + 1;
+  else if (kind === "put") s.today.put = (s.today.put || 0) + 1;
+  else if (kind === "skipped") s.today.skipped = (s.today.skipped || 0) + 1;
+  fridgeHintStatsSave(s);
+  renderFridgeSettings();
+}
+function maybeFridgeHint(){
+  if (!fridgeHintEnabled()) return;
+  if (current !== "kitchen" && current !== "idle") return;
+  const guestHa = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
+  if (guestHa || (window.KS_USER && window.KS_USER.isGuest)) return;
+  const hr = new Date().getHours();
+  if (hr < 6 || hr >= 23) return;
+  if ($("#card") && $("#card").classList.contains("on")) return;
+  if (typeof VC !== "undefined" && VC.active) return;
+  if ($("#announce") && $("#announce").classList.contains("on")) return;
+  if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) return;
+  const s = fridgeHintStatsRead();
+  const last = s.t.length ? s.t[s.t.length - 1] : 0;
+  if (last && Date.now() - last < 240000) return;
+  if (s.t.length >= 3) return;
+  fridgeHintRecord("shown");
+  showFridgeHint();
+}
+function renderFridgeSettings(){
+  const box = $("#fridgeSettingsCard"); if (!box) return;
+  const on = fridgeHintEnabled();
+  const s = fridgeHintStatsRead();
+  const t = s.today || { shown: 0, took: 0, put: 0, skipped: 0 };
+  box.innerHTML = '<h3>🚪 Холодильник</h3><div class="fr-row"><button type="button" id="fridgeHintToggle" class="tpl-reset" style="margin-left:0;">Подсказка после закрытия двери: ' + (on ? "вкл" : "выкл") + '</button></div>' +
+    '<div class="fr-stats">Сегодня: показано ' + (t.shown || 0) + " · взял " + (t.took || 0) + " · положил " + (t.put || 0) + " · пропущено " + (t.skipped || 0) + "</div>" +
+    '<button type="button" class="fr-reset" id="fridgeStatsReset">↺ сбросить статистику</button>';
+  $("#fridgeHintToggle").onclick = () => {
+    try { localStorage.setItem(FRIDGE_HINT_KEY, on ? "0" : "1"); } catch(e){}
+    renderFridgeSettings();
+    if (window.FX && FX.tap) FX.tap();
+  };
+  $("#fridgeStatsReset").onclick = () => {
+    try { localStorage.removeItem(FRIDGE_HINT_STATS_KEY); } catch(e){}
+    renderFridgeSettings();
+    toast("Статистика холодильника сброшена");
+  };
+}
+function fridgeHintInit(){
+  const h = $("#fridgeHint"); if (!h) return;
+  h.querySelectorAll("button[data-act]").forEach(b => {
+    b.addEventListener("click", () => {
+      const act = b.dataset.act;
+      hideFridgeHint();
+      if (act === "take") { fridgeHintRecord("took"); openTakeSheet(); }
+      else if (act === "put") { fridgeHintRecord("put"); location.href = "scan.html?mode=put&loc=3"; }
+      else if (act === "skip") fridgeHintRecord("skipped");
+      if (window.FX && FX.tap) FX.tap();
+    });
+  });
 }
 function tplInit(){
   if (!$("#scr-settings")) return;
@@ -2091,7 +2265,7 @@ function show(scr, opts){
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
   if (scr === "storage") { const f = $("#storageFrame"); if (f && !opts.keepFrame) f.src = "storage.html"; }
   if (scr === "media") renderMedia();
-  if (scr === "settings") renderTplSettings();
+  if (scr === "settings") { renderTplSettings(); renderFridgeSettings(); }
   applyTpl();
   Mascot.sync();
 }
@@ -2651,13 +2825,15 @@ function announce(text, up){
 async function loadLive(){
   if (!/^https?:$/.test(location.protocol)) return;
   try {
-    const [stock, match, recipes] = await Promise.all([
+    const [stock, match, recipes, products] = await Promise.all([
       fetch("stock.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("match.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
-      fetch("recipes.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null)
+      fetch("recipes.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
+      fetch("products.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null)
     ]);
     if (!stock || !match) return;
     SNAP.stock = stock;
+    if (Array.isArray(products)) SNAP.products = products;
     if (recipes && match.recipes){
       const title = {};
       recipes.forEach(r => { title[r.k] = r; });
@@ -2674,7 +2850,121 @@ async function loadLive(){
     }
     SNAP.live = true;
     modePill(); renderStock(); renderRecipes(); renderShopping(); renderIdleChips();
+    if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) renderTakeList();
   } catch(e){ /* keep snapshot */ }
+}
+
+const TAKE_WH_CONSUME = "/api/webhook/kitchen_consume_c082cf02bfd9";
+const TAKE_WH_INV = "/api/webhook/kitchen_inventory_aaf6ee7f08c2";
+const FRIDGE_LOC_ID = 3;
+let _takeIdleT = null, _takeUndoT = null, _takeUndoFn = null;
+
+async function takeWhPoll(pred, started){
+  for (let i = 0; i < 20; i++){
+    await new Promise(w => setTimeout(w, 500));
+    try{
+      const j = await fetch("/local/kitchen/last_add.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null);
+      if (j && j.ts && new Date(j.ts).getTime() >= started - 1500 && pred(j)) return j;
+    } catch(e){}
+  }
+  return null;
+}
+function takeMsg(text, cls){
+  const m = $("#takeMsg"); if (!m) return;
+  m.textContent = text || "";
+  m.className = "take-msg" + (cls ? " " + cls : "");
+}
+function takeArmIdle(){
+  clearTimeout(_takeIdleT);
+  _takeIdleT = setTimeout(() => closeTakeSheet(), 20000);
+}
+function renderTakeList(){
+  const box = $("#takeList"); if (!box) return;
+  const stockById = {};
+  SNAP.stock.forEach(s => { stockById[s.id] = s; });
+  const items = (SNAP.products || []).filter(p => p.loc === FRIDGE_LOC_ID && stockById[p.id]);
+  items.sort((a, b) => String(a.name).localeCompare(String(b.name), "ru"));
+  if (!items.length){
+    box.innerHTML = '<div class="take-msg">В холодильнике по учёту пока пусто.</div>';
+    return;
+  }
+  box.innerHTML = "";
+  items.forEach(p => {
+    const st = stockById[p.id];
+    const b = el("button", "take-chip");
+    b.type = "button";
+    b.innerHTML = "<b>" + esc(p.name) + "</b> " + esc(String(st.a)) + " " + esc(st.u || "");
+    b.addEventListener("click", () => takeDecrementChip(p, st));
+    box.appendChild(b);
+  });
+}
+async function takeDecrementChip(p, st){
+  takeArmIdle();
+  const prev = Number(st.a) || 0;
+  if (prev <= 0) return;
+  takeMsg("Списываю…");
+  const started = Date.now();
+  try{
+    const r = await fetch(TAKE_WH_CONSUME, { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ barcode:"", name: p.name, amount: 1 }) });
+    if (!r.ok) throw new Error("webhook " + r.status);
+    const out = await takeWhPoll(j => j.action === "consume" && (j.name === p.name || String(j.product_id) === String(p.id)), started);
+    if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+    const left = out.left != null ? out.left : Math.max(0, prev - 1);
+    takeMsg("✓ " + p.name + " −1 · осталось " + left, "ok");
+    if (window.FX && FX.done) FX.done();
+    try{
+      const fresh = await fetch("stock.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null);
+      if (fresh) { SNAP.stock = fresh; renderStock(); }
+    } catch(e){}
+    renderTakeList();
+    const undoBtn = $("#takeUndo");
+    clearTimeout(_takeUndoT);
+    _takeUndoFn = async () => {
+      const uAmt = left + 1;
+      const r2 = await fetch(TAKE_WH_INV, { method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ barcode:"", name: p.name, amount: uAmt }) });
+      if (!r2.ok) throw new Error("webhook " + r2.status);
+      const out2 = await takeWhPoll(j => j.action === "inventory" && (j.name === p.name || String(j.product_id) === String(p.id)), Date.now());
+      if (!out2 || !out2.ok) throw new Error((out2 && out2.error) || "нет ответа");
+      const fresh2 = await fetch("stock.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null);
+      if (fresh2) { SNAP.stock = fresh2; renderStock(); }
+      renderTakeList();
+      takeMsg("↶ " + p.name + " восстановлено", "ok");
+      if (undoBtn) undoBtn.classList.remove("show");
+    };
+    if (undoBtn){
+      undoBtn.classList.add("show");
+      undoBtn.onclick = () => { _takeUndoFn && _takeUndoFn().catch(e => takeMsg(String(e.message || e), "err")); };
+      _takeUndoT = setTimeout(() => undoBtn.classList.remove("show"), 6000);
+    }
+  } catch(e){ takeMsg(String(e.message || e), "err"); }
+}
+function openTakeSheet(){
+  const sh = $("#takeSheet"); if (!sh) return;
+  sh.classList.add("on");
+  sh.setAttribute("aria-hidden", "false");
+  takeMsg("");
+  const u = $("#takeUndo"); if (u) u.classList.remove("show");
+  renderTakeList();
+  takeArmIdle();
+}
+function closeTakeSheet(){
+  const sh = $("#takeSheet"); if (!sh) return;
+  sh.classList.remove("on");
+  sh.setAttribute("aria-hidden", "true");
+  clearTimeout(_takeIdleT);
+  clearTimeout(_takeUndoT);
+}
+function takeInit(){
+  const sh = $("#takeSheet"); if (!sh) return;
+  sh.addEventListener("click", ev => { if (ev.target === sh) closeTakeSheet(); });
+  sh.addEventListener("pointerdown", () => takeArmIdle());
+  $("#takeClose").addEventListener("click", closeTakeSheet);
+  $("#takePut").addEventListener("click", () => { location.href = "scan.html?mode=put&loc=3"; });
+  $("#takeScan").addEventListener("click", () => { location.href = "scan.html?mode=take&loc=3"; });
+  const pd = $("#pillDoor");
+  if (pd) pd.addEventListener("click", e => { e.stopPropagation(); openTakeSheet(); if (window.FX && FX.tap) FX.tap(); });
 }
 
 /* ---------- voice chat mode (ChatGPT-style continuous voice) ---------- */
@@ -3048,6 +3338,8 @@ renderStock(); renderRecipes(); renderShopping(); renderIdleChips(); renderBaby(
 lampInit();
 medInit();
 tplInit();
+takeInit();
+fridgeHintInit();
 show("kitchen");
 modePill();
 loadLive();
@@ -3101,6 +3393,7 @@ setInterval(async () => {
 $("#appback").onclick = closeApp;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) { closeTakeSheet(); return; }
   if ($("#card").classList.contains("on")) { cardHide(); return; }
   if (announceActive || ($("#announce") && $("#announce").classList.contains("on"))) { announceHide(); return; }
   const bubbleOn = $("#m-bubble") && $("#m-bubble").classList.contains("on");
