@@ -134,6 +134,50 @@ def fetch_nutriments(barcode):
         return {}
 
 
+PLAN = OUT.parent / "kitchen.json"
+
+
+def allocate_in_plan(pid, location_id):
+    """Put the product into the matching place on the kitchen storage plan (kitchen.json).
+
+    The plan (www/kitchen/kitchen.json, shared with kitchen.html) keeps the items of every shelf and
+    zone by hand; without this a freshly scanned product sat in Grocy but on no zone of the plan.
+    A shelf level whose Grocy location matches wins over a whole zone; a location with no place on the
+    plan (Прочее 12) stays unallocated. Returns the id of the touched zone or None.
+    """
+    try:
+        k = json.loads(PLAN.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    sections = k.get("sections") or []
+    target = None
+    for sec in sections:
+        for lv in sec.get("levels") or []:
+            if lv.get("loc") == location_id:
+                target = lv
+                break
+        if target:
+            break
+    if target is None:
+        for sec in sections:
+            if sec.get("loc") == location_id:
+                target = sec
+                break
+    if target is None:
+        return None
+    items = target.setdefault("items", [])
+    pid_int = int(pid)
+    if any(str(x) == str(pid_int) for x in items):
+        return None
+    items.append(pid_int)
+    k["updated"] = time.strftime("%Y-%m-%d")
+    try:
+        PLAN.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        return None
+    return target.get("id") or target.get("name") or "plan"
+
+
 def write_result(ok, **kw):
     res = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "ok": ok, **kw}
     try:
@@ -257,6 +301,10 @@ def main():
             expires = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=d)).isoformat()
         add = {"amount": amount, "best_before_date": expires, "location_id": location_id}
         api(f"stock/products/{pid}/add", "POST", add)
+        try:
+            plan_zone = allocate_in_plan(pid, location_id)
+        except Exception:
+            plan_zone = None
         if off:
             try:
                 api(f"userfields/products/{pid}", "PUT", off)
@@ -264,7 +312,7 @@ def main():
                 pass
         return write_result(True, product_id=pid, name=prod["name"], amount=amount,
                             created=created, expires=expires or None, nut=len(off), group=ch.get("product_group_id"),
-                            unit_id=unit_id if created else None)
+                            unit_id=unit_id if created else None, plan=plan_zone)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
     except Exception as e:
