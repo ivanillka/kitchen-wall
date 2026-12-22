@@ -27,7 +27,10 @@ def ssh_cat(host: str, path: str) -> bytes:
 
 def fmt_when(ts: int) -> str:
     from datetime import datetime
-    return datetime.fromtimestamp(ts or 0).strftime("%d.%m %H:%M")
+    ts = ts or 0
+    if ts > 10 ** 11:  # the page sends Date.now() milliseconds
+        ts = ts / 1000.0
+    return datetime.fromtimestamp(ts).strftime("%d.%m %H:%M")
 
 
 def cell(s: str) -> str:
