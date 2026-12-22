@@ -280,6 +280,17 @@ def check_storage_plan() -> list[str]:
         for gone in ('data-loc="4"><rect x="10"', 'viewBox="0 0 360 500"'):
             if gone in body:
                 errors.append("www/scan.html: hand-drawn abstract map is back")
+        if '13:"Над холодильником"' not in body:
+            errors.append("www/scan.html: location 13 (Над холодильником) missing from LOCS")
+        if "newUnit = 2; // new products start as pieces" not in body:
+            errors.append("www/scan.html: new products must start in pieces, not in the OFF unit")
+    for name, needle in (("storage.html", "id:13"), ("kitchen.html", "id:13")):
+        page = WWW / name
+        if page.is_file() and needle not in page.read_text(encoding="utf-8"):
+            errors.append(f"www/{name}: location 13 missing from LOCS")
+    stock_add = ROOT / "scripts" / "stock_add.py"
+    if stock_add.is_file() and "allocate_in_plan" not in stock_add.read_text(encoding="utf-8"):
+        errors.append("scripts/stock_add.py: allocate_in_plan missing (new stock would not reach the plan)")
     return errors
 
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Кухня — карта хранения</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-h">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-i">
 <style>
   :root{
     --bg:#0a0f15; --bg2:#0f1722; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8;
@@ -97,7 +97,7 @@
   <aside id="panel"><div class="hint">Нажми на раздел кухни, чтобы увидеть и назначить продукты.</div></aside>
 </main>
 <div id="toast"></div>
-<script src="fx.js?v=2026-12-22-h"></script>
+<script src="fx.js?v=2026-12-22-i"></script>
 <script>
 const NS="http://www.w3.org/2000/svg";
 const $=s=>document.querySelector(s);
@@ -369,7 +369,7 @@ Promise.all([
 ]).then(([k,p,s])=>{
   K=k; PRODS=p||[]; (s||[]).forEach(x=>STOCK[x.id]=x);
   PRODS.forEach(p=>P_BY_ID[p.id]=p);
-  LOCS=[{id:3,name:"Холодильник"},{id:4,name:"Морозилка"},{id:5,name:"Шкаф 2 — завтраки, чай, кофе"},{id:6,name:"Шкаф 3 — консервы, масла"},{id:7,name:"Стеллаж 1"},{id:8,name:"Стеллаж 2"},{id:9,name:"Стеллаж 3"},{id:10,name:"Стеллаж 4 — банки и химия"},{id:11,name:"Пол — кладовка"},{id:12,name:"Прочее"}];
+  LOCS=[{id:3,name:"Холодильник"},{id:4,name:"Морозилка"},{id:5,name:"Шкаф 2 — завтраки, чай, кофе"},{id:6,name:"Шкаф 3 — консервы, масла"},{id:7,name:"Стеллаж 1"},{id:8,name:"Стеллаж 2"},{id:9,name:"Стеллаж 3"},{id:10,name:"Стеллаж 4 — банки и химия"},{id:11,name:"Пол — кладовка"},{id:12,name:"Прочее"},{id:13,name:"Над холодильником"}];
   render(); panel();
   const fp=new URLSearchParams(location.search).get('find'); if(fp) setTimeout(()=>findOnMap(fp), 300);
 }).catch(()=>{ $("#panel").innerHTML='<div class="hint">Не удалось загрузить kitchen.json</div>'; });
