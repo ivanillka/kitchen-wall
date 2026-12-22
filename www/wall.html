@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-c">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-d">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-d">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -646,8 +646,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-c"></script>
-<script src="fx.js?v=2026-12-22-c"></script>
+<script src="mascot.js?v=2026-12-22-d"></script>
+<script src="fx.js?v=2026-12-22-d"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -877,7 +877,7 @@ function applyHA() {
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
   const fdu = S["binary_sensor.fridge_door_up"]; if (fdu) _fridgeDoorOn = fdu.state === "on";
   SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
-  if (!window._ksEventMode) applyKsUser(ksActiveUser());
+  if (!window._ksEventMode) { const ku = ksActiveUser(); if (ku !== undefined) applyKsUser(ku); }
   driveGuestRender();
   renderVoicePill();
   renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping();
@@ -1226,12 +1226,23 @@ let _ksGuestHaOn = false;
 let _ksVoiceMatchSpeaker = "";
 let _ksVoiceMatchSuppressBridge = false;
 
+let _ksPromiseBusy = false;
 function ksActiveUser() {
   try {
     const ks = window.kioskSatellite;
     if (ks && typeof ks.getActiveUser === "function") {
-      const u = ks.getActiveUser();
-      if (u && typeof u === "object") return u;
+      const r = ks.getActiveUser();
+      if (r && typeof r.then === "function") {
+        // Kiosk Satellite 2026.12.29 answers with a Promise: keep the caller from wiping the
+        // current user (undefined = pending) and apply the answer when it lands.
+        if (_ksPromiseBusy) return undefined;
+        _ksPromiseBusy = true;
+        r.then((u) => {
+          try { applyKsUser(u && typeof u === "object" && u.name ? u : null); driveGuestRender(); } catch (e) {}
+        }).catch(() => {}).then(() => { _ksPromiseBusy = false; });
+        return undefined;
+      }
+      if (r && typeof r === "object") return r;
       return null;
     }
   } catch (e) {}
@@ -2148,7 +2159,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-c";
+const WALL_VER = "2026-12-22-d";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
