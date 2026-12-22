@@ -1573,8 +1573,8 @@ function renderIdleChips(){
   const B0 = (typeof BABY !== "undefined") ? BABY : null;
   const f = SNAP.feeding || (B0 && B0.feeding) || {};
   c.appendChild(el("span", "idle-chip", "<span class='k'>Малышу</span>" + esc(f.dish) + " · " + esc(f.amount)));
-  const n = (B0 && B0.next) ? B0.next : SNAP.next;
-  c.appendChild(el("span", "idle-chip", "<span class='k'>новое</span>через " + esc(n.days) + " дн: " + esc(n.food)));
+  const n = SNAP.next || (B0 && B0.next) || {};
+  c.appendChild(el("span", "idle-chip", "<span class='k'>новое</span>через " + esc(n.days) + " дн: " + esc(n.dish || n.food)));
   const hot = SNAP.stock.filter(s => (s.d ?? 99) <= 2).map(s => s.name);
   if (hot.length) c.appendChild(el("span", "idle-chip", "<span class='k'>истекает</span>" + esc(hot.join(", "))));
   const next = SNAP.shopping.find(s => !s.done);
