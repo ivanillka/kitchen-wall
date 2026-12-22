@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Хранение</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-s">
 <style>
   :root { --bg:#0a0f15; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8; --acc:#5eead4; --acc2:#38bdf8; }
   * { box-sizing:border-box; }
@@ -31,6 +31,10 @@
   #banner .b-ico { font-size:22px; }
   #banner .b-txt { flex:1; font-size:14px; }
   #banner .b-loc { color:var(--acc); font-weight:600; }
+  #takeHint { display:none; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; margin-bottom:12px;
+    background:linear-gradient(90deg,#1a2a3d,#152030); border:1px solid #2a4a66; font-size:13px; }
+  #takeHint .th-txt { flex:1; }
+  #takeHint button { flex:0 0 auto; min-height:36px; font-size:12px; }
 
   #grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
   @media (max-width:900px){
@@ -100,13 +104,14 @@
   <span class="sub">где что лежит · по Grocy</span>
   <div id="tools">
     <a href="kitchen.html" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:8px 10px">🗺 План кухни</a>
-    <a href="scan.html?v=2026-12-22-p" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid rgba(94,234,212,.35);border-radius:9px;padding:8px 10px;background:rgba(94,234,212,.06)">📷 Добавить</a>
+    <a href="scan.html?v=2026-12-22-s" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid rgba(94,234,212,.35);border-radius:9px;padding:8px 10px;background:rgba(94,234,212,.06)">📷 Добавить</a>
     <input id="search" type="search" placeholder="Найти продукт…">
     <button id="btnGhost">обычные места</button>
     <button id="btnRefresh">↻</button>
   </div>
 </header>
 
+<div id="takeHint"></div>
 <div id="banner"></div>
 <div class="legend" id="legend"></div>
 <div id="grid"></div>
@@ -142,7 +147,7 @@
   </div>
 </div>
 
-<script src="fx.js?v=2026-12-22-p"></script>
+<script src="fx.js?v=2026-12-22-s"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -167,7 +172,7 @@ const LOCS = [
   {id:14, name:"Верхний шкаф · левый", icon:"🚪"}
 ];
 
-let PRODUCTS=[], STOCK=[], LAST=null, showGhost=true;
+let PRODUCTS=[], STOCK=[], LAST=null, showGhost=true, takeMode=false, takeUndoT=null;
 
 function dueClass(d){ if(d==null) return ""; return d<3?"red":(d<7?"amber":""); }
 function groupColor(g){ return GROUPS[g] || "#9aa7b5"; }
@@ -359,12 +364,93 @@ async function edMove(L){
     else edMsg("Ошибка: " + ((out && out.error) || "нет ответа"), "err");
   });
 }
+function resolveLocParam(raw){
+  if (!raw) return null;
+  const n = parseInt(raw, 10);
+  if (!isNaN(n) && LOCS.some(L => L.id === n)) return n;
+  const q = String(raw).trim().toLowerCase();
+  const hit = LOCS.find(L => L.name.toLowerCase().includes(q));
+  return hit ? hit.id : null;
+}
+function highlightLoc(locId){
+  document.querySelectorAll(".unit").forEach(u => {
+    const id = +u.dataset.loc;
+    u.classList.toggle("hl", id === locId);
+    u.classList.toggle("dim", id !== locId);
+  });
+  const u = document.querySelector('.unit[data-loc="' + locId + '"]');
+  if (u) try { u.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e){ u.scrollIntoView(); }
+}
+function showTakeHint(){
+  const h = $("#takeHint"); if (!h) return;
+  h.style.display = "flex";
+  h.innerHTML = '<div class="th-txt">Режим «взял»: тап по продукту списывает 1 шт</div><button type="button" id="takeNorm">обычный режим</button>';
+  $("#takeNorm").onclick = () => {
+    const u = new URL(location.href);
+    u.searchParams.delete("take");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+    takeMode = false;
+    h.style.display = "none";
+    h.innerHTML = "";
+    const m = {}; STOCK.forEach(s => m[s.id] = s);
+    renderGrid(m);
+    document.querySelectorAll(".unit").forEach(x => x.classList.remove("hl", "dim"));
+  };
+}
+function showTakeFeedback(name, left, undoFn){
+  const b = $("#banner");
+  b.style.display = "flex";
+  const leftTxt = left > 0 ? ("осталось " + left) : "списано";
+  b.innerHTML = '<div class="b-ico">✓</div><div class="b-txt"><b>' + esc(name) + '</b> −1 · ' + leftTxt +
+    ' <button type="button" id="takeUndo" style="margin-left:8px;font-size:12px">↶ Вернуть</button></div>';
+  clearTimeout(takeUndoT);
+  const ub = $("#takeUndo");
+  if (ub) ub.onclick = () => { clearTimeout(takeUndoT); undoFn(); };
+  takeUndoT = setTimeout(() => { const x = $("#takeUndo"); if (x) x.remove(); }, 6000);
+}
+async function takeDecrement(pid){
+  const p = PRODUCTS.find(x => x.id === pid); if (!p) return;
+  const st = STOCK.find(x => x.id === pid); if (!st) return;
+  const oldQty = Number(st.a) || 0;
+  const newQty = Math.max(0, oldQty - 1);
+  try{
+    const out = await whPost(WH.inv, { barcode: "", name: p.name, amount: newQty },
+      j => j.action === "inventory" && (String(j.product_id) === String(p.id) || j.name === p.name));
+    if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+    if (window.FX && FX.done) FX.done();
+    await load();
+    const left = newQty;
+    showTakeFeedback(p.name, left, async () => {
+      try{
+        await whPost(WH.inv, { barcode: "", name: p.name, amount: oldQty },
+          j => j.action === "inventory" && (String(j.product_id) === String(p.id) || j.name === p.name));
+        await load();
+        $("#banner").style.display = "none";
+      } catch(e){ showTakeFeedback(p.name, left, () => {}); $("#banner .b-txt").textContent = "Ошибка: " + (e.message || e); }
+    });
+  } catch(e){
+    const b = $("#banner"); b.style.display = "flex";
+    b.innerHTML = '<div class="b-ico">⚠</div><div class="b-txt">Ошибка: ' + esc(e.message || e) + "</div>";
+  }
+}
 $("#grid").addEventListener("click", e => {
   const c = e.target.closest(".chip[data-id]");
-  if (c) edOpen(+c.dataset.id);
+  if (!c) return;
+  const pid = +c.dataset.id;
+  if (takeMode && STOCK.some(s => s.id === pid)) { takeDecrement(pid); return; }
+  edOpen(pid);
 });
 
+function applyStorageParams(){
+  const params = new URLSearchParams(location.search);
+  const locId = resolveLocParam(params.get("loc"));
+  if (locId) highlightLoc(locId);
+  takeMode = params.get("take") === "1";
+  if (takeMode) showTakeHint();
+}
+
 load().then(() => {
+  applyStorageParams();
   const q = new URLSearchParams(location.search).get("q");
   if (q){ const s = $("#search"); s.value = q; s.dispatchEvent(new Event("input")); }
 });
