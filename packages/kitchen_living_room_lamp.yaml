@@ -1,0 +1,57 @@
+# Kitchen — living-room lamp night helper
+#
+# Fridge door opens at night (23:00-06:30): the living-room Govee pendant gives a dim warm glow
+# (12 %, 2700 K) so nobody has to switch on the kitchen light. When the door closes again the lamp
+# goes off, but only if this helper is the one that turned it on (input_boolean.living_room_lamp_night)
+# and only when the lamp was off before — a lamp the user already had on is never touched.
+
+input_boolean:
+  living_room_lamp_night:
+    name: Living room lamp lit by the fridge night helper
+    icon: mdi:lightbulb-night-outline
+
+automation:
+  - alias: "Living room lamp — night glow on fridge open"
+    id: living_room_lamp_night_on
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.fridge_door_up
+        to: "on"
+    conditions:
+      - condition: time
+        after: "23:00:00"
+        before: "06:30:00"
+      - condition: state
+        entity_id: light.living_room_light
+        state: "off"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room_light
+        data:
+          brightness_pct: 12
+          color_temp_kelvin: 2700
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.living_room_lamp_night
+    mode: single
+
+  - alias: "Living room lamp — night glow off on fridge close"
+    id: living_room_lamp_night_off
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.fridge_door_up
+        to: "off"
+        for: "00:00:04"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.living_room_lamp_night
+        state: "on"
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.living_room_light
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.living_room_lamp_night
+    mode: single

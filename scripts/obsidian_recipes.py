@@ -155,17 +155,52 @@ def parse_amount(text: str) -> tuple[str, str]:
     return amount, unit
 
 
+
+def split_top(text: str, pattern: str) -> list[str]:
+    """Split on a regex only outside (...) and [[...]] (names like 'Картофель (мучнистый, тип C)')."""
+    out: list[str] = []
+    depth = 0
+    buf = ""
+    i = 0
+    rx = re.compile(pattern)
+    while i < len(text):
+        ch = text[i]
+        if text.startswith("[[", i):
+            buf += "[["
+            i += 2
+            continue
+        if text.startswith("]]", i):
+            buf += "]]"
+            i += 2
+            continue
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        if depth == 0:
+            m = rx.match(text, i)
+            if m and m.end() > i:
+                out.append(buf)
+                buf = ""
+                i = m.end()
+                continue
+        buf += ch
+        i += 1
+    out.append(buf)
+    return out
+
 def parse_ingredient_line(line: str, default_optional: bool = False) -> list[list]:
     """One bullet/table row -> [[name, amount, unit, optional], ...]."""
     s = line.strip()
     optional = 1 if default_optional or any(k in s.lower() for k in OPTIONAL_MARKERS) else 0
-    # table row: | ingredient | amount |
+    # table row: | ingredient | amount |   (escaped pipes inside wikilinks: [[A\\|B]])
     if s.startswith("|"):
-        cells = [c.strip() for c in s.strip("|").split("|")]
+        row = s.replace("\\|", "\x00")
+        cells = [c.strip().replace("\x00", "|") for c in row.strip("|").split("|")]
         if len(cells) >= 2:
             left, right = cells[0], cells[1]
             amount, unit = parse_amount(right)
-            names = [link_name(x) for x in re.split(r",\s*", left)]
+            names = [link_name(x) for x in split_top(left, r",\s*")]
             out = []
             for n in names:
                 n = n.strip().lower()
@@ -179,16 +214,27 @@ def parse_ingredient_line(line: str, default_optional: bool = False) -> list[lis
     left = parts[0]
     right = parts[1] if len(parts) > 1 else ""
     amount, unit = parse_amount(right) if right else ("", "")
-    names = [link_name(x) for x in re.split(r"\s+или\s+|\s*,\s*", left)]
+    bold_used = False
+    if not amount:
+        # Grechka-style bullets: "- Гречка **1 стакан** (200 г) — ядрица, не продел"
+        mb = re.search(r"\*\*([^*]+)\*\*", left)
+        if mb and re.search(r"\d", mb.group(1)):
+            amount, unit = parse_amount(mb.group(1))
+            if amount:
+                left = re.sub(r"\*\*[^*]+\*\*", " ", left)
+                left = re.sub(r"\s*\([^)]*\)\s*$", "", left.strip())
+                bold_used = True
+    names = [link_name(x) for x in split_top(left, r"\s+или\s+|\s*,\s*")]
     out = []
     for i, n in enumerate(names):
-        n = n.strip().lower()
+        n = re.sub(r"\s+", " ", n).strip().lower()
         if not n:
             continue
         # a list like "соль, чёрный перец" without separators/amounts is a plain list
         out.append([n, amount if i == 0 else "", unit if i == 0 else "", optional])
     if not out and left.strip():
-        out.append([link_name(left).lower(), amount, unit, optional])
+        out.append([link_name(left).strip().lower(), amount, unit, optional])
+    _ = bold_used
     return out
 
 
@@ -243,49 +289,83 @@ def parse_ingredients(secs: list[tuple[str, str]], fm: dict) -> list[list]:
     return merged
 
 
-def parse_steps(secs: list[tuple[str, str]]) -> list[str]:
-    head_re = re.compile(r"^(технология|приготовление|шаги|способ приготовления|как готовить|метод|инструкция|"
-                         r"preparation|instructions|steps|directions|method|technique|готовка|рецепт|шаг)", re.I)
+STEP_HEAD_RE = re.compile(
+    r"(технологи|приготовлен|шаги|способ приготовления|как готов|метод|методик|"
+    r"инструкц|preparation|instructions|steps|directions|method|technique|готовк|"
+    r"assembly|сборк|serving|подач)", re.I)
 
-    def from_text(content: str) -> list[str]:
-        steps: list[str] = []
-        cur: list[str] = []
-        for raw in content.splitlines():
-            line = raw.rstrip()
-            if not line.strip():
-                if cur:
-                    steps.append(" ".join(cur)); cur = []
-                continue
-            if line.strip().startswith(">"):
-                continue
-            m3 = re.match(r"^###\s+(?:\d+[\.\)]\s*)?(.+)$", line)
-            if m3 and re.match(r"^###\s+\d+[\.\)]", line):
-                if cur:
-                    steps.append(" ".join(cur))
-                cur = [m3.group(1).strip()]
-                continue
-            m = re.match(r"^\s*\d+[\.\)]\s+(.*)$", line)
-            if m:
-                if cur:
-                    steps.append(" ".join(cur))
-                cur = [m.group(1).strip()]
-            elif line.strip().startswith(("-", "*", "+")) and not cur:
-                cur = [re.sub(r"^\s*[-*+]\s+", "", line).strip()]
-            elif cur:
-                cur.append(line.strip())
-        if cur:
-            steps.append(" ".join(cur))
-        return [link_name(s).replace("  ", " ").strip() for s in steps if s.strip()]
 
-    for title, content in secs:
-        if head_re.match(title):
-            steps = from_text(content)
-            if steps:
-                return steps
-    # fallback: "### 1. ..." blocks anywhere in the body
-    whole = "\n".join(c for t, c in secs)
-    steps = from_text(whole)
+def _numbered_steps(content: str) -> list[str]:
+    steps: list[str] = []
+    cur: list[str] = []
+    for raw in content.splitlines():
+        line = raw.rstrip()
+        if not line.strip() or line.strip().startswith(">"):
+            if cur:
+                steps.append(" ".join(cur)); cur = []
+            continue
+        m = re.match(r"^\s*\d+[.)]\s+(.*)$", line)
+        if m:
+            if cur:
+                steps.append(" ".join(cur))
+            cur = [m.group(1).strip()]
+        elif cur:
+            cur.append(re.sub(r"^\s*[-*+]\s+", "", line).strip())
+    if cur:
+        steps.append(" ".join(cur))
+    return [re.sub(r"\s+", " ", x).strip() for x in steps if x.strip()]
+
+
+def _heading_steps(content: str) -> list[str]:
+    """### 1. Title / ### 1) Title blocks: title + the prose beneath it (tables/quotes skipped)."""
+    parts = re.split(r"^###\s+(?=\d+[.)]\s*)(.+)$", content, flags=re.M)
+    if len(parts) < 3:
+        return []
+    steps: list[str] = []
+    for k in range(1, len(parts) - 1, 2):
+        title = re.sub(r"^\d+[.)]\s*", "", parts[k]).strip()
+        body = " ".join(x.strip() for x in parts[k + 1].splitlines()
+                        if x.strip() and not x.strip().startswith(("#", ">", "|", "- **")))
+        body = re.sub(r"\s+", " ", body).strip()
+        steps.append((title + ": " + body) if title and body else (title or body))
     return steps
+
+
+def parse_steps(secs: list[tuple[str, str]]) -> list[str]:
+    def is_ing(title: str) -> bool:
+        return title.lower().startswith(("ингредиент", "ingredient", "состав", "что нужно"))
+
+    def clean(steps: list[str]) -> list[str]:
+        out: list[str] = []
+        for x in steps:
+            x = link_name(x).replace("  ", " ").strip()
+            if x and len(x) > 3 and x not in out:
+                out.append(x)
+        return out
+
+    primary: list[str] = []
+    for title, content in secs:
+        if is_ing(title):
+            continue
+        if STEP_HEAD_RE.search(title):
+            got = _heading_steps(content) or _numbered_steps(content)
+            if got:
+                primary += got
+    if primary:
+        return clean(primary)
+    # no section named like a method: use numbered lists and ### N) blocks wherever they are
+    secondary: list[str] = []
+    for title, content in secs:
+        if is_ing(title):
+            continue
+        hs = _heading_steps(content)
+        if len(hs) >= 2:
+            secondary += hs
+            continue
+        ns = _numbered_steps(content)
+        if len(ns) >= 2:
+            secondary += ns
+    return clean(secondary)
 
 
 def parse_recipe_file(path: pathlib.Path) -> dict | None:
