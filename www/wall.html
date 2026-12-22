@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-d">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-e">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -120,7 +120,6 @@
   }
   .idle-chip .k{color:var(--dim); margin-right:6px;}
   #idle-bottom{position:absolute; bottom:16px; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 20px;}
-  #idle-phrase{font-size:clamp(18px, 2.6vh, 20px); color:var(--mut); line-height:1.35; min-height:1.35em; text-align:center; max-width:720px;}
   #idle-hint{font-size:13px; color:var(--dim); letter-spacing:.08em;}
 
   /* ---------- HELP ---------- */
@@ -454,7 +453,6 @@
       </div>
       <div class="idle-chips" id="idle-chips"></div>
       <div id="idle-bottom">
-        <div id="idle-phrase"></div>
         <div id="idle-hint">коснитесь экрана, чтобы разбудить</div>
       </div>
     </section>
@@ -488,7 +486,6 @@
           <div class="scroll" id="shopping-list"></div>
           <h3 style="margin-top:14px;">⏱ Таймеры</h3>
           <div class="timer-chips" id="timer-chips"></div>
-          <div class="statsline" id="fridge-line"></div>
         </div>
 
       </div>
@@ -646,8 +643,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-d"></script>
-<script src="fx.js?v=2026-12-22-d"></script>
+<script src="mascot.js?v=2026-12-22-e"></script>
+<script src="fx.js?v=2026-12-22-e"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -710,14 +707,6 @@ const SNAP = {
   ]
 };
 
-const HINTS = [
-  "«Hey Franky, что приготовить?»",
-  "«Hey Franky, что истекает первым?»",
-  "«Hey Franky, поставь таймер на 10 минут»",
-  "«Hey Franky, найди рецепт гратен»",
-  "«Hey Franky, открой карту квартиры»",
-  "«Hey Franky, что ты умеешь?»"
-];
 const VOICE_SAT = "assist_satellite.kitchen_wall_assist_satellite";
 
 /* ---------- HA WebSocket: live states + actions ---------- */
@@ -1003,9 +992,10 @@ function mascotHush(skipRestore){
 }
 let mascotTipsOn = false, mascotTipsT = null, mascotTipsI = 0;
 function mascotTips(){
+  // Only data-driven recommendations: the instruction lines that used to sit here ("скажи Hey Franky",
+  // "нажми «что я умею»", "я Фрэнки, перетащи меня") repeated the idle screen's own hint and the help
+  // chips. The mascot now replaces that text instead of echoing it.
   const out = [];
-  out.push("Скажи «Hey Franky» и спроси голосом");
-  out.push("Нажми на фразу на экране «Что я умею», спрошу без голоса");
   const urgent = [...SNAP.stock].filter(s => (s.d ?? 99) <= 2).sort((a, b) => (a.d ?? 99) - (b.d ?? 99))[0];
   if (urgent && urgent.name) {
     const tip = "Скоро истекает: " + urgent.name + ". Что-нибудь приготовим?";
@@ -1025,7 +1015,6 @@ function mascotTips(){
     const tip = "Следующее новое блюдо: " + babyNext;
     if (tip.length <= 90) out.push(tip);
   }
-  out.push("Я Фрэнки. Перетащи меня пальцем, куда удобно");
   return out;
 }
 function mascotTipsTick(){
@@ -1425,7 +1414,6 @@ function renderStock(){
     box.appendChild(row);
   });
   $("#kpi-stock").textContent = SNAP.stock.length;
-  $("#fridge-line").innerHTML = "🚪 Холодильник открывали сегодня: <b>" + esc(SNAP.fridgeOpens) + "</b>";
 }
 function shortName(t){
   return String(t || "").replace(/\s*[\(\[].*?[\)\]]/g, "").replace(/\s*[—–-]\s*по[\s\u2011-].*$/i, "").replace(/\s*—.*$/, "").trim() || String(t || "");
@@ -2159,7 +2147,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-d";
+const WALL_VER = "2026-12-22-e";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -2181,10 +2169,6 @@ document.addEventListener("keydown", e => {
   closeApp();
 });
 
-(function idlePhraseInit() {
-  const box = $("#idle-phrase");
-  if (box) box.textContent = HINTS[0];
-})();
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
 window.addEventListener("kiosksatellite:active-user", (e) => {
   try {
