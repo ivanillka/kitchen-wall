@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Хранение</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-i">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-j">
 <style>
   :root { --bg:#0a0f15; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8; --acc:#5eead4; --acc2:#38bdf8; }
   * { box-sizing:border-box; }
@@ -60,6 +60,30 @@
   .chip .due.amber { color:#fbbf24; }
   .chip.ghost { opacity:.45; border-style:dashed; }
   .unit.tall { grid-row: span 2; }
+  /* clickable chips + the product editor sheet */
+  button.chip { cursor:pointer; font:inherit; }
+  button.chip:hover, button.chip:focus-visible { border-color:var(--acc); }
+  .chip .edit { color:var(--dim); font-size:11px; }
+  #ed { position:fixed; inset:0; z-index:500; background:rgba(4,8,16,.72); display:flex; align-items:flex-end; justify-content:center; }
+  #ed[hidden] { display:none; }
+  .edcard { width:min(560px, 100%); max-height:92vh; overflow:auto; background:linear-gradient(180deg, rgba(24,36,50,.99), rgba(15,24,34,.99));
+    border:1px solid var(--line); border-radius:18px 18px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.5); }
+  .edhead { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; margin-bottom:4px; }
+  .edhead button { margin-left:auto; min-width:44px; min-height:44px; font-size:18px; }
+  .edmeta { color:var(--dim); font-size:13px; margin-bottom:12px; }
+  .edqty { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .edqty button { min-width:56px; min-height:52px; font-size:24px; }
+  .edqty input { flex:1; min-width:0; min-height:48px; text-align:center; font-size:22px; font-weight:700; background:#101a25; border:1px solid var(--line); border-radius:12px; color:var(--ink); }
+  .edqty .ok { flex:0 0 auto; min-height:48px; padding:0 16px; font-weight:700; border-color:rgba(94,234,212,.5); color:var(--acc); }
+  .edacts { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+  .edacts button { min-height:46px; padding:0 12px; }
+  .edlbl { color:var(--dim); font-size:12px; margin:10px 0 6px; }
+  .edlocs { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; }
+  .edlocs button { min-height:48px; padding:6px 10px; font-size:13px; text-align:left; line-height:1.2; }
+  .edlocs button.cur { border-color:var(--acc); color:var(--acc); }
+  .edplan { display:inline-block; margin-top:12px; color:var(--acc); text-decoration:none; font-size:13px; }
+  .edmsg { min-height:20px; margin-top:8px; font-size:13px; color:var(--dim); }
+  .edmsg.ok { color:var(--acc); } .edmsg.err { color:#f87171; }
   #reco { margin-top:16px; background:linear-gradient(180deg, rgba(24,36,50,.9), rgba(17,26,37,.95)); border:1px solid var(--line); border-radius:16px; padding:14px 16px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
   #reco h3 { margin:0 0 8px; font-size:15px; }
   #reco .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
@@ -76,6 +100,7 @@
   <span class="sub">где что лежит · по Grocy</span>
   <div id="tools">
     <a href="kitchen.html" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:8px 10px">🗺 План кухни</a>
+    <a href="scan.html?v=2026-12-22-j" style="color:var(--acc);text-decoration:none;font-size:13px;border:1px solid rgba(94,234,212,.35);border-radius:9px;padding:8px 10px;background:rgba(94,234,212,.06)">📷 Добавить</a>
     <input id="search" type="search" placeholder="Найти продукт…">
     <button id="btnGhost">обычные места</button>
     <button id="btnRefresh">↻</button>
@@ -95,7 +120,29 @@
   <div class="out" id="recoOut">Выбери категорию — подскажу полку по тому, где уже лежат похожие продукты.</div>
 </div>
 
-<script src="fx.js?v=2026-12-22-i"></script>
+
+<div id="ed" hidden>
+  <div class="edcard" role="dialog" aria-modal="true" aria-labelledby="edname">
+    <div class="edhead"><span id="edname"></span><button type="button" id="edx" title="Закрыть">✕</button></div>
+    <div class="edmeta" id="edmeta"></div>
+    <div class="edqty">
+      <button type="button" id="edminus" title="Меньше">−</button>
+      <input id="edqty" type="number" inputmode="decimal" step="1" min="0" aria-label="Количество">
+      <button type="button" id="edplus" title="Больше">＋</button>
+      <button type="button" class="ok" id="edsave">Сохранить</button>
+    </div>
+    <div class="edacts">
+      <button type="button" id="edeat">🍽 Съел(а) 1</button>
+      <button type="button" id="edopen">📂 Открыть</button>
+    </div>
+    <div class="edlbl">→ Переместить в другое место:</div>
+    <div class="edlocs" id="edlocs"></div>
+    <a class="edplan" id="edplan" href="#">🗺 Показать на плане кухни</a>
+    <div class="edmsg" id="edmsg"></div>
+  </div>
+</div>
+
+<script src="fx.js?v=2026-12-22-j"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -146,7 +193,7 @@ function renderGrid(stockById){
     const ghost = here.filter(p=>!stockById[p.id]);
     let chips = inStock.map(p=>{
       const st = stockById[p.id];
-      return `<div class="chip" data-id="${p.id}"><span class="dot" style="background:${groupColor(p.g)}"></span><span class="nm">${esc(p.name)}</span><span class="due ${dueClass(st.d)}">${st.a} ${esc(st.u)}${st.due? ' · до '+fmtDue(st.due):''}</span></div>`;
+      return `<button type="button" class="chip" data-id="${p.id}" title="Нажмите, чтобы изменить"><span class="dot" style="background:${groupColor(p.g)}"></span><span class="nm">${esc(p.name)}</span><span class="due ${dueClass(st.d)}">${st.a} ${esc(st.u)}${st.due? ' · до '+fmtDue(st.due):''}</span><span class="edit">✎</span></button>`;
     }).join("");
     if (showGhost && ghost.length){
       chips += `<div class="chip ghost"><span class="dot" style="background:#22303f"></span><span class="nm">обычно: ${ghost.map(g=>esc(g.name)).slice(0,6).join(", ")}${ghost.length>6?", …":""}</span></div>`;
@@ -212,7 +259,115 @@ function buildGroupSelect(){
 $("#btnGhost").addEventListener("click", ()=>{ showGhost=!showGhost; $("#btnGhost").classList.toggle("act", showGhost); const m={}; STOCK.forEach(s=>m[s.id]=s); renderGrid(m); });
 $("#btnRefresh").addEventListener("click", ()=>location.reload());
 
-load();
+/* ---------- product editor: tap a chip to change the amount, eat, open or move it ---------- */
+const WH = {
+  stock: "/api/webhook/kitchen_stock_2065f8aed248",
+  move: "/api/webhook/kitchen_move_931b95d8b84b",
+  inv: "/api/webhook/kitchen_inventory_aaf6ee7f08c2",
+  open: "/api/webhook/kitchen_open_faacefdf8f2e"
+};
+let ED = null, EDBUSY = false;
+function edMsg(t, cls){ const m = $("#edmsg"); m.textContent = t || ""; m.className = "edmsg" + (cls ? " " + cls : ""); }
+async function whPost(url, payload, pred){
+  const started = Date.now();
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)});
+  if (!r.ok) throw new Error("webhook " + r.status);
+  for (let i = 0; i < 26; i++){
+    await new Promise(w => setTimeout(w, 500));
+    try{
+      const j = await (await fetch("/local/kitchen/last_add.json?ts=" + Date.now(), {cache:"no-store"})).json();
+      if (j && j.ts && new Date(j.ts).getTime() >= started - 1500 && pred(j)) return j;
+    } catch(e){}
+  }
+  return null;
+}
+function edOpen(pid){
+  const p = PRODUCTS.find(x => x.id === pid); if (!p) return;
+  const st = STOCK.find(x => x.id === pid);
+  ED = { p, st };
+  const locn = (LOCS.find(L => L.id === p.loc) || {}).name || p.locn || "—";
+  $("#edname").textContent = p.name;
+  $("#edmeta").textContent = [p.g, locn, st ? ("срок: " + (st.due ? fmtDue(st.due) : "—")) : "нет в наличии"].filter(Boolean).join(" · ");
+  $("#edqty").value = st ? (Number(st.a) % 1 === 0 ? Number(st.a) : Number(st.a).toFixed(1)) : 1;
+  $("#edqty").dataset.u = st ? (st.u || "шт") : "шт";
+  $("#edsave").textContent = st ? "Сохранить" : "Добавить 1";
+  const lc = $("#edlocs"); lc.innerHTML = "";
+  LOCS.forEach(L => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = L.icon + " " + L.name;
+    if (L.id === p.loc) b.className = "cur";
+    b.onclick = () => edMove(L); lc.appendChild(b);
+  });
+  $("#edplan").href = "kitchen.html?find=" + encodeURIComponent(p.id);
+  edMsg("");
+  $("#ed").hidden = false;
+}
+function edClose(){ $("#ed").hidden = true; ED = null; EDBUSY = false; }
+async function edReload(msg){
+  await load();
+  if (ED){
+    const still = STOCK.find(x => x.id === ED.p.id);
+    if (still) { edOpen(ED.p.id); edMsg(msg, "ok"); } else { edClose(); }
+  }
+}
+async function edAction(fn){
+  if (!ED || EDBUSY) return;
+  EDBUSY = true; edMsg("Сохраняю…");
+  try { await fn(); }
+  catch(e){ edMsg("Ошибка: " + (e.message || e), "err"); }
+  finally { EDBUSY = false; }
+}
+$("#edx").onclick = edClose;
+$("#ed").addEventListener("click", e => { if (e.target.id === "ed") edClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#ed").hidden) edClose(); });
+$("#edminus").onclick = () => { const i = $("#edqty"); const v = Number(i.value) || 0; const step = (i.dataset.u === "шт") ? 1 : 50; i.value = Math.max(0, v - step); };
+$("#edplus").onclick = () => { const i = $("#edqty"); const v = Number(i.value) || 0; const step = (i.dataset.u === "шт") ? 1 : 50; i.value = v + step; };
+$("#edsave").onclick = () => edAction(async () => {
+  const p = ED.p; const v = parseFloat(String($("#edqty").value).replace(",", "."));
+  if (!isFinite(v) || v < 0){ edMsg("Количество должно быть числом ≥ 0", "err"); return; }
+  if (v === 0){ await edActionEat(true); return; }
+  const out = await whPost(WH.inv, {barcode:"", name:p.name, amount:v}, j => j.action === "inventory" && (String(j.product_id) === String(p.id) || j.name === p.name));
+  if (out && out.ok){ if (window.FX && FX.done) FX.done(); await edReload("✓ теперь " + v + " " + ($("#edqty").dataset.u || "")); }
+  else edMsg("Ошибка: " + ((out && out.error) || "нет ответа"), "err");
+});
+async function edActionEat(all){
+  const p = ED.p; const st = ED.st; if (!st) return;
+  const amount = all ? Math.abs(Number(st.a) || 1) : 1;
+  const out = await whPost(WH.stock, {barcode:"", name:p.name, amount:-amount, location_id:p.loc || 12, expires:"", link_to:String(p.id), unit:""},
+    j => j.action === "undo" && String(j.product_id) === String(p.id));
+  if (out && out.ok){ if (window.FX && FX.done) FX.done(); await edReload("✓ списано " + amount); }
+  else edMsg("Ошибка: " + ((out && out.error) || "нет ответа"), "err");
+}
+$("#edeat").onclick = () => edAction(async () => {
+  if (!ED || !ED.st){ edMsg("Нет в наличии — сначала добавь", "err"); return; }
+  await edActionEat(false);
+});
+$("#edopen").onclick = () => edAction(async () => {
+  const p = ED.p; const st = ED.st; if (!st){ edMsg("Нет в наличии", "err"); return; }
+  const out = await whPost(WH.open, {barcode:"", name:p.name, amount:Number(st.a) || 1}, j => j.action === "open" && (String(j.product_id) === String(p.id) || j.name === p.name));
+  if (out && out.ok){ if (window.FX && FX.done) FX.done(); await edReload("✓ открыто"); }
+  else edMsg("Ошибка: " + ((out && out.error) || "нет ответа"), "err");
+});
+async function edMove(L){
+  if (!ED || EDBUSY) return;
+  const p = ED.p;
+  if (L.id === p.loc){ edMsg("Уже здесь", "err"); return; }
+  await edAction(async () => {
+    const out = await whPost(WH.move, {id:p.id, name:p.name, location_id:L.id, location:L.name},
+      j => j.action === "move" && (String(j.product_id) === String(p.id) || j.product_id === p.id));
+    if (out && out.ok){ if (window.FX && FX.done) FX.done(); await edReload("✓ → " + L.name); }
+    else edMsg("Ошибка: " + ((out && out.error) || "нет ответа"), "err");
+  });
+}
+$("#grid").addEventListener("click", e => {
+  const c = e.target.closest(".chip[data-id]");
+  if (c) edOpen(+c.dataset.id);
+});
+
+load().then(() => {
+  const q = new URLSearchParams(location.search).get("q");
+  if (q){ const s = $("#search"); s.value = q; s.dispatchEvent(new Event("input")); }
+});
 </script>
+
 </body>
 </html>
