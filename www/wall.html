@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-c">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-c">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -432,7 +432,7 @@
     </div>
     <div class="pills">
       <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер">⏱</button>
-      <span id="ksUserChip" class="pill user" hidden></span>
+      <span id="ksUserChip" class="pill user" hidden style="display:none"></span>
       <span class="pill voice" id="pillVoice" aria-live="polite" style="display:none"></span>
       <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
@@ -646,8 +646,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-b"></script>
-<script src="fx.js?v=2026-12-22-b"></script>
+<script src="mascot.js?v=2026-12-22-c"></script>
+<script src="fx.js?v=2026-12-22-c"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1202,7 +1202,6 @@ function ksActiveUser() {
     const ks = window.kioskSatellite;
     if (ks && typeof ks.getActiveUser === "function") {
       const u = ks.getActiveUser();
-      if (u === null) return null;
       if (u && typeof u === "object") return u;
     }
   } catch (e) {}
@@ -1222,8 +1221,9 @@ function renderKsUserChip() {
   const chip = $("#ksUserChip");
   if (!chip) return;
   const u = window.KS_USER;
-  if (!u || !u.name) { chip.hidden = true; chip.textContent = ""; return; }
+  if (!u || !u.name) { chip.hidden = true; chip.style.display = "none"; chip.textContent = ""; return; }
   chip.hidden = false;
+  chip.style.display = "";
   chip.className = "pill user" + (u.isGuest ? " warn" : "");
   if (u.isGuest) {
     chip.textContent = "Гость";
@@ -1249,13 +1249,9 @@ function renderIdleGreet() {
 }
 
 function syncKsGuestHa(u) {
-  if (!u) {
-    _ksPrevIsGuest = false;
-    return;
-  }
   const haGuest = HA.connected && HA.states["input_boolean.kitchen_wall_guest"]
     && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
-  const ksGuest = !!u.isGuest;
+  const ksGuest = u ? !!u.isGuest : false;
   if (ksGuest && !haGuest && !_ksPrevIsGuest && HA.connected) {
     try {
       HA.call("input_boolean", "turn_on", { entity_id: "input_boolean.kitchen_wall_guest" });
@@ -1274,7 +1270,7 @@ function applyKsUser(u) {
   window.KS_USER = u || null;
   renderKsUserChip();
   renderIdleGreet();
-  if (!u) { _ksPrevIsGuest = false; return; }
+  if (!u) { syncKsGuestHa(null); return; }
   const key = String(u.id || "") + "|" + String(u.name || "") + "|" + (u.isGuest ? "1" : "0");
   if (key !== _ksUserKey) {
     _ksUserKey = key;
@@ -2120,7 +2116,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-b";
+const WALL_VER = "2026-12-22-c";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
