@@ -55,3 +55,83 @@ automation:
         target:
           entity_id: input_boolean.living_room_lamp_night
     mode: single
+
+  # Voice (conversation triggers match locally before the OpenClaw free-form pipeline)
+  - alias: "Voice: living room lamp on"
+    id: living_room_lamp_voice_on
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "включи (свет|лампу|лампочку) в гостиной"
+          - "зажги (свет|лампу) в гостиной"
+          - "(включи|зажги) свет в зале"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room_light
+      - set_conversation_response: Включаю свет в гостиной.
+
+  - alias: "Voice: living room lamp off"
+    id: living_room_lamp_voice_off
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "выключи (свет|лампу|лампочку) в гостиной"
+          - "погаси (свет|лампу) в гостиной"
+          - "выключи свет в зале"
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.living_room_light
+      - set_conversation_response: Выключаю свет в гостиной.
+
+  - alias: "Voice: living room lamp brightness"
+    id: living_room_lamp_voice_brightness
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "(включи|сделай|установи|поставь) (свет|лампу) в гостиной на {pct} процентов"
+          - "свет в гостиной на {pct} процентов"
+          - "яркость (света|лампы) в гостиной {pct} процентов"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room_light
+        data:
+          brightness_pct: "{{ trigger.slots.pct | int }}"
+      - set_conversation_response: "Яркость {{ trigger.slots.pct }} процентов."
+
+  - alias: "Voice: living room lamp warmer"
+    id: living_room_lamp_voice_warmer
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "свет в гостиной (теплее|потеплее)"
+          - "сделай свет в гостиной теплее"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room_light
+        data:
+          color_temp_kelvin: "{{ [state_attr('light.living_room_light', 'color_temp_kelvin') | int(4000) - 500, 2700] | max }}"
+      - set_conversation_response: Сделал теплее.
+
+  - alias: "Voice: living room lamp cooler"
+    id: living_room_lamp_voice_cooler
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "свет в гостиной (холоднее|похолоднее)"
+          - "сделай свет в гостиной холоднее"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.living_room_light
+        data:
+          color_temp_kelvin: "{{ [state_attr('light.living_room_light', 'color_temp_kelvin') | int(4000) + 500, 6500] | min }}"
+      - set_conversation_response: Сделал холоднее.
