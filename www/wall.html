@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-p">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-q">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-q">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -91,6 +91,85 @@
   #scr-map iframe{width:100%;height:100%;border:0;background:#0b0f14;}
   #scr-storage{padding:0;}
   #scr-storage iframe{width:100%;height:100%;border:0;background:#0b0f14;}
+  /* ---------- MEDIA: old-school synth dashboard ---------- */
+  #scr-media{padding:0; overflow:hidden; background:
+      radial-gradient(900px 420px at 50% 108%, rgba(255,79,216,.26), transparent 60%),
+      radial-gradient(700px 300px at 50% 100%, rgba(34,211,238,.16), transparent 60%),
+      linear-gradient(180deg, #090016 0%, #12002b 45%, #1b0130 62%, #07010f 100%);}
+  .syn-wrap{position:relative; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px; padding:12px 22px 10px; overflow:hidden;}
+  .syn-grid{position:absolute; left:-25%; right:-25%; bottom:-4%; height:44%; pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,79,216,.45) 0 2px, transparent 2px 64px),
+      repeating-linear-gradient(0deg, rgba(34,211,238,.4) 0 2px, transparent 2px 42px);
+    transform: perspective(340px) rotateX(64deg); transform-origin: 50% 100%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 38%);
+    animation: synGrid 5s linear infinite;
+  }
+  @keyframes synGrid{ from{ background-position: 0 0, 0 0; } to{ background-position: 0 0, 0 42px; } }
+  .syn-sun{position:absolute; right:5%; top:6%; width:190px; height:190px; border-radius:50%; pointer-events:none; opacity:.85;
+    background: linear-gradient(180deg, #ffe66d 0%, #ff9f43 35%, #ff4fd8 70%, #b026ff 100%);
+    box-shadow: 0 0 48px rgba(255,79,216,.5), 0 0 120px rgba(176,38,255,.3);
+    -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 15px, transparent 15px 21px);
+    mask-image: repeating-linear-gradient(180deg, #000 0 15px, transparent 15px 21px);
+  }
+  .syn-scan{position:absolute; inset:0; pointer-events:none; z-index:5; opacity:.32;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.3) 0 1px, transparent 1px 3px);}
+  .syn-top{display:flex; align-items:center; gap:14px; position:relative; z-index:2; flex:0 0 auto;}
+  .syn-logo{font-size:24px; font-weight:800; letter-spacing:.2em; color:#fff; white-space:nowrap;
+    text-shadow: 0 0 6px #22d3ee, 0 0 18px #22d3ee, 0 0 34px #ff4fd8;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+  .syn-logo span{color:#ff4fd8; margin:0 4px;}
+  .syn-src{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap;}
+  .syn-src button{padding:7px 13px; border-radius:10px; border:1px solid rgba(34,211,238,.45); background:rgba(10,2,26,.72);
+    color:#9be8f5; font:inherit; font-size:13px; letter-spacing:.05em; cursor:pointer; min-height:42px;}
+  .syn-src button.live{color:#ffd0f4; box-shadow: inset 0 0 0 1px rgba(255,79,216,.3), 0 0 12px rgba(255,79,216,.3);}
+  .syn-src button.on{background:linear-gradient(180deg, rgba(255,79,216,.4), rgba(176,38,255,.25)); color:#fff; border-color:#ff4fd8; box-shadow:0 0 16px rgba(255,79,216,.55);}
+  .syn-main{position:relative; z-index:2; display:flex; gap:14px; flex:1 1 auto; min-height:0;}
+  .syn-np{flex:1 1 auto; display:flex; gap:16px; align-items:center; min-width:0; padding:12px 16px; border-radius:18px;
+    border:1px solid rgba(34,211,238,.4); background:linear-gradient(180deg, rgba(15,3,38,.86), rgba(8,1,22,.78));
+    box-shadow: 0 0 26px rgba(34,211,238,.16), inset 0 0 40px rgba(176,38,255,.12);}
+  .syn-art{position:relative; width:178px; height:178px; flex:0 0 178px; border-radius:16px; overflow:hidden;
+    border:2px solid rgba(255,79,216,.65); box-shadow: 0 0 22px rgba(255,79,216,.5); background:radial-gradient(circle at 50% 40%, #2a0a55, #0b0118);}
+  .syn-art img{width:100%; height:100%; object-fit:cover; display:block;}
+  .syn-art-ph{position:absolute; inset:0; display:grid; place-items:center; font-size:58px; color:#ff4fd8; text-shadow:0 0 22px #ff4fd8;}
+  .syn-bars{position:absolute; left:0; right:0; bottom:0; height:42px; display:flex; align-items:flex-end; justify-content:center; gap:6px; padding:5px 10px;
+    background:linear-gradient(180deg, transparent, rgba(4,0,12,.78));}
+  .syn-bars i{display:block; width:8px; height:9px; border-radius:3px 3px 0 0; background:linear-gradient(180deg, #22d3ee, #ff4fd8); opacity:.4;}
+  .syn-bars.on i{animation: synEq .7s ease-in-out infinite alternate;}
+  .syn-bars.on i:nth-child(2){animation-delay:.12s;} .syn-bars.on i:nth-child(3){animation-delay:.24s;}
+  .syn-bars.on i:nth-child(4){animation-delay:.36s;} .syn-bars.on i:nth-child(5){animation-delay:.18s;}
+  @keyframes synEq{ from{ height:8px; opacity:.55;} to{ height:34px; opacity:1;} }
+  .syn-info{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px;}
+  .syn-state{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#22d3ee; text-shadow:0 0 10px rgba(34,211,238,.7);}
+  .syn-title{font-size:29px; font-weight:800; line-height:1.12; color:#fff; letter-spacing:.02em;
+    text-shadow: 0 0 8px rgba(255,79,216,.85), 0 0 26px rgba(255,79,216,.45);
+    overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word;}
+  .syn-artist{font-size:16.5px; color:#c9b6ff; letter-spacing:.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .syn-prog{height:8px; border-radius:5px; background:rgba(34,211,238,.14); overflow:hidden; margin-top:6px; border:1px solid rgba(34,211,238,.3);}
+  .syn-prog i{display:block; height:100%; width:0; background:linear-gradient(90deg, #22d3ee, #ff4fd8); box-shadow:0 0 12px rgba(255,79,216,.7);}
+  .syn-times{display:flex; justify-content:space-between; font-size:13px; color:#8fb7ff; font-variant-numeric:tabular-nums;}
+  .syn-ctl{flex:0 0 auto; display:flex; flex-direction:column; justify-content:center; gap:10px; padding:12px 14px; border-radius:18px;
+    border:1px solid rgba(255,79,216,.4); background:linear-gradient(180deg, rgba(15,3,38,.86), rgba(8,1,22,.78));
+    box-shadow: 0 0 22px rgba(255,79,216,.14); min-width:252px;}
+  .syn-ctl-row{display:flex; gap:10px; align-items:center; justify-content:center;}
+  .syn-btn{width:62px; height:54px; border-radius:14px; border:1px solid rgba(34,211,238,.5); background:rgba(12,3,30,.85);
+    color:#bff3ff; font-size:21px; cursor:pointer; text-shadow:0 0 10px rgba(34,211,238,.8);}
+  .syn-btn:active{transform:scale(.97);}
+  .syn-btn.syn-play{width:90px; background:linear-gradient(180deg, rgba(255,79,216,.55), rgba(176,38,255,.4)); border-color:#ff4fd8; color:#fff; box-shadow:0 0 18px rgba(255,79,216,.6);}
+  .syn-vol{display:flex; align-items:center; gap:8px; font-size:11.5px; letter-spacing:.1em; color:#9be8f5;}
+  .syn-vol input{flex:1 1 auto; accent-color:#ff4fd8; height:36px; min-width:0;}
+  .syn-vol b{min-width:36px; text-align:right; color:#fff; font-variant-numeric:tabular-nums; font-size:13px;}
+  .syn-chip{padding:8px 12px; border-radius:12px; border:1px solid rgba(255,210,126,.5); background:rgba(30,14,4,.6); color:#ffd27e; font:inherit; font-size:12.5px; cursor:pointer; min-height:42px;}
+  .syn-chip.on{border-color:#ffd27e; box-shadow:0 0 14px rgba(255,210,126,.5); color:#fff3d6;}
+  .syn-row-lbl{position:relative; z-index:2; flex:0 0 auto; font-size:11px; letter-spacing:.24em; color:#8a6dff; text-transform:uppercase;}
+  .syn-scenes, .syn-launch{position:relative; z-index:2; flex:0 0 auto; display:flex; gap:9px; flex-wrap:wrap;}
+  .syn-scenes button, .syn-launch button{
+    padding:9px 15px; min-height:44px; border-radius:12px; font:inherit; font-size:14px; cursor:pointer;
+    border:1px solid rgba(34,211,238,.45); background:rgba(10,2,26,.74); color:#bff3ff;}
+  .syn-scenes button.on{border-color:#ff4fd8; color:#fff; background:linear-gradient(180deg, rgba(255,79,216,.35), rgba(176,38,255,.22)); box-shadow:0 0 16px rgba(255,79,216,.5);}
+  .syn-scenes button:active, .syn-launch button:active{transform:scale(.98);}
+  .syn-launch button{color:#ffd0f4; border-color:rgba(255,79,216,.5);}
   .grid{display:grid; gap:14px; min-height:0;}
 
   .card{
@@ -568,7 +647,7 @@
           <div class="scroll" id="recipes-list"></div>
           <div class="linkrow" style="padding-top:12px;">
             <a class="bigbtn blue" href="cook.html">📖 Поварёнок</a>
-            <a class="bigbtn blue" href="scan.html?v=2026-12-22-p">📷 Сканер</a>
+            <a class="bigbtn blue" href="scan.html?v=2026-12-22-q">📷 Сканер</a>
           </div>
         </div>
 
@@ -679,6 +758,54 @@
     <section class="screen" id="scr-map"><iframe src="map.html" title="Карта квартиры"></iframe></section>
     <section class="screen" id="scr-storage"><iframe id="storageFrame" src="storage.html" title="Хранение"></iframe></section>
 
+    <!-- ================= MEDIA / SYNTH ================= -->
+    <section class="screen" id="scr-media">
+      <div class="syn-wrap">
+        <div class="syn-grid" aria-hidden="true"></div>
+        <div class="syn-sun" aria-hidden="true"></div>
+        <div class="syn-scan" aria-hidden="true"></div>
+        <div class="syn-top">
+          <div class="syn-logo">MEDIA<span>//</span>SYNTH</div>
+          <div class="syn-src" id="medSrc"></div>
+        </div>
+        <div class="syn-main">
+          <div class="syn-np">
+            <div class="syn-art">
+              <img id="medArt" alt="" hidden>
+              <div class="syn-art-ph" id="medArtPh">♪</div>
+              <div class="syn-bars" id="medBars"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="syn-info">
+              <div class="syn-state" id="medState">—</div>
+              <div class="syn-title" id="medTitle">—</div>
+              <div class="syn-artist" id="medArtist"></div>
+              <div class="syn-prog"><i id="medBar"></i></div>
+              <div class="syn-times"><span id="medPos">0:00</span><span id="medDur">0:00</span></div>
+            </div>
+          </div>
+          <div class="syn-ctl">
+            <div class="syn-ctl-row">
+              <button class="syn-btn" id="medPrev" type="button" aria-label="Предыдущий трек">⏮</button>
+              <button class="syn-btn syn-play" id="medPlay" type="button" aria-label="Плей / пауза">▶</button>
+              <button class="syn-btn" id="medNext" type="button" aria-label="Следующий трек">⏭</button>
+            </div>
+            <div class="syn-vol">
+              <span>VOL</span>
+              <input id="medVol" type="range" min="0" max="100" step="1" value="30" aria-label="Громкость">
+              <b id="medVolVal">—</b>
+            </div>
+            <div class="syn-ctl-row">
+              <button class="syn-chip" id="medLamp" type="button" title="Music-режим лампы Govee">🎵 Music-режим лампы</button>
+            </div>
+          </div>
+        </div>
+        <div class="syn-row-lbl">СЦЕНЫ</div>
+        <div class="syn-scenes" id="medScenes"></div>
+        <div class="syn-row-lbl">ЗАПУСК</div>
+        <div class="syn-launch" id="medLaunch"></div>
+      </div>
+    </section>
+
     <!-- ================= HELP ================= -->
     <section class="screen" id="scr-help">
       <div class="help-head">
@@ -725,6 +852,7 @@
     <button data-scr="apps"><span class="e">🧩</span>Приложения</button>
     <button data-scr="map"><span class="e">🗺️</span>Карта</button>
     <button data-scr="storage"><span class="e">🗄️</span>Хранение</button>
+    <button data-scr="media"><span class="e">🎵</span>Медиа</button>
   </nav>
 
   <div id="appview">
@@ -780,8 +908,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-p"></script>
-<script src="fx.js?v=2026-12-22-p"></script>
+<script src="mascot.js?v=2026-12-22-q"></script>
+<script src="fx.js?v=2026-12-22-q"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -835,7 +963,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-p", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-22-q", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -894,7 +1022,8 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
-    if (id === "light.living_room_light") { renderLamp(); if (current === "idle") renderIdleChips(); return; }
+    if (id.indexOf("media_player.") === 0 || id === "input_select.living_room_scene") { if (current === "media") renderMedia(); return; }
+    if (id === "light.living_room_light") { renderLamp(); if (current === "idle") renderIdleChips(); if (current === "media") renderMedia(); return; }
     if (id === "binary_sensor.fridge_door_up") {
       const on = HA.states[id] && HA.states[id].state === "on";
       if (on && !_fridgeDoorOn) _doorSince = Date.now();
@@ -1178,6 +1307,182 @@ function lampFillFx() {
   box.appendChild(frag);
   $("#lampFxCount").textContent = q ? ("найдено " + n + " из " + list.length) : (list.length ? "(" + list.length + ")" : "");
 }
+/* ---------- MEDIA: old-school synth dashboard ---------- */
+const MED_SRC = [
+  { id: "tcl", label: "TCL", ents: ["media_player.living_room_televizor", "media_player.living_room_televizor_2", "media_player.smart_tv_pro"] },
+  { id: "frame", label: "Music Frame", ents: ["media_player.music_frame"] },
+  { id: "xbox", label: "Xbox", ents: ["media_player.xboxone"], sensor: "binary_sensor.xbox_living_on" }
+];
+const MED_LAUNCH = [
+  { label: "🎧 Spotify на TCL", script: "script.assist_tv_living_spotify" },
+  { label: "🎵 Music Frame вкл", script: "script.music_frame_on" },
+  { label: "🎵 Music Frame выкл", script: "script.music_frame_off" },
+  { label: "🎮 Xbox на ТВ", script: "script.tcl_play_xbox" }
+];
+const MED_LAMP_ENT = "light.living_room_light", MED_LAMP_FX = "Music: Colorful";
+let medSel = "tcl", medTouch = 0, medNP = null, medArtUrl = "", medScenesSig = "";
+function medSt(id){ return (HA.states && HA.states[id]) || null; }
+function medPick(src){
+  let best = null, bestScore = -1;
+  (src.ents || []).forEach(id => {
+    const st = medSt(id); if (!st) return;
+    const a = st.attributes || {};
+    let sc = 0;
+    if (st.state === "playing") sc += 100;
+    else if (st.state === "paused") sc += 60;
+    else if (st.state === "on" || st.state === "idle") sc += 20;
+    if (a.media_title) sc += 40;
+    if (a.entity_picture) sc += 5;
+    if (sc > bestScore) { bestScore = sc; best = id; }
+  });
+  return best || src.ents[0];
+}
+function medFmtTime(s){ if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function medCurrent(){
+  const src = MED_SRC.find(x => x.id === medSel) || MED_SRC[0];
+  const id = medPick(src);
+  return { src, id, st: id ? medSt(id) : null };
+}
+function medCall(service, data){
+  const c = medCurrent();
+  if (!HA.connected) { toast("Нет связи с HA"); return; }
+  if (!c.id) return;
+  medTouch = Date.now();
+  HA.call("media_player", service, Object.assign({ entity_id: c.id }, data || {}));
+}
+function medBuildOnce(){
+  const sp = $("#medSrc");
+  if (sp && !sp.childElementCount) {
+    MED_SRC.forEach(src => {
+      const b = el("button", ""); b.type = "button"; b.dataset.src = src.id; b.textContent = src.label;
+      b.addEventListener("click", () => { medSel = src.id; renderMedia(); if (window.FX && FX.tap) FX.tap(); });
+      sp.appendChild(b);
+    });
+  }
+  const lc = $("#medLaunch");
+  if (lc && !lc.childElementCount) {
+    MED_LAUNCH.forEach(it => {
+      const b = el("button", ""); b.type = "button"; b.textContent = it.label;
+      b.addEventListener("click", () => {
+        if (!HA.connected) { toast("Нет связи с HA"); return; }
+        HA.call("script", "turn_on", { entity_id: it.script });
+        if (window.FX && FX.tap) FX.tap();
+      });
+      lc.appendChild(b);
+    });
+  }
+}
+function renderMedia(){
+  if (!$("#scr-media")) return;
+  medBuildOnce();
+  document.querySelectorAll("#medSrc button").forEach(b => {
+    b.classList.toggle("on", b.dataset.src === medSel);
+    const src = MED_SRC.find(x => x.id === b.dataset.src) || { ents: [] };
+    b.classList.toggle("live", src.ents.some(id => { const st = medSt(id); return st && (st.state === "playing" || st.state === "paused" || st.state === "on"); }));
+  });
+  const cur = medCurrent(), src = cur.src, st = cur.st;
+  const a = (st && st.attributes) || {};
+  const stateWord = (!st || !st.state || st.state === "unavailable") ? "OFFLINE" :
+    ({ playing: "▶ PLAYING", paused: "⏸ PAUSED", idle: "IDLE", standby: "STANDBY", on: "ON", off: "OFF" }[st.state] || String(st.state).toUpperCase());
+  const xOn = src.id === "xbox" && ((medSt(src.sensor) || {}).state === "on");
+  const app = src.id === "xbox" ? (xOn ? "XBOX ON" : "XBOX OFF") : (a.app_name ? String(a.app_name).replace(/^org\.[^.]*\./, "").toUpperCase() : "");
+  $("#medState").textContent = stateWord + (app ? " · " + app : "");
+  $("#medTitle").textContent = a.media_title || ((st && st.state === "on" && a.app_name) ? a.app_name : "—");
+  $("#medArtist").textContent = a.media_artist || a.media_album_name ||
+    (src.id === "xbox" ? (xOn ? "Xbox включён" : "Xbox выключен") : "");
+  // artwork
+  const img = $("#medArt"), ph = $("#medArtPh");
+  const pic = a.entity_picture || "";
+  if (pic && pic !== medArtUrl) {
+    medArtUrl = pic; img.src = pic; img.hidden = false; ph.style.display = "none";
+    img.onerror = () => { img.hidden = true; ph.style.display = "grid"; };
+  } else if (!pic && medArtUrl !== "") {
+    medArtUrl = ""; img.hidden = true; img.removeAttribute("src"); ph.style.display = "grid";
+  }
+  // progress (mediaTick keeps it moving every second while the screen is visible)
+  const dur = Number(a.media_duration) || 0;
+  const pos0 = Number(a.media_position) || 0;
+  const at = a.media_position_updated_at ? new Date(a.media_position_updated_at).getTime() : Date.now();
+  medNP = { dur, pos0, at, playing: !!(st && st.state === "playing") };
+  $("#medDur").textContent = medFmtTime(dur);
+  mediaTick(true);
+  // transport + volume
+  $("#medPlay").textContent = (st && st.state === "playing") ? "⏸" : "▶";
+  const volEl = $("#medVol");
+  const vol = a.volume_level != null ? Math.round(Number(a.volume_level) * 100) : null;
+  if (vol != null && (Date.now() - medTouch) > 1500) volEl.value = vol;
+  $("#medVolVal").textContent = volEl.value + "%";
+  // scenes: input_select.living_room_scene options
+  const scSt = medSt("input_select.living_room_scene");
+  const opts = (scSt && scSt.attributes && scSt.attributes.options) || ["Авто", "Ужин", "Кино", "Ночь", "Романтика"];
+  const curOpt = scSt ? scSt.state : "";
+  const sig = opts.join("|") + "//" + curOpt;
+  if (sig !== medScenesSig) {
+    medScenesSig = sig;
+    const box = $("#medScenes"); box.innerHTML = "";
+    opts.forEach(o => {
+      const b = el("button", ""); b.type = "button"; b.textContent = o;
+      if (o === curOpt) b.className = "on";
+      b.addEventListener("click", () => {
+        if (!HA.connected) { toast("Нет связи с HA"); return; }
+        HA.call("input_select", "select_option", { entity_id: "input_select.living_room_scene", option: o });
+        medScenesSig = ""; setTimeout(renderMedia, 300);
+        if (window.FX && FX.tap) FX.tap();
+      });
+      box.appendChild(b);
+    });
+  }
+  // lamp music mode (Govee «Music: …» effect)
+  const lb = $("#medLamp");
+  const ln = medSt(MED_LAMP_ENT);
+  const fx = ln && ln.attributes ? String(ln.attributes.effect || "") : "";
+  const musicFx = /^music:/i.test(fx);
+  lb.classList.toggle("on", musicFx);
+  lb.textContent = musicFx ? ("🎵 лампа: " + fx) : "🎵 Music-режим лампы";
+}
+function mediaTick(force){
+  if (current !== "media") return;
+  const np = medNP; if (!np) return;
+  let pos = np.pos0;
+  if (np.playing) pos += (Date.now() - np.at) / 1000;
+  if (np.dur > 0) pos = Math.min(pos, np.dur);
+  const p = $("#medPos"); if (p) p.textContent = medFmtTime(pos);
+  const bar = $("#medBar"); if (bar) bar.style.width = (np.dur > 0 ? Math.min(100, (pos / np.dur) * 100) : 0) + "%";
+  const bars = $("#medBars"); if (bars) bars.classList.toggle("on", !!np.playing);
+}
+function medInit(){
+  if (!$("#scr-media")) return;
+  medBuildOnce();
+  $("#medPlay").addEventListener("click", () => {
+    const st = (medCurrent().st || {});
+    medCall(st.state === "playing" ? "media_pause" : "media_play");
+    setTimeout(renderMedia, 400);
+    if (window.FX && FX.tap) FX.tap();
+  });
+  $("#medPrev").addEventListener("click", () => { medCall("media_previous_track"); if (window.FX && FX.tap) FX.tap(); });
+  $("#medNext").addEventListener("click", () => { medCall("media_next_track"); if (window.FX && FX.tap) FX.tap(); });
+  const volEl = $("#medVol"); let volT = null;
+  const pushVol = () => {
+    const v = Math.max(0, Math.min(100, parseInt(volEl.value, 10) || 0));
+    $("#medVolVal").textContent = v + "%";
+    medCall("volume_set", { volume_level: Math.round(v) / 100 });
+  };
+  volEl.addEventListener("input", () => { $("#medVolVal").textContent = volEl.value + "%"; medTouch = Date.now(); clearTimeout(volT); volT = setTimeout(pushVol, 320); });
+  volEl.addEventListener("change", () => { clearTimeout(volT); pushVol(); });
+  $("#medLamp").addEventListener("click", () => {
+    if (!HA.connected) { toast("Нет связи с HA"); return; }
+    const ln = medSt(MED_LAMP_ENT);
+    const fx = ln && ln.attributes ? String(ln.attributes.effect || "") : "";
+    const target = /^music:/i.test(fx) ? "None" : MED_LAMP_FX;
+    medTouch = Date.now();
+    HA.call("light", "turn_on", { entity_id: MED_LAMP_ENT, effect: target });
+    toast(target === "None" ? "Music-режим снят" : ("Лампа: " + MED_LAMP_FX));
+    setTimeout(renderMedia, 500);
+    if (window.FX && FX.tap) FX.tap();
+  });
+  renderMedia();
+}
+
 function applyHA() {
   if (!HA.connected) return;
   const mb = HA.states["input_text.kitchen_announce"];
@@ -1580,6 +1885,7 @@ function show(scr, opts){
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
   if (scr === "storage") { const f = $("#storageFrame"); if (f && !opts.keepFrame) f.src = "storage.html"; }
+  if (scr === "media") renderMedia();
   Mascot.sync();
 }
 function modePill(){
@@ -2524,6 +2830,7 @@ document.addEventListener("keydown", e => {
   }
   if (k === "3") show("apps");
   if (k === "4") show("idle");
+  if (k === "5") show("media");
   if (k === "h") show(current === "help" ? "kitchen" : "help");
   if (k === "a") $("#btnAnnounce").click();
 });
@@ -2531,6 +2838,7 @@ document.addEventListener("keydown", e => {
 tickClock(); setInterval(tickClock, 1000); setInterval(() => renderDoorPill(), 1000);
 renderStock(); renderRecipes(); renderShopping(); renderIdleChips(); renderBaby(); renderApps();
 lampInit();
+medInit();
 show("kitchen");
 modePill();
 loadLive();
@@ -2548,6 +2856,7 @@ setInterval(() => {
     c.textContent = "⏱ " + c.dataset.n + " · осталось " + fmtLeft(ms);
   });
   updateHeaderTimer();
+  mediaTick();
 }, 1000);
 
 /* auto-idle after 2 minutes of no touches (not while in announce) */
@@ -2569,7 +2878,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-p";
+const WALL_VER = "2026-12-22-q";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
