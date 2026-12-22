@@ -15,7 +15,8 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, baby screens + HA WebSocket live states |
 | `www/cook.html` | Step-by-step recipes ("Поварёнок") with `#<index>` deep links |
 | `www/kitchen.html`, `storage.html`, `map.html` | Grocy stock / storage map / apartment map |
-| `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add) |
+| `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add); the "Куда положить?" sheet renders the kitchen storage plan from `kitchen.json` (same plan as `kitchen.html`), front camera by default, tap the video to flip cameras |
+| `www/plan/*.webp` | Section illustrations for the storage plan map (fridge, freezer, cabinet, pantry, pantry floor, shelf above the fridge) |
 | `www/recount.html` | Per-location inventory count |
 | `packages/kitchen_*.yaml` | HA packages: wall control scripts, stock/vision hooks, wake word, announcements, watchdog, timers |
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
