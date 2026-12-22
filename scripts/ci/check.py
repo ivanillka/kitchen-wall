@@ -471,6 +471,36 @@ def check_recipes_sync() -> list[str]:
     return errors
 
 
+def check_state_memory() -> list[str]:
+    """Door-open state on the wall + page memory (scan bag/draft, cooking phase, recount draft)."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ('id="pillDoor"', "function renderDoorPill", "renderDoorPill();"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing")
+    if "if (on && !_fridgeDoorOn) fridgeTipShow();" in wall:
+        errors.append("www/wall.html: local fridge tip on door open is back (duplicates the HA announcement)")
+    for name, needles in (
+        ("scan.html", ("kw_scan_state", "kw_scan_draft", "function restoreScanState")),
+        ("cook.html", ("kw_cook_state", "function cookSaved", "s.steps")),
+        ("recount.html", ("kw_recount_draft", "function applyRecountDraft")),
+    ):
+        body = (WWW / name).read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in body:
+                errors.append(f"www/{name}: {needle} missing (page state would be lost on navigation)")
+    queue = ROOT / "packages" / "kitchen_fridge_queue.yaml"
+    if queue.is_file():
+        qb = queue.read_text(encoding="utf-8")
+        if "Скажи «Hey Franky» и спроси меня голосом" in qb:
+            errors.append("packages/kitchen_fridge_queue.yaml: UI instruction tips are back in the fridge pool")
+        if "fridge_last_phrase" not in qb:
+            errors.append("packages/kitchen_fridge_queue.yaml: fridge_last_phrase guard missing")
+        if "'key': 'hungry:'" not in qb:
+            errors.append("packages/kitchen_fridge_queue.yaml: many-opens candidate missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -484,6 +514,7 @@ CHECKS = [
     ("ux-kit", check_ux_kit),
     ("storage-plan", check_storage_plan),
     ("recipes-sync", check_recipes_sync),
+    ("state-memory", check_state_memory),
 ]
 
 
