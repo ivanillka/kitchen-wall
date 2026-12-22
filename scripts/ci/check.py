@@ -664,7 +664,7 @@ def check_fridge_quick_mark() -> list[str]:
 
 
 def check_templates() -> list[str]:
-    """Settings screen with 10 wall templates (one for all screens or default + per-screen)."""
+    """Settings screen with 11 wall templates (one for all screens or default + per-screen)."""
     errors: list[str] = []
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
     for needle in ('id="scr-settings"', 'data-scr="settings"', "const TPL = [", "function applyTpl",
@@ -672,12 +672,32 @@ def check_templates() -> list[str]:
                    'id: "kids"', "section.screen[data-tpl=", "tpl-grid", "tpl-mode"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (templates settings)")
-    ids = ["classic", "synth", "kids", "light", "wood", "ocean", "forest", "space", "sunset", "pixel"]
+    ids = ["classic", "synth", "kids", "light", "wood", "ocean", "forest", "space", "sunset", "pixel", "paper"]
     for tid in ids:
         if f'id: "{tid}", name:' not in wall:
             errors.append(f"www/wall.html: template {tid} missing")
-    if wall.count('id: "') < 10:
-        errors.append("www/wall.html: expected 10 templates")
+    if wall.count('id: "') < 11:
+        errors.append("www/wall.html: expected at least 11 templates")
+    return errors
+
+
+def check_paper_redesign() -> list[str]:
+    """Kitchen / baby / settings editorial layout and paper template."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ('id: "paper"', "--serif", "Съесть", "#scr-kitchen"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (paper redesign)")
+    start = wall.find("/* ---------- KITCHEN editorial")
+    end = wall.find("/* ---------- GABRIELA editorial")
+    if end < 0:
+        end = wall.find("/* ---------- APPS")
+    if start < 0 or end < 0:
+        errors.append("www/wall.html: editorial CSS markers missing (paper redesign)")
+    else:
+        chunk = wall[start:end]
+        if re.search(r"(?<!transition:none )\btransition\s*:", chunk):
+            errors.append("www/wall.html: transition: in editorial CSS (use keyframes / class toggles)")
     return errors
 
 
@@ -700,6 +720,7 @@ CHECKS = [
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
     ("templates", check_templates),
+    ("paper-redesign", check_paper_redesign),
     ("fridge-quick-mark", check_fridge_quick_mark),
 ]
 
