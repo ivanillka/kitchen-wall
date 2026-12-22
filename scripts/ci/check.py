@@ -438,6 +438,14 @@ def check_wall_page() -> list[str]:
         ("kiosksatellite:active-user", "Kiosk Satellite active-user event missing"),
         ('id="ksUserChip"', "KS active user header chip missing"),
         ('id="idle-greet"', "idle screen greeting missing"),
+        ('id="lampCard"', "living-room lamp tile missing"),
+        ("light.living_room_light", "lamp entity marker missing"),
+        ('id="lampFx"', "lamp effects sheet missing"),
+        ("effect_list", "lamp effect_list read missing"),
+        ("color_temp_kelvin", "lamp colour temperature call missing"),
+        ("brightness_pct", "lamp brightness call missing"),
+        ("rgb_color", "lamp rgb call missing"),
+        ("lampInit", "lamp init missing"),
         ("kitchen_wall_active_user", "ESPHome active-user select fallback missing"),
     ]:
         if needle not in page:
