@@ -255,6 +255,34 @@ def check_ux_kit() -> list[str]:
     return errors
 
 
+def check_storage_plan() -> list[str]:
+    """Scanner "where to put" map renders the kitchen storage plan (kitchen.json) with generated art."""
+    errors: list[str] = []
+    plan = WWW / "plan"
+    for name in ("fridge", "freezer", "cabinet", "pantry", "pantry_floor", "above_fridge"):
+        art = plan / f"{name}.webp"
+        if not art.is_file():
+            errors.append(f"www/plan/{name}.webp: missing")
+        elif art.stat().st_size > 200 * 1024:
+            errors.append(f"www/plan/{name}.webp: larger than 200 KB ({art.stat().st_size})")
+    scan = WWW / "scan.html"
+    if scan.is_file():
+        body = scan.read_text(encoding="utf-8")
+        for needle, why in [
+            ("kitchen.json", "scanner does not load kitchen.json (the storage plan)"),
+            ("function renderPlan(", "renderPlan() missing"),
+            ("plan/' + PLAN_ILL[sec.id] + '.webp", "section art not wired to www/plan/*.webp"),
+            ('id="mapchips"', "fallback location chips missing"),
+            ('id="mapsub"', "map subtitle missing"),
+        ]:
+            if needle not in body:
+                errors.append(f"www/scan.html: {why}")
+        for gone in ('data-loc="4"><rect x="10"', 'viewBox="0 0 360 500"'):
+            if gone in body:
+                errors.append("www/scan.html: hand-drawn abstract map is back")
+    return errors
+
+
 def check_mascot_files() -> list[str]:
     """Shared mascot assets and page hooks."""
     errors: list[str] = []
@@ -425,6 +453,7 @@ CHECKS = [
     ("wall-page", check_wall_page),
     ("mascot-files", check_mascot_files),
     ("ux-kit", check_ux_kit),
+    ("storage-plan", check_storage_plan),
 ]
 
 
