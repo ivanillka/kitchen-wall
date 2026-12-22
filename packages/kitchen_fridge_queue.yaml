@@ -87,40 +87,64 @@ automation:
                   'text': ('Срок истекает: ' ~ nm ~ '. Что приготовим?')[:140]}] %}
               {% endif %}
             {% endfor %}
+            {# ---- Gabriela: every fridge line is built from her feeding plan
+               (sensor.*_feeding_today / sensor.*_next_new_food, regenerated from the plan note), no static
+               age tips and no dress advice here #}
+            {% set pf = 'sensor.baby_feeding_today' %}
+            {% set fd = states(pf) %}
+            {% if fd not in ['unknown', 'unavailable', ''] and state_attr(pf, 'has_plan') in [true, 'True'] %}
+              {% set day = state_attr(pf, 'day') | default('') | string %}
+              {% set amt = (state_attr(pf, 'amount') | default('')) | string %}
+              {% set tm_ = (state_attr(pf, 'time') | default('')) | string %}
+              {% set al = (state_attr(pf, 'allergen') | default('')) | string %}
+              {% set nw = (state_attr(pf, 'new') | default('')) | string %}
+              {% set nt = (state_attr(pf, 'note') | default('')) | string %}
+              {% set ph = (state_attr(pf, 'phase') | default('')) | string %}
+              {% set extr = [] %}
+              {% if ph == 'trip' %}{% set extr = extr + ['поездка: только знакомое'] %}
+              {% elif ph == 'holiday' %}{% set extr = extr + ['праздничный день'] %}{% endif %}
+              {% if al %}{% set extr = extr + ['аллерген: ' ~ al] %}{% endif %}
+              {% if nw %}{% set extr = extr + ['новое: ' ~ nw] %}{% endif %}
+              {% if nt and nt not in [nw, al] %}{% set extr = extr + [nt] %}{% endif %}
+              {% set nx = namespace(line='Прикорм' ~ ((', день ' ~ day) if day else '') ~ ': ' ~ fd ~ ((', ' ~ amt) if amt else '') ~ ((', ' ~ tm_) if tm_ else '') ~ '.') %}
+              {% for e in extr %}{% if (nx.line ~ ' ' ~ (e | capitalize) ~ '.') | length <= 140 %}{% set nx.line = nx.line ~ ' ' ~ (e | capitalize) ~ '.' %}{% endif %}{% endfor %}
+              {% set ns.items = ns.items + [{'key': 'baby_feed:' ~ today, 'ttl_hours': 24, 'text': nx.line[:140]}] %}
+            {% endif %}
             {% set age = states('sensor.baby_age_text') %}
             {% if age not in ['unknown', 'unavailable', ''] %}
-              {% set tip = (state_attr('sensor.baby_age_text', 'tip') | default('')) | string | trim %}
+              {% set dy = state_attr(pf, 'day') | default('') | string %}
               {% set ns.items = ns.items + [{'key': 'baby_age:' ~ today, 'ttl_hours': 24,
-                'text': ((age ~ ' ' ~ tip) | trim)[:140]}] %}
+                'text': (age ~ ((' День ' ~ dy ~ ' прикорма по плану.') if dy else ''))[:140]}] %}
             {% endif %}
-            {% set fd = states('sensor.baby_feeding_today') %}
-            {% if fd not in ['unknown', 'unavailable', ''] %}
-              {% set amt = (state_attr('sensor.baby_feeding_today', 'amount') | default('')) | string %}
-              {% set ns.items = ns.items + [{'key': 'baby_feed:' ~ today, 'ttl_hours': 24,
-                'text': (('Сегодня у малыша: ' ~ fd ~ ((', ' ~ amt) if amt else '')) | trim)[:140]}] %}
-            {% endif %}
-            {% set tm = (state_attr('sensor.baby_feeding_today', 'tomorrow_food') | default('')) | string %}
+            {% set tm = (state_attr(pf, 'tomorrow_food') | default('')) | string %}
             {% if tm %}
+              {% set tma = (state_attr(pf, 'tomorrow_allergen') | default('')) | string %}
+              {% set tmn = (state_attr(pf, 'tomorrow_new') | default('')) | string %}
+              {% set nx = namespace(line='Завтра по плану: ' ~ tm) %}
+              {% if tma %}{% set nx.line = nx.line ~ '. Аллерген: ' ~ tma %}{% endif %}
+              {% if tmn %}{% set nx.line = nx.line ~ '. Новое: ' ~ tmn %}{% endif %}
               {% set ns.items = ns.items + [{'key': 'baby_tmrw:' ~ today, 'ttl_hours': 24,
-                'text': ('Завтра у малыша: ' ~ tm)[:140]}] %}
+                'text': (nx.line ~ '.')[:140]}] %}
             {% endif %}
             {% set nnf = (state_attr('sensor.baby_next_new_food', 'food') | default('')) | string %}
-            {% if nnf %}
+            {% set nnd = (state_attr('sensor.baby_next_new_food', 'dish') | default('')) | string %}
+            {% if nnf or nnd %}
               {% set d = (state_attr('sensor.baby_next_new_food', 'days_until') | default(9)) | int(9) %}
-              {% set txt = ('Сегодня новое блюдо: ' ~ nnf) if d == 0 else (('Завтра новое блюдо: ' ~ nnf) if d == 1 else ('Через ' ~ d ~ ' дн. новое блюдо: ' ~ nnf)) %}
+              {% set wdd = 'сегодня' if d == 0 else ('завтра' if d == 1 else ('через ' ~ d ~ ' дн.')) %}
+              {% set what = nnd if nnd else nnf %}
               {% set ns.items = ns.items + [{'key': 'baby_new:' ~ today, 'ttl_hours': 24,
-                'text': txt[:140]}] %}
+                'text': ('Новое блюдо по плану ' ~ wdd ~ ': ' ~ what)[:140]}] %}
             {% endif %}
             {% set an = (state_attr('sensor.baby_next_new_food', 'next_allergen') | default('')) | string %}
             {% if an %}
               {% set ad = (state_attr('sensor.baby_next_new_food', 'next_allergen_date') | default('')) | string %}
               {% set ns.items = ns.items + [{'key': 'baby_allergen:' ~ ad, 'ttl_hours': 72,
-                'text': ('Следующий аллерген ' ~ ad[8:10] ~ '.' ~ ad[5:7] ~ ': ' ~ an)[:140]}] %}
+                'text': ('Следующий аллерген по плану ' ~ ad[8:10] ~ '.' ~ ad[5:7] ~ ': ' ~ an)[:140]}] %}
             {% endif %}
-            {% set dress = states('sensor.baby_dress_tip') %}
-            {% if dress not in ['unknown', 'unavailable', ''] %}
-              {% set ns.items = ns.items + [{'key': 'baby_dress:' ~ today, 'ttl_hours': 24,
-                'text': dress[:140]}] %}
+            {% set ev = (state_attr(pf, 'event_today') | default('')) | string %}
+            {% if ev %}
+              {% set ns.items = ns.items + [{'key': 'baby_event:' ~ today, 'ttl_hours': 24,
+                'text': ('По плану сегодня: ' ~ ev)[:140]}] %}
             {% endif %}
             {% set sc = states('todo.shopping_list') | int(0) %}
             {% if sc > 0 %}
