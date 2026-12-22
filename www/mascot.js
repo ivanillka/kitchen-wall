@@ -68,6 +68,10 @@
     return document.getElementById("mascot");
   }
 
+  function elStrip() {
+    return document.getElementById("m-strip");
+  }
+
   function bounds() {
     var vw = window.innerWidth, vh = window.innerHeight;
     return {
@@ -262,8 +266,11 @@
   function stopSprite() {
     sprKey = "";
     if (sprT) { cancelAnimationFrame(sprT); sprT = null; }
-    var spr = document.getElementById("m-sprite");
-    if (spr) spr.style.backgroundImage = "none";
+    var strip = elStrip();
+    if (strip) {
+      strip.style.backgroundImage = "none";
+      strip.style.transform = "translateX(0px)";
+    }
   }
 
   function talkFrameIndex(level, frames) {
@@ -278,18 +285,25 @@
 
   function playSprite(sp, restart) {
     var spr = document.getElementById("m-sprite");
-    if (!spr) return;
+    var strip = elStrip();
+    if (!spr || !strip) return;
     if (sprKey === sp.src && !restart) return;
     sprKey = sp.src;
     if (sprT) { cancelAnimationFrame(sprT); sprT = null; }
-    spr.style.backgroundImage = 'url("' + sp.src + '")';
-    spr.style.backgroundSize = (sp.frames * MASCOT_SZ) + "px " + MASCOT_SZ + "px";
-    var f = 0, last = 0, acc = 0, step = 1000 / (sp.fps || 6);
+    strip.style.backgroundImage = 'url("' + sp.src + '")';
+    strip.style.width = (sp.frames * MASCOT_SZ) + "px";
+    strip.style.height = MASCOT_SZ + "px";
+    var f = 0, shown = -1, last = 0, acc = 0, step = 1000 / (sp.fps || 6);
+    function showFrame(idx) {
+      if (idx === shown) return;
+      shown = idx;
+      strip.style.transform = "translateX(-" + (idx * MASCOT_SZ) + "px)";
+    }
     function tick(ts) {
       if (sprKey !== sp.src) return;
       if (talkLevel != null && sp === SPRITES.responding) {
         f = talkFrameIndex(talkLevel, sp.frames);
-        spr.style.backgroundPosition = (-f * MASCOT_SZ) + "px 0px";
+        showFrame(f);
         sprT = requestAnimationFrame(tick);
         return;
       }
@@ -299,11 +313,11 @@
       if (acc >= step) {
         acc = acc % step;
         f = (f + 1) % sp.frames;
-        spr.style.backgroundPosition = (-f * MASCOT_SZ) + "px 0px";
+        showFrame(f);
       }
       sprT = requestAnimationFrame(tick);
     }
-    spr.style.backgroundPosition = "0px 0px";
+    showFrame(0);
     sprT = requestAnimationFrame(tick);
   }
 
@@ -314,10 +328,10 @@
     }
     talkLevel = Math.max(0, Math.min(1, Number(level) || 0));
     if (sprKey === SPRITES.responding.src) {
-      var spr = document.getElementById("m-sprite");
-      if (spr && talkLevel != null) {
+      var strip = elStrip();
+      if (strip && talkLevel != null) {
         var fi = talkFrameIndex(talkLevel, SPRITES.responding.frames);
-        spr.style.backgroundPosition = (-fi * MASCOT_SZ) + "px 0px";
+        strip.style.transform = "translateX(-" + (fi * MASCOT_SZ) + "px)";
       }
     }
   }
@@ -559,7 +573,10 @@
       m = document.createElement("div");
       m.id = "mascot";
       m.setAttribute("aria-hidden", "true");
-      m.innerHTML = SVG_HTML + '<div id="m-sprite" aria-hidden="true"></div>';
+      m.innerHTML =
+        '<div id="m-shadow" aria-hidden="true"></div>' +
+        SVG_HTML +
+        '<div id="m-sprite" aria-hidden="true"><div id="m-strip"></div></div>';
       document.body.appendChild(m);
     }
     if (!mounted) {

@@ -124,7 +124,8 @@ asking the ESP32 in another room never controls the kitchen screen.
   if a strip fails to load). All states are Street Fighter style frame-by-frame sprite strips
   (`www/mascot/*.png`, one generated frame per cell: idle 6, listening 6, thinking 6, responding 6,
   happy/poke 4, error 4, sleepy 4, drag 2; `SPRITES` in `mascot.js` maps state -> strip + fps, the SVG rig
-  stays as the fallback when a strip is missing).
+  stays as the fallback when a strip is missing). Strip cells are 300 px for 2× DPR but drawn in a 150×150
+  hit box via a translated inner layer (`#m-strip`); ground contact uses a static radial shadow (`#m-shadow`).
 - **Fridge lines (`packages/kitchen_fridge_queue.yaml`):** every fridge-door opening gets one fresh line
   from Franky. The automation builds the candidate pool from live state (expiring products, the baby's age
   and feeding plan, shopping list count, fridge usage stats, running kitchen timers, usage tips) and
