@@ -625,6 +625,24 @@ def check_lamp_extras() -> list[str]:
     return errors
 
 
+def check_media_synth() -> list[str]:
+    """Old-school synth media screen: structure, data sources and controls."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ('id="scr-media"', 'data-scr="media"', "function renderMedia", "function medInit",
+                   "MED_SRC", "input_select.living_room_scene", "script.assist_tv_living_spotify",
+                   "MED_LAMP_ENT", "media_position_updated_at", "syn-grid", "@keyframes synEq"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (synth media screen)")
+    for ent in ("media_player.living_room_televizor", "media_player.music_frame", "media_player.xboxone",
+                "light.living_room_light"):
+        if ent not in wall:
+            errors.append(f"www/wall.html: media source entity {ent} missing")
+    if "renderMedia();" not in wall:
+        errors.append("www/wall.html: renderMedia never called")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -642,6 +660,7 @@ CHECKS = [
     ("plan-binding", check_plan_binding),
     ("cook-log", check_cook_log),
     ("lamp-extras", check_lamp_extras),
+    ("media-synth", check_media_synth),
 ]
 
 
