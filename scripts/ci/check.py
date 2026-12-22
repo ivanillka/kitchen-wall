@@ -372,7 +372,7 @@ def check_wall_page() -> list[str]:
         ('id="nav"', "bottom nav missing"),
         ('id="scr-help"', "help screen missing"),
         ('id="btnHelp"', "help header button missing"),
-        ('id="idle-phrase"', "idle rotating hints missing"),
+        ('mascotTipsTick', "mascot tips missing"),
         ('id="pillVoice"', "voice status pill missing"),
         ('id="pillGuest"', "guest mode pill missing"),
         ("kitchen_wall_guest", "guest mode entity marker missing"),
