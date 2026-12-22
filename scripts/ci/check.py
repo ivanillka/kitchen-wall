@@ -274,6 +274,9 @@ def check_mascot_files() -> list[str]:
             ('id="m-mouth"', "mascot mouth part missing"),
             ("SPRITES", "sprite strips manifest missing"),
             ("m-sprite", "sprite layer missing"),
+            ("m-strip", "sprite strip inner layer missing"),
+            ("m-shadow", "mascot static shadow layer missing"),
+            ("translateX(", "sprite frame stepping via transform missing"),
             ("mascot/idle.png", "idle sprite strip not referenced"),
             ("classList.toggle(\"flip\"", "mascot facing flip missing"),
             ("setTalk", "sprite lip-sync setTalk API missing"),
@@ -299,6 +302,9 @@ def check_mascot_files() -> list[str]:
             ("st-listening", "mascot listening state class missing"),
             ("#mascot.lip", "mascot lip-sync CSS class missing"),
             ("transition:none !important", "global transition kill missing (KS WebView never advances CSS transitions)"),
+            ("#m-strip", "sprite strip element styles missing"),
+            ("#m-shadow", "static mascot shadow layer missing"),
+            ("overflow:hidden", "#m-sprite clipping (overflow:hidden) missing"),
         ]:
             if needle not in css_body:
                 errors.append(f"www/mascot.css: {why}")

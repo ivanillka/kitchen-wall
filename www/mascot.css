@@ -5,11 +5,22 @@
   position:fixed; left:0; top:0; z-index:45;
   width:150px; height:150px; touch-action:none; cursor:grab; user-select:none;
   transform:translate3d(var(--mx, 0px), var(--my, 0px), 0);
-  filter:drop-shadow(0 6px 24px rgba(140,90,255,.45));
 }
+#m-shadow{
+  position:absolute; left:50%; bottom:2px; width:86px; height:18px; margin-left:-43px;
+  border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,.22) 55%, rgba(0,0,0,0) 72%);
+  pointer-events:none;
+}
+#mascot.sleepy #m-shadow{ opacity:.55; }
 #mascot.dragging{ cursor:grabbing; }
 #mascot-svg{ width:100%; height:100%; display:block; overflow:visible; }
-#m-sprite{ position:absolute; inset:0; display:none; background-repeat:no-repeat; background-position:0 0; pointer-events:none; }
+#m-sprite{ position:absolute; inset:0; display:none; overflow:hidden; pointer-events:none; }
+#m-strip{
+  position:absolute; left:0; top:0; height:100%; width:auto;
+  background-repeat:no-repeat; background-size:100% 100%;
+  will-change:transform; transform:translateX(0px);
+}
 #mascot.sprite-mode #m-sprite{ display:block; }
 #mascot.sprite-mode #mascot-svg{ display:none; }
 #mascot.flip #m-sprite{ transform:scaleX(-1); }
@@ -32,27 +43,22 @@
 #m-dots .md3{ animation:m-dot-b 1s ease .3s infinite; }
 #m-mouth{ transform-origin:100px 88px; }
 #m-head{ transform-origin:100px 68px; }
-#mascot.st-listening{ filter:drop-shadow(0 6px 28px rgba(108,182,255,.55)); }
 #mascot.st-listening #m-eye-l,#mascot.st-listening #m-eye-r{ transform:scale(1.15); }
 #mascot.st-listening.blink #m-eye-l,#mascot.st-listening.blink #m-eye-r{ transform:scaleY(.08); }
 #mascot.st-listening #m-antenna-l{ transform:rotate(-12deg); animation:none; }
 #mascot.st-listening #m-antenna-r{ transform:rotate(12deg); animation:none; }
-#mascot.st-listening #m-visor{ filter:drop-shadow(0 0 10px rgba(108,182,255,.7)); }
 #mascot.st-listening #m-head{ animation:m-tilt-listen 4s ease-in-out infinite; }
 @keyframes m-tilt-listen{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
-#mascot.st-thinking{ filter:drop-shadow(0 6px 24px rgba(242,178,92,.4)); }
 #mascot.st-thinking #m-head{ transform:rotate(6deg); }
 #mascot.st-thinking #m-dots{ opacity:1; }
 #mascot.st-thinking #m-pupil-l{ transform:translate(3px,-3px); }
 #mascot.st-thinking #m-pupil-r{ transform:translate(3px,-3px); }
-#mascot.st-responding{ filter:drop-shadow(0 6px 28px rgba(95,211,155,.5)); }
 #mascot.st-responding #m-mouth{ animation:m-talk .35s steps(2) infinite; }
 #mascot.lip #m-mouth{ animation:none; }
 @keyframes m-talk{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1.4)}}
 #mascot.st-responding #m-antenna-l{ animation:m-ant-bounce .45s ease infinite; }
 #mascot.st-responding #m-antenna-r{ animation:m-ant-bounce .45s ease .12s infinite; }
 @keyframes m-ant-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-#mascot.st-error{ filter:drop-shadow(0 6px 28px rgba(255,115,115,.55)); }
 #mascot.st-error #m-pupil-l,#mascot.st-error #m-pupil-r{ transform:translateY(3px); }
 #mascot.sleepy #m-rig{ animation-duration:5.5s; }
 #mascot.sleepy #m-antenna-l,#mascot.sleepy #m-antenna-r{ transform:rotate(14deg); animation:none; }
