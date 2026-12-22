@@ -21,6 +21,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `packages/kitchen_*.yaml` | HA packages: wall control scripts, stock/vision hooks, wake word, announcements, watchdog, timers |
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
 | `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
+| `scripts/obsidian_recipes.py`, `sync_recipes.py` | Sync the Obsidian recipe notes (`03-Knowledge/Food/Recipes/*.md`) into `recipes.json`: parse → merge (existing keys/entries stay, new titles appended) → upload → rebuild `match.json` (`build_kitchen_match`). Run every 10 min from cron; `--dry-run` shows what would change |
 
 ## Requirements
 

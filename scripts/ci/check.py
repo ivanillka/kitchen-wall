@@ -453,6 +453,24 @@ def check_wall_page() -> list[str]:
     return errors
 
 
+def check_recipes_sync() -> list[str]:
+    """Obsidian recipe sync: parser + sync tool exist and keep their key contracts."""
+    errors: list[str] = []
+    for name, needles in (
+        ("scripts/obsidian_recipes.py", ("def parse_dir", "def parse_recipe_file", "def merge_keys", "title_key")),
+        ("scripts/sync_recipes.py", ("def merge", "def upload_b64", "build_kitchen_match", "recipes.json")),
+    ):
+        path = ROOT / name
+        if not path.is_file():
+            errors.append(f"{name}: missing")
+            continue
+        body = path.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in body:
+                errors.append(f"{name}: {needle} missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -465,6 +483,7 @@ CHECKS = [
     ("mascot-files", check_mascot_files),
     ("ux-kit", check_ux_kit),
     ("storage-plan", check_storage_plan),
+    ("recipes-sync", check_recipes_sync),
 ]
 
 
