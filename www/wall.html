@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-c">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-b">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -646,8 +646,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-c"></script>
-<script src="fx.js?v=2026-12-22-c"></script>
+<script src="mascot.js?v=2026-12-22-b"></script>
+<script src="fx.js?v=2026-12-22-b"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1196,6 +1196,7 @@ let _ksUserKey = null;
 let _ksPrevIsGuest = false;
 let _ksGuestHaOn = false;
 let _ksVoiceMatchSpeaker = "";
+let _ksVoiceMatchSuppressBridge = false;
 
 function ksActiveUser() {
   try {
@@ -1203,6 +1204,7 @@ function ksActiveUser() {
     if (ks && typeof ks.getActiveUser === "function") {
       const u = ks.getActiveUser();
       if (u && typeof u === "object") return u;
+      return null;
     }
   } catch (e) {}
   const S = (typeof HA !== "undefined" && HA.states) ? HA.states : {};
@@ -1211,10 +1213,10 @@ function ksActiveUser() {
   const nameRaw = sel && typeof sel.state === "string" ? sel.state.trim() : "";
   const roleName = roleSt && typeof roleSt.state === "string" ? roleSt.state.trim() : "";
   const name = (nameRaw && nameRaw !== "unknown" && nameRaw !== "unavailable") ? nameRaw : "";
+  if (!name) return null;
   const roleOk = roleName && roleName !== "unknown" && roleName !== "unavailable" ? roleName : "";
-  if (!name && !roleOk) return null;
-  const isGuest = /guest/i.test(name || roleOk) || /\bguest\b/i.test(roleOk);
-  return { name: name || roleOk, isGuest: isGuest, role: { name: roleOk }, id: "", color: "", personEntity: "" };
+  const isGuest = /guest/i.test(name) || /\bguest\b/i.test(roleOk);
+  return { name: name, isGuest: isGuest, role: { name: roleOk }, id: "", color: "", personEntity: "" };
 }
 
 function renderKsUserChip() {
@@ -1291,17 +1293,19 @@ function driveGuestRender() {
 }
 
 function ksSpeaker() {
-  try {
-    const ks = window.kioskSatellite;
-    if (ks && typeof ks.getVoiceMatch === "function") {
-      const vm = ks.getVoiceMatch();
-      if (vm && typeof vm === "object") {
-        const n = vm.name || vm.personName || "";
-        if (n) return String(n);
-      }
-    }
-  } catch (e) {}
   if (_ksVoiceMatchSpeaker) return _ksVoiceMatchSpeaker;
+  if (!_ksVoiceMatchSuppressBridge) {
+    try {
+      const ks = window.kioskSatellite;
+      if (ks && typeof ks.getVoiceMatch === "function") {
+        const vm = ks.getVoiceMatch();
+        if (vm && typeof vm === "object") {
+          const n = vm.name || vm.personName || "";
+          if (n) return String(n);
+        }
+      }
+    } catch (e) {}
+  }
   const S = (typeof HA !== "undefined" && HA.states) ? HA.states : {};
   const sp = S["sensor.kitchen_wall_speaker"];
   if (sp && typeof sp.state === "string") {
@@ -2116,7 +2120,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-c";
+const WALL_VER = "2026-12-22-b";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -2154,8 +2158,13 @@ window.addEventListener("kiosksatellite:voice-match", (e) => {
     const d = e.detail;
     if (d && d.state === "recognized" && d.speaker) {
       _ksVoiceMatchSpeaker = String(d.speaker.name || d.speaker.personName || "");
-    } else if (d && d.state !== "recognized") {
+      _ksVoiceMatchSuppressBridge = false;
+    } else if (d && d.state === "recognized") {
       _ksVoiceMatchSpeaker = "";
+      _ksVoiceMatchSuppressBridge = false;
+    } else if (d) {
+      _ksVoiceMatchSpeaker = "";
+      _ksVoiceMatchSuppressBridge = true;
     }
     renderVoicePill();
   } catch (err) {}
