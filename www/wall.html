@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1216">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-c">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-c">
 <style>
   :root{
     --bg:#0f1216; --bg2:#131920; --card:#171d26; --card2:#1b232e;
@@ -646,8 +646,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-22-b"></script>
-<script src="fx.js?v=2026-12-22-b"></script>
+<script src="mascot.js?v=2026-12-22-c"></script>
+<script src="fx.js?v=2026-12-22-c"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -768,6 +768,11 @@ const HA = {
     if (id === "input_text.kitchen_announce") { handleAnnounceMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_card") { handleCardMailbox(HA.states[id]); return; }
     if (id === "input_text.kitchen_wall_cmd") { handleWallCmd(HA.states[id]); return; }
+    if (id === "binary_sensor.fridge_door_up") {
+      const on = HA.states[id] && HA.states[id].state === "on";
+      if (on && !_fridgeDoorOn) fridgeTipShow();
+      _fridgeDoorOn = on;
+    }
     if (/^(sensor\.baby|sensor\.fridge_opens|input_|timer\.kitchen|assist_satellite\.|select\.kitchen_wall|sensor\.kitchen_wall)/.test(id)) applyHA();
   },
   call(domain, service, data) { return HA.send({ type: "call_service", domain, service, service_data: data || {} }); }
@@ -870,6 +875,7 @@ function applyHA() {
   if (window.FX && FX.setQuiet) FX.setQuiet(!!SNAP.sleeping);
   const fd = S["input_boolean.baby_fed_today"]; if (fd) SNAP.fed = fd.state === "on";
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
+  const fdu = S["binary_sensor.fridge_door_up"]; if (fdu) _fridgeDoorOn = fdu.state === "on";
   SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
   if (!window._ksEventMode) applyKsUser(ksActiveUser());
   driveGuestRender();
@@ -1043,12 +1049,34 @@ function mascotTipsStart(){
   if (current !== "idle") return;
   mascotTipsOn = true;
   mascotTipsI = 0;
-  const loop = () => {
-    if (!mascotTipsOn) return;
-    mascotTipsTick();
-    mascotTipsT = setTimeout(loop, 14000);
-  };
-  mascotTipsT = setTimeout(() => { mascotTipsTick(); mascotTipsT = setTimeout(loop, 14000); }, 1500);
+  // One tip when the idle screen opens; after that the mascot only speaks when the fridge door
+  // opens (fridgeTipShow) or when someone talks to him.
+  mascotTipsT = setTimeout(mascotTipsTick, 1800);
+}
+let _fridgeDoorOn = false;
+function mascotFridgeTips(){
+  const out = [];
+  const urgent = [...SNAP.stock].filter(s => (s.d ?? 99) <= 2).sort((a, b) => (a.d ?? 99) - (b.d ?? 99))[0];
+  if (urgent && urgent.name) {
+    const tip = "Скоро истекает: " + urgent.name + ". Что-нибудь приготовим?";
+    if (tip.length <= 90) out.push(tip);
+  }
+  if (SNAP.recipes && SNAP.recipes.length) {
+    const tip = "Сегодня можно приготовить: " + shortName(SNAP.recipes[0].t);
+    if (tip.length <= 90) out.push(tip);
+  }
+  return out;
+}
+function fridgeTipShow(){
+  if (!mascotTipsOn || current !== "idle") return;
+  const cardOn = $("#card") && $("#card").classList.contains("on");
+  if (cardOn || announceActive || SNAP.sleeping) return;
+  if (resolveMascotState() !== "idle") return;
+  const tips = mascotFridgeTips();
+  if (!tips.length) return;
+  const tip = tips[mascotTipsI % tips.length];
+  mascotTipsI = (mascotTipsI + 1) % tips.length;
+  mascotSay(tip, { ttl: 14000 });
 }
 function mascotSay(text, opts){
   if (!text) return;
@@ -2120,7 +2148,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-22-b";
+const WALL_VER = "2026-12-22-c";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
