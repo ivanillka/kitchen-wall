@@ -38,6 +38,17 @@ plus a few decorative rules (glow, grid, dots, scanlines). Two modes:
 The choice lives in `localStorage` (`kw_tpl`), so it survives reloads and needs no HA state. The settings
 screen itself always uses the default skin so it stays readable. `scr-media` keeps its synth design.
 
+### Fridge quick-mark (take / put)
+
+After the fridge door closes (≥3 s open), the wall can show a short hint bar (`🚪 Взял или положил?`) with
+rate limits (quiet hours, guest mode, no overlay conflicts, at most 3 shows per hour, 240 s between shows).
+Toggle it under **⚙️ Настройки → Холодильник** (`kw_fridge_hint` / `kw_fridge_hint_stats`).
+
+- **Take sheet** on `wall.html`: tap the door pill or **− Взял** on the hint to open `#takeSheet` (fridge
+  items from `products.json` + `stock.json`, tap −1 via consume webhook, undo via inventory webhook).
+- **Deep links:** `storage.html?loc=<id or name>&take=1` (take mode on the storage map),
+  `scan.html?mode=put|take&loc=<id or name>` (pre-selected location and scan UI for put vs take).
+
 ## Requirements
 
 - Home Assistant (Core 2026.12+), packages enabled (`homeassistant: packages: !include_dir_named packages`)
