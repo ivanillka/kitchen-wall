@@ -26,8 +26,8 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 
 ### Design templates (Settings screen)
 
-`⚙️ Настройки` on the wall (or a template card in `#scr-settings`) offers **10 colour skins**: Ночь (default),
-Синтвейв, Детская, Светлая, Тёплое дерево, Океан, Лес, Космос, Закат, Пиксель. Every skin is plain CSS:
+`⚙️ Настройки` on the wall (or a template card in `#scr-settings`) offers **11 colour skins**: **Бумага** (paper, default),
+Ночь, Синтвейв, Детская, Светлая, Тёплое дерево, Океан, Лес, Космос, Закат, Пиксель. Every skin is plain CSS:
 a `--bg/--card/--line/--txt/...` variable set scoped to `body[data-tpl=…]` and `section.screen[data-tpl=…]`,
 plus a few decorative rules (glow, grid, dots, scanlines). Two modes:
 
@@ -37,6 +37,10 @@ plus a few decorative rules (glow, grid, dots, scanlines). Two modes:
 
 The choice lives in `localStorage` (`kw_tpl`), so it survives reloads and needs no HA state. The settings
 screen itself always uses the default skin so it stays readable. `scr-media` keeps its synth design.
+
+Кухня, Малыш (`#scr-baby`) and Настройки use a shared **editorial (paper) composition**: serif headlines,
+due chips, typographic recipe and shopping lists, and compact lamp / timer controls - still themed via the
+same `--bg` / `--card` / `--line` variables as the other skins.
 
 ### Fridge quick-mark (take / put)
 
