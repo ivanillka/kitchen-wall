@@ -9,8 +9,8 @@
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-n">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-22-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#232f47;--fg:#e8eefb;--muted:#8ea3c2;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -84,6 +84,8 @@
   .cl-photo .btn{width:auto;padding:12px 16px;font-size:15px}
   .cl-hint{color:var(--muted);font-size:13px;flex:1 1 150px}
   .cl-photo img{width:96px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+  .cl-chip{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#0f1a2b;font-size:13.5px;color:var(--muted)}
+  .cl-chip.on{border-color:var(--accent);color:#bfe9ff;background:#12324a}
   .cl-lbl{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
   .cl-chips{display:flex;gap:8px;flex-wrap:wrap}
   .cl-chips button{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#0f1a2b;font-size:14.5px;color:var(--muted)}
@@ -148,6 +150,7 @@
       <button class="btn" id="clPhotoBtn" type="button">📷 Добавить фото</button>
       <img id="clPhotoPrev" hidden alt="">
       <span class="cl-hint" id="clPhotoHint">Добавьте фото готового блюда — сейчас или позже</span>
+      <button class="cl-chip" id="clCover" type="button" hidden>🖼 Сделать обложкой рецепта</button>
     </div>
     <div>
       <div class="cl-lbl">Как получилось?</div>
@@ -247,6 +250,7 @@ function renderList(){
     </div>
     ${(!MATCH || !MATCH.in_stock_products) ? '<div class="stockbanner">Запасы в Grocy пока пусты. Бейдж «есть N из M» появится, как только появятся продукты в наличии.</div>' : ''}
     <div id="rows">${list.length? list.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>'}</div>
+    <button class="btn" id="openCookLogBtn" type="button" style="margin:14px 0 4px">📓 Журнал готовки${clLogs().length ? ' (' + clLogs().length + ')' : ''}</button>
     <div class="muted" style="text-align:center;padding:18px 0;font-size:13px">${list.length} из ${R.length} рецептов</div>`;
   document.getElementById('q').oninput = e => { state.q = e.target.value; const rows=document.getElementById('rows');
     const q=e.target.value.toLowerCase().trim();
@@ -254,6 +258,8 @@ function renderList(){
     rows.innerHTML = l.length? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
     attachRows(); };
   document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{ state.tag=c.dataset.tag; renderList(); });
+  const clb = document.getElementById('openCookLogBtn');
+  if (clb) clb.onclick = () => { if (window.FX && FX.tap) FX.tap(); go('log'); };
   attachRows();
 }
 function rowHtml(r){
@@ -294,13 +300,17 @@ function renderRecipe(){
   const logKid = r.k || state.id;
   const lastLogs = clLogs().filter(x => x.k === logKid);
   const lastLog = lastLogs.length ? lastLogs[lastLogs.length - 1] : null;
+  const heroSrc = `/local/kitchen/img/${r.k}.jpg?v=${lastLog && lastLog.cover ? 'c' + lastLog.ts : '2'}`;
+  window._heroMissing = false;
   const logHtml = lastLog ? `<div class="logline" id="cookLogLine">
       <span>📓 Готовили ${clDate(lastLog.ts)} · ${lastLog.mins} мин${lastLog.rating ? ' · ' + clRatingLabel(lastLog.rating) : ''}${lastLog.tags && lastLog.tags.length ? ' · «' + esc(lastLog.tags.join(', ')) + '»' : ''}${lastLog.note ? ' · ' + esc(lastLog.note) : ''}</span>
       ${lastLog.photo ? `<img src="${lastLog.photo}" alt="">` : ''}
       ${lastLog.photoPending ? `<button class="btn" id="cookLogPhotoBtn" type="button">📷 Добавить фото</button><input id="cookLogPhotoInp" type="file" accept="image/*" capture="environment" hidden>` : ''}
+      ${lastLog.photo && !lastLog.cover ? `<button class="btn" id="cookLogCoverBtn" type="button">🖼 Обложкой рецепта</button>` : ''}
+      ${lastLog.cover ? `<span class="pill">🖼 обложка из журнала</span>` : ''}
     </div>` : '';
   view.innerHTML = `
-    <img class="hero" src="/local/kitchen/img/${r.k}.jpg" alt="" onerror="this.style.display='none'">
+    <img class="hero" src="${heroSrc}" alt="" onerror="this.style.display='none'; window._heroMissing = true" onload="window._heroMissing = false">
     <div class="card">
       <div class="t" style="font-size:21px;font-weight:650">${esc(r.t)}</div>
       <div class="m muted" style="margin-top:6px">
@@ -362,8 +372,39 @@ function renderRecipe(){
     });
     e.target.value = '';
   };
+  const ccb = document.getElementById('cookLogCoverBtn');
+  if (ccb) ccb.onclick = () => {
+    const list = clLogs(); const ent = list.filter(x => x.k === logKid).pop();
+    if (!ent || !ent.photo) return;
+    ent.cover = true; ent.pushed = false;
+    clSaveLogs(list); pushCookLog(ent); renderRecipe();
+  };
 }
 
+
+function renderLog(){
+  const logs = clLogs().slice().reverse();
+  const one = e => {
+    const idx = R.findIndex(x => x.k === e.k);
+    return `<div class="card">
+      <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+        <b style="font-size:17px">${esc(e.t || e.k)}</b>
+        <span class="pill">${clDate(e.ts)}</span>
+        <span class="pill">${e.mins || 0} мин</span>
+        ${e.rating ? `<span class="pill">${clRatingLabel(e.rating)}</span>` : ''}
+        ${e.cover ? '<span class="pill">🖼 обложка</span>' : ''}
+      </div>
+      ${e.tags && e.tags.length ? `<div class="chips">${e.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${e.note ? `<div class="muted" style="margin-top:6px">«${esc(e.note)}»</div>` : ''}
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        ${e.photo ? `<img src="${e.photo}" alt="" style="width:110px;height:82px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">` : '<span class="muted" style="font-size:13px">без фото</span>'}
+        ${idx >= 0 ? `<button class="btn" data-open="${idx}" type="button" style="width:auto;padding:10px 14px;font-size:14px">Открыть рецепт</button>` : ''}
+      </div>
+    </div>`;
+  };
+  view.innerHTML = logs.length ? logs.map(one).join('') : '<div class="empty">Журнал пока пуст — приготовьте что-нибудь 😋</div>';
+  document.querySelectorAll('#view [data-open]').forEach(b => b.onclick = () => go('recipe', +b.dataset.open));
+}
 
 const ACTION_RULES = [
   [/whisk|beat (?:until|the)|whip/i,'whisk'],
@@ -426,7 +467,7 @@ function cookSave(fn){ try{ const s = cookSaved(); fn(s); localStorage.setItem(C
 
 /* ---------- cooking session journal ---------- */
 const CL_KEY = 'kw_cook_log', CSESS_KEY = 'kw_cook_session', CL_WEBHOOK = '/api/webhook/kitchen_cooklog_5d1e1470b2a9';
-let sess = null, clPhoto = null, clRating = 0, clTags = [];
+let sess = null, clPhoto = null, clRating = 0, clTags = [], clCover = false;
 function clLogs(){ try{ return JSON.parse(localStorage.getItem(CL_KEY) || '[]') || []; }catch(e){ return []; } }
 function clSaveLogs(list){
   try{ localStorage.setItem(CL_KEY, JSON.stringify(list)); }
@@ -505,7 +546,8 @@ function pushCookLog(entry){
   try{
     const body = { id: entry.id, k: entry.k, t: entry.t, ts: entry.ts, mins: entry.mins, steps: entry.steps, timers: entry.timers || 0,
       rating: entry.rating || 0, tags: (entry.tags || []).join(', '), note: entry.note || '',
-      photo: entry.photo ? String(entry.photo).split(',')[1] || '' : '', pending: entry.photoPending ? 1 : 0 };
+      photo: entry.photo ? String(entry.photo).split(',')[1] || '' : '', pending: entry.photoPending ? 1 : 0,
+      cover: entry.cover ? 1 : 0 };
     fetch(CL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(res => { if (!res.ok) return; const l = clLogs(); const i = l.findIndex(x => x.id === entry.id); if (i >= 0){ l[i].pushed = true; clSaveLogs(l); } })
       .catch(() => {});
@@ -523,6 +565,9 @@ function openCookLog(){
   const prev = document.getElementById('clPhotoPrev'); prev.hidden = true; prev.removeAttribute('src');
   document.getElementById('clPhotoBtn').textContent = '📷 Добавить фото';
   document.getElementById('clPhotoHint').textContent = 'Добавьте фото готового блюда — сейчас или позже';
+  clCover = !!window._heroMissing;
+  const cvb = document.getElementById('clCover');
+  if (cvb){ cvb.hidden = true; cvb.classList.remove('on'); }
   document.querySelectorAll('#clRate button').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#clTags button').forEach(b => b.classList.remove('on'));
   document.getElementById('clNote').value = '';
@@ -535,7 +580,7 @@ function saveCookLog(skip){
     const entry = { id: Date.now(), ts: Date.now(), k: r.k || state.id, t: r.t || state.id, mins: cookLogMins(),
       steps: (r.st || []).length, timers: sess.timers || 0, rating: clRating, tags: clTags.slice(),
       note: (document.getElementById('clNote').value || '').trim(), photo: clPhoto || null,
-      photoPending: !clPhoto, pushed: false };
+      photoPending: !clPhoto, cover: !!(clPhoto && clCover), pushed: false };
     const list = clLogs(); list.push(entry);
     clSaveLogs(list.slice(-40));
     pushCookLog(entry);
@@ -554,8 +599,14 @@ document.getElementById('clPhotoInp').onchange = e => {
     const im = document.getElementById('clPhotoPrev'); im.src = url; im.hidden = false;
     document.getElementById('clPhotoBtn').textContent = '📷 Заменить фото';
     document.getElementById('clPhotoHint').textContent = 'Фото прикреплено к записи журнала';
+    const cvb = document.getElementById('clCover');
+    if (cvb){ cvb.hidden = false; cvb.classList.toggle('on', !!clCover); }
   });
   e.target.value = '';
+};
+document.getElementById('clCover').onclick = () => {
+  clCover = !clCover;
+  document.getElementById('clCover').classList.toggle('on', clCover);
 };
 document.querySelectorAll('#clRate button').forEach(b => b.onclick = () => {
   clRating = clRating === +b.dataset.r ? 0 : +b.dataset.r;
@@ -664,8 +715,9 @@ function go(screen, id){
   if(id!==undefined) state.id = id;
   document.getElementById('cook').classList.remove('on');
   document.getElementById('back').hidden = (screen==='list');
-  document.getElementById('title').textContent = screen==='list' ? 'Кухня' : '';
+  document.getElementById('title').textContent = screen==='list' ? 'Кухня' : (screen==='log' ? 'Журнал готовки' : '');
   if(screen==='list'){ renderList(); }
+  else if(screen==='log'){ renderLog(); }
   else { if(window.FX && FX.tap) FX.tap(); state.servings = state.servings || 1; renderRecipe(); }
   window.scrollTo(0,0);
   history.replaceState(null,'', screen==='recipe' ? '#'+state.id : location.pathname);
@@ -702,8 +754,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-22-n"></script>
-<script src="fx.js?v=2026-12-22-n"></script>
+<script src="mascot.js?v=2026-12-22-p"></script>
+<script src="fx.js?v=2026-12-22-p"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
