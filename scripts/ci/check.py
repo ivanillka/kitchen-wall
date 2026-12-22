@@ -536,7 +536,8 @@ def check_cook_log() -> list[str]:
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
     for needle in ("kw_cook_log", "kw_cook_session", "function finishCook", "function openCookLog",
-                   "clPhotoInp", "function enoughTime", "function clDownscale"):
+                   "clPhotoInp", "function enoughTime", "function clDownscale", "function renderLog",
+                   "cookLogCoverBtn", "id=\"clCover\""):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooking journal)")
     m = re.search(r"CL_WEBHOOK = '/api/webhook/([a-z0-9_]+)'", cook)
@@ -559,7 +560,7 @@ def check_cook_log() -> list[str]:
     else:
         import tempfile as _tf
         with _tf.TemporaryDirectory() as td:
-            env = dict(os.environ, COOK_LOG_OUT=td + "/log.jsonl", COOK_LOG_PHOTOS=td + "/photos")
+            env = dict(os.environ, COOK_LOG_OUT=td + "/log.jsonl", COOK_LOG_PHOTOS=td + "/photos", COOK_LOG_IMG=td + "/img")
             def b64(x):
                 return base64.b64encode(x.encode("utf-8")).decode()
             photo = base64.b64encode(b"\xff\xd8fakejpg").decode()
@@ -568,7 +569,7 @@ def check_cook_log() -> list[str]:
             r1 = run(*args)
             if r1.returncode != 0:
                 errors.append(f"scripts/cook_log.py: first upsert failed: {(r1.stdout or '')[:120]} {(r1.stderr or '')[:120]}")
-            args2 = list(args); args2[10] = "0"; args2[11] = photo  # later photo upload, same id
+            args2 = list(args); args2[10] = "0"; args2[11] = photo; args2.append("1")  # later photo + cover, same id
             r2 = run(*args2)
             if r2.returncode != 0:
                 errors.append(f"scripts/cook_log.py: photo upsert failed: {(r2.stderr or '')[:120]}")
@@ -585,6 +586,10 @@ def check_cook_log() -> list[str]:
                 errors.append("scripts/cook_log.py: tags/rating decoded wrong")
             if not os.path.isfile(td + "/photos/1797950000_grechka.jpg"):
                 errors.append("scripts/cook_log.py: photo file not written")
+            if not os.path.isfile(td + "/img/grechka.jpg"):
+                errors.append("scripts/cook_log.py: cover image not written to img/<slug>.jpg")
+            if lines and lines[0].get("cover") is not True:
+                errors.append("scripts/cook_log.py: cover flag not stored")
     sync = ROOT / "scripts" / "sync_cook_log.py"
     if not sync.is_file():
         errors.append("scripts/sync_cook_log.py: missing")

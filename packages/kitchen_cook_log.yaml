@@ -4,14 +4,15 @@
 # (the webhook needs no token: the page is served from HA itself). cook_log.py upserts the entry in
 # /config/www/kitchen/cook_log.jsonl and stores the photo (base64 JPEG from the page canvas) as
 # /config/www/kitchen/cook_photos/<ts>_<slug>.jpg. A later "add photo" comes back with the same id and
-# replaces the line in place.
+# replaces the line in place. With cover=1 the photo is also written as the recipe cover
+# (/config/www/kitchen/img/<slug>.jpg).
 #
 # Text arguments are base64-encoded in the template so quotes/newlines never break the shell command.
 # NOTE: a template value is a Wrapper, base64_encode needs bytes -> (value | string).encode('utf-8').
 
 shell_command:
   kitchen_cook_log_add: >-
-    python3 /config/scripts/cook_log.py '{{ id }}' '{{ k }}' '{{ t }}' '{{ ts }}' '{{ mins }}' '{{ steps }}' '{{ timers }}' '{{ rating }}' '{{ tags }}' '{{ note }}' '{{ pending }}' '{{ photo }}'
+    python3 /config/scripts/cook_log.py '{{ id }}' '{{ k }}' '{{ t }}' '{{ ts }}' '{{ mins }}' '{{ steps }}' '{{ timers }}' '{{ rating }}' '{{ tags }}' '{{ note }}' '{{ pending }}' '{{ photo }}' '{{ cover }}'
 
 automation:
   - alias: "Kitchen — cooking session journal"
@@ -36,4 +37,5 @@ automation:
           note: "{{ (trigger.json.note | default('') | string).encode('utf-8') | base64_encode }}"
           pending: "{{ trigger.json.pending | default(0) | int }}"
           photo: "{{ trigger.json.photo | default('') | string }}"
+          cover: "{{ trigger.json.cover | default(0) | int }}"
     mode: queued
