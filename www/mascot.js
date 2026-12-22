@@ -8,14 +8,17 @@
      is only chroma-keyed and aligned). A state with a strip here is drawn from its strip; a state
      without one keeps the SVG rig until its frames exist. */
   var SPRITES = {
-    idle: { src: "mascot/idle.png", frames: 6, fps: 6 },
-    listening: { src: "mascot/listening.png", frames: 6, fps: 8 },
-    thinking: { src: "mascot/thinking.png", frames: 6, fps: 6 },
-    responding: { src: "mascot/responding.png", frames: 6, fps: 10 },
-    error: { src: "mascot/error.png", frames: 4, fps: 8 },
-    happy: { src: "mascot/happy.png", frames: 4, fps: 12 },
-    sleepy: { src: "mascot/sleepy.png", frames: 4, fps: 3 },
-    drag: { src: "mascot/drag.png", frames: 2, fps: 8 }
+    /* Calm timings on purpose: the tablet is looked at from across the kitchen, so the strips run at
+       half speed and idle ping-pongs through the five body frames (frame 6 is the blink, the rig
+       blinks on its own schedule; seq drops it from the loop). */
+    idle: { src: "mascot/idle.png", frames: 6, fps: 3, seq: [0, 1, 2, 3, 4, 3, 2, 1] },
+    listening: { src: "mascot/listening.png", frames: 6, fps: 6 },
+    thinking: { src: "mascot/thinking.png", frames: 6, fps: 4 },
+    responding: { src: "mascot/responding.png", frames: 6, fps: 7 },
+    error: { src: "mascot/error.png", frames: 4, fps: 4 },
+    happy: { src: "mascot/happy.png", frames: 4, fps: 8 },
+    sleepy: { src: "mascot/sleepy.png", frames: 4, fps: 2 },
+    drag: { src: "mascot/drag.png", frames: 2, fps: 5 }
   };
   var sprKey = "", sprT = null;
   var talkLevel = null;
@@ -294,6 +297,8 @@
     strip.style.width = (sp.frames * MASCOT_SZ) + "px";
     strip.style.height = MASCOT_SZ + "px";
     var f = 0, shown = -1, last = 0, acc = 0, step = 1000 / (sp.fps || 6);
+    var seq = (sp.seq && sp.seq.length) ? sp.seq : null;
+    var pos = 0;
     function showFrame(idx) {
       if (idx === shown) return;
       shown = idx;
@@ -312,12 +317,13 @@
       last = ts;
       if (acc >= step) {
         acc = acc % step;
-        f = (f + 1) % sp.frames;
+        if (seq) { pos = (pos + 1) % seq.length; f = seq[pos]; }
+        else { f = (f + 1) % sp.frames; }
         showFrame(f);
       }
       sprT = requestAnimationFrame(tick);
     }
-    showFrame(0);
+    showFrame(seq ? seq[0] : 0);
     sprT = requestAnimationFrame(tick);
   }
 
