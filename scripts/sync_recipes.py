@@ -47,13 +47,26 @@ def fetch_existing(ha_url: str, ssh_host: str) -> list[dict]:
     return json.loads(out.stdout)
 
 
+def _body_ok(old: dict, new: dict) -> bool:
+    """The vault parse may replace an existing entry's ingredients/steps only when it is at least as
+    rich and looks like real steps (no ingredient dumps, no empty/tiny lines)."""
+    ost, nst = old.get("st") or [], new.get("st") or []
+    oi, ni = old.get("i") or [], new.get("i") or []
+    if not nst or len(nst) < len(ost) or len(ni) < len(oi):
+        return False
+    for x in nst:
+        if not isinstance(x, str) or len(x) < 4 or len(x) > 1500 or x.count(" - ") >= 5:
+            return False
+    return True
+
+
 def merge(parsed: list[dict], existing: list[dict]) -> tuple[list[dict], dict]:
     """Existing recipes keep their key, order, ingredients and steps; only empty metadata is filled in
     (servings, timings, tags) because the kitchen data was parsed from a richer version of the note.
     Titles missing from the kitchen are appended with a fresh slug; entries nothing matched are left
     untouched, so a note rename in the vault never drops a recipe."""
     key_of = obsidian_recipes.title_key
-    stats = {"added": [], "updated": [], "unchanged": 0}
+    stats = {"added": [], "updated": [], "bodies": [], "unchanged": 0}
     out: list[dict] = [json.loads(json.dumps(e)) for e in existing]
     by_key = {key_of(str(e.get("t", ""))): e for e in out}
     old_keys = {str(e.get("k")) for e in out}
@@ -91,6 +104,12 @@ def merge(parsed: list[dict], existing: list[dict]) -> tuple[list[dict], dict]:
             old["tm"] = tm
         if not old.get("tg") and r.get("tg"):
             old["tg"] = r["tg"]; changed = True
+        # richer vault parse replaces the stored ingredients/steps (gated: never fewer / never a dump)
+        if _body_ok(old, r) and ((r.get("st") or []) != (old.get("st") or []) or (r.get("i") or []) != (old.get("i") or [])):
+            old["i"] = r.get("i") or old.get("i")
+            old["st"] = r.get("st") or old.get("st")
+            changed = True
+            stats["bodies"].append(old.get("t"))
         if changed:
             stats["updated"].append(old.get("t"))
         else:
@@ -149,7 +168,7 @@ def main(argv: list[str]) -> int:
         pathlib.Path(args.write_local).write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
     changed = json.dumps(merged, ensure_ascii=False, sort_keys=True) != json.dumps(existing, ensure_ascii=False, sort_keys=True)
     print(f"vault {len(parsed)} recipes · kitchen {len(existing)} -> {len(merged)} "
-          f"(+{len(stats['added'])} new, {len(stats['updated'])} metadata-filled, {stats['unchanged']} unchanged)")
+          f"(+{len(stats['added'])} new, {len(stats['updated'])} metadata-filled, {len(stats['bodies'])} bodies refreshed, {stats['unchanged']} unchanged)")
     for t in stats["added"]:
         print("  new:", t)
     for t in stats["updated"]:
