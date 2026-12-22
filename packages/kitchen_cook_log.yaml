@@ -1,0 +1,39 @@
+# Kitchen — cooking session journal
+#
+# cook.html posts the end-of-session entry here when the cook passed every step and spent enough time
+# (the webhook needs no token: the page is served from HA itself). cook_log.py upserts the entry in
+# /config/www/kitchen/cook_log.jsonl and stores the photo (base64 JPEG from the page canvas) as
+# /config/www/kitchen/cook_photos/<ts>_<slug>.jpg. A later "add photo" comes back with the same id and
+# replaces the line in place.
+#
+# Text arguments are base64-encoded in the template so quotes/newlines never break the shell command.
+# NOTE: a template value is a Wrapper, base64_encode needs bytes -> (value | string).encode('utf-8').
+
+shell_command:
+  kitchen_cook_log_add: >-
+    python3 /config/scripts/cook_log.py '{{ id }}' '{{ k }}' '{{ t }}' '{{ ts }}' '{{ mins }}' '{{ steps }}' '{{ timers }}' '{{ rating }}' '{{ tags }}' '{{ note }}' '{{ pending }}' '{{ photo }}'
+
+automation:
+  - alias: "Kitchen — cooking session journal"
+    id: kitchen_cook_log_add
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cooklog_5d1e1470b2a9
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cook_log_add
+        data:
+          id: "{{ trigger.json.id | default(0) | int }}"
+          k: "{{ trigger.json.k | default('') | string | replace(\"'\", \"\") }}"
+          t: "{{ (trigger.json.t | default('') | string).encode('utf-8') | base64_encode }}"
+          ts: "{{ trigger.json.ts | default(0) | int }}"
+          mins: "{{ trigger.json.mins | default(0) | int }}"
+          steps: "{{ trigger.json.steps | default(0) | int }}"
+          timers: "{{ trigger.json.timers | default(0) | int }}"
+          rating: "{{ trigger.json.rating | default(0) | int }}"
+          tags: "{{ (trigger.json.tags | default('') | string).encode('utf-8') | base64_encode }}"
+          note: "{{ (trigger.json.note | default('') | string).encode('utf-8') | base64_encode }}"
+          pending: "{{ trigger.json.pending | default(0) | int }}"
+          photo: "{{ trigger.json.photo | default('') | string }}"
+    mode: queued
