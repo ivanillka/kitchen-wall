@@ -871,7 +871,7 @@ function applyHA() {
   const fd = S["input_boolean.baby_fed_today"]; if (fd) SNAP.fed = fd.state === "on";
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
   SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
-  applyKsUser(ksActiveUser());
+  if (!window._ksEventMode) applyKsUser(ksActiveUser());
   driveGuestRender();
   renderVoicePill();
   renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping();
@@ -2149,7 +2149,8 @@ document.addEventListener("keydown", e => {
 (function(){ const pt = $("#pillTimer"); if (pt) pt.addEventListener("click", () => show("kitchen")); })();
 window.addEventListener("kiosksatellite:active-user", (e) => {
   try {
-    applyKsUser(e.detail);
+    window._ksEventMode = true;
+    applyKsUser(e.detail || null);
     driveGuestRender();
   } catch (err) {}
 });
