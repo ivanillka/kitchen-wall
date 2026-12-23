@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-f">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-f">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-f">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -309,7 +309,7 @@ function histFor(prod){ return prod ? (HIST[String(prod.id)] || null) : null; }
 function expiryDays(prod){
   const h = histFor(prod);
   const shelfDays = (h && h.shelf > 0) ? Math.round(h.shelf) : (prod.d || 7);
-  const openDays = (h && h.open > 0) ? Math.round(h.open) : (prod.ao || shelfDays);
+  const openDays = (h && h.open > 0) ? Math.round(h.open) : (prod.ao || offAo(prod.name) || shelfDays);
   return { h, shelfDays, openDays };
 }
 function stockOf(prod){
@@ -518,7 +518,7 @@ function refreshOpenToggle(){
   if (btn.hidden) return;
   const prod = current;
   const ex = prod ? expiryDays(prod) : null;
-  const ao = (lastOff && lastOff.group && lastOff.group.ao) || (ex ? ex.openDays : 0) || 0;
+  const ao = prodOpenDays(prod);
   if (!ao){ btn.hidden = true; return; }
   if (openToggleOn){
     const d = addDays(ao);
@@ -610,12 +610,8 @@ function applyDecisionCard(prod){
     setEditPanel(false);
     $('editSave').hidden = true;
     $('actAdd').hidden = false;
-    const g = lastOff && lastOff.group;
-    if (g && g.ao){
-      $('openToggle').hidden = false;
-      lastOff.group.ao = g.ao;
-      refreshOpenToggle();
-    }
+    $('openToggle').hidden = false;
+    refreshOpenToggle();
   }
   updDueIn();
 }
@@ -724,6 +720,31 @@ function offGroup(cats){
   const t = (cats || []).join(' ').toLowerCase();
   for (const [g, ks, d, l] of OFF_GROUPS) if (ks.some(k => t.includes(k))) return {g, d, l};
   return null;
+}
+function offAo(prod){
+  const name = (typeof prod === 'string' ? prod : (prod && prod.name) || '').toLowerCase();
+  if (!name) return 3;
+  const rules = [
+    [/молоко|milk|кефир|йогурт|yogurt|cream|сливки|сметана|творог|cheese|сыр/, 5],
+    [/мясо|meat|куриц|chicken|фарш|fish|рыба|колбас|sausage/, 2],
+    [/салат|salad|зелень|greens|овощ|vegetable|фрукт|fruit|ягод|berry/, 3],
+    [/соус|sauce|кетчуп|ketchup|горчиц|mustard|майонез|mayo/, 30],
+    [/масло|oil/, 60],
+    [/сок|juice|напит|drink|вода|water/, 3],
+    [/хлеб|bread|булк|bakery/, 3],
+  ];
+  for (const [re, days] of rules) if (re.test(name)) return days;
+  return 3;
+}
+function prodOpenDays(prod){
+  const h = prod ? histFor(prod) : null;
+  if (prod && prod.ao) return prod.ao;
+  if (h && h.open > 0) return Math.round(h.open);
+  const nm = prod ? prod.name : currentName();
+  if (nm) return offAo(nm);
+  const g = lastOff && lastOff.group;
+  if (g && g.ao) return g.ao;
+  return 3;
 }
 function parseOffQty(q){
   if (!q) return null;
@@ -1063,9 +1084,18 @@ async function saveStock(openMode, opts){
     if (out.ok){
       await loadStockNow();
       loadExpiring();
-      res.textContent = openMode
+      let msg = openMode
         ? 'открыто · годен до ' + (out.due ? fmtDue(out.due) : '-')
         : '✓ ' + out.name + ' +' + amount + (opts.stayOpen && stockOf(current) ? ' · в запасе ' + stockOf(current).a : ' → в запасе');
+      if (!openMode && openToggleOn){
+        const bc = String(lastCode || (current && current.b && current.b[0]) || '');
+        try{
+          fetch('/api/webhook/kitchen_open_faacefdf8f2e', {method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({barcode: bc, name: out.name || name, amount: 1})}).catch(()=>{});
+        }catch(e){}
+        msg += ' · открыто';
+      }
+      res.textContent = msg;
       res.className = 'sres ok';
       if (window.FX && FX.done) FX.done();
       if (!openMode && out.product_id) pushRecent(out.product_id);
@@ -1302,7 +1332,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-d', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-f', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1445,8 +1475,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-d"></script>
-<script src="fx.js?v=2026-12-23-d"></script>
+<script src="mascot.js?v=2026-12-23-f"></script>
+<script src="fx.js?v=2026-12-23-f"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

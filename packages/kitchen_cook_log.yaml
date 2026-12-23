@@ -38,4 +38,9 @@ automation:
           pending: "{{ trigger.json.pending | default(0) | int }}"
           photo: "{{ trigger.json.photo | default('') | string }}"
           cover: "{{ trigger.json.cover | default(0) | int }}"
+      - action: shell_command.kitchen_cooking
+        data:
+          op: done
+          key: "{{ trigger.json.k | default('') | string | replace(\"'\", \"\") }}"
+          dish: "{{ (trigger.json.t | default('') | string).encode('utf-8') | base64_encode }}"
     mode: queued

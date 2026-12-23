@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-e">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-e">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-e">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-f">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-f">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-f">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -252,6 +252,32 @@
 
   /* ---------- KITCHEN editorial ---------- */
   #scr-kitchen{overflow:hidden; padding:10px 20px 8px; gap:8px;}
+  #cookBanner{flex:0 0 auto; min-height:0;}
+  #cookBanner[hidden]{display:none;}
+  #cookBanner .cook-banner-inner{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 10px;}
+  #cookBanner .cook-banner-txt{flex:1 1 auto; min-width:0; font-size:13px; color:var(--txt);}
+  #cookBanner .cook-banner-btns{display:flex; gap:6px; flex:0 0 auto;}
+  #cookBanner .ui-btn{min-height:36px; padding:0 12px; font-size:13px;}
+  #cookBanner .cook-review-strip{width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--mut);}
+  #cookReview{position:fixed; inset:0; z-index:83; display:flex; align-items:flex-end; justify-content:center; background:rgba(4,7,11,.62); pointer-events:none; opacity:0;}
+  #cookReview.on{pointer-events:auto; opacity:1; animation:cookRevIn .28s ease-out;}
+  @keyframes cookRevIn{ from{ opacity:0; } to{ opacity:1; } }
+  #cookReview .ui-sheet{width:min(720px,100%); max-height:min(520px, 86vh); display:flex; flex-direction:column; gap:10px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); transform:translateY(12px); animation:cookRevUp .32s ease-out forwards;}
+  @keyframes cookRevUp{ from{ transform:translateY(28px); } to{ transform:translateY(0); } }
+  #cookReview .cr-head{display:flex; align-items:flex-start; gap:8px; flex:0 0 auto;}
+  #cookReview .cr-head h3{margin:0; font-size:17px; flex:1 1 auto;}
+  #cookReview .cr-list{flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:8px;}
+  .cr-row{padding:8px 2px; border-bottom:1px solid var(--line); font-size:13px;}
+  .cr-row.done{opacity:.55;}
+  .cr-row .cr-name{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;}
+  .cr-row .cr-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .cr-row .cr-acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .cr-row .cr-acts button{min-height:36px; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:12px; cursor:pointer;}
+  .cr-row .cr-acts button:disabled{opacity:.45; pointer-events:none;}
+  .cr-row .cr-inv{display:flex; gap:6px; align-items:center; margin-top:6px;}
+  .cr-row .cr-inv input{width:72px; min-height:36px;}
+  #cookReview .cr-foot{display:flex; gap:8px; flex:0 0 auto;}
+  #cookReview .cr-foot .ui-btn{flex:1 1 auto; min-height:44px;}
   .kw-hide{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;}
   .k-top{display:flex; align-items:flex-start; gap:12px 18px; flex:0 0 auto; min-width:0;}
   .k-head{flex:0 0 auto; min-width:0;}
@@ -795,6 +821,7 @@
 
     <!-- ================= KITCHEN ================= -->
     <section class="screen" id="scr-kitchen">
+      <div id="cookBanner" hidden></div>
       <div class="k-top">
         <div class="k-head">
           <h2 class="k-h">Съесть <em>сначала</em></h2>
@@ -836,7 +863,7 @@
       <div class="k-foot">
         <div class="k-actions">
           <a class="k-btn solid" href="cook.html">Поварёнок</a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-23-d">Сканер</a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-23-f">Сканер</a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers">Таймеры</button>
         </div>
         <div class="k-lamp">
@@ -1111,6 +1138,20 @@
   </div>
   <div id="toast"></div>
 
+  <div id="cookReview" aria-hidden="true">
+    <div class="ui-sheet" role="dialog" aria-label="Разобрать ингредиенты">
+      <div class="cr-head">
+        <h3 id="cookReviewTitle">Ингредиенты</h3>
+        <button type="button" class="ui-iconbtn" id="cookReviewClose" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="cr-list" id="cookReviewList"></div>
+      <div class="cr-foot">
+        <button type="button" class="ui-btn primary" id="cookReviewDone">Готово</button>
+        <button type="button" class="ui-btn ghost" id="cookReviewLater">Позже</button>
+      </div>
+    </div>
+  </div>
+
   <div id="takeSheet" aria-hidden="true">
     <div class="take-box" role="dialog" aria-label="Что взял из холодильника">
       <div class="take-head">
@@ -1155,8 +1196,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-e"></script>
-<script src="fx.js?v=2026-12-23-e"></script>
+<script src="mascot.js?v=2026-12-23-f"></script>
+<script src="fx.js?v=2026-12-23-f"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1196,6 +1237,7 @@ const SNAP = {
   reaction: {opts:["нет","кожа","живот","дыхание","другое"], val:"нет", note:""},
   sleeping: false, fed: false,
   timers: [{n:1, state:"idle", fin:null}, {n:2, state:"idle", fin:null}, {n:3, state:"idle", fin:null}],
+  cooking: {state: "idle"},
   shopMeta: {who: [], by_uid: {}, by_text: {}},
   shopping: [{t:"тыква", done:false}, {t:"сырная тарелка на Рождество", done:false}],
   fridgeOpens: 18,
@@ -1212,7 +1254,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-d", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-f", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -3199,6 +3241,7 @@ async function loadLive(){
     SNAP.live = true;
     modePill(); renderStock(); renderRecipes(); renderShopExtras(); renderShopping(); renderIdleChips();
     if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) renderTakeList();
+    loadCooking();
   } catch(e){ /* keep snapshot */ }
 }
 
@@ -3313,6 +3356,270 @@ function takeInit(){
   $("#takeScan").addEventListener("click", () => { location.href = "scan.html?mode=take&loc=3"; });
   const pd = $("#pillDoor");
   if (pd) pd.addEventListener("click", e => { e.stopPropagation(); openTakeSheet(); if (window.FX && FX.tap) FX.tap(); });
+}
+
+const COOK_WH_DONE = "/api/webhook/kitchen_cookdone_9d4a1f7c2e58";
+const COOK_WH_CANCEL = "/api/webhook/kitchen_cookcancel_6b2f4e8a9c10";
+const COOK_WH_CLEAR = "/api/webhook/kitchen_cookclear_5c8e2b6f4a71";
+const COOK_WH_CONSUME = "/api/webhook/kitchen_consume_c082cf02bfd9";
+const COOK_WH_OPEN = "/api/webhook/kitchen_open_faacefdf8f2e";
+let _cookRecipes = null;
+
+function cookBannerMode(){
+  const c = SNAP.cooking || {};
+  if (c.state === "cooking" && c.start){
+    const age = Date.now() / 1000 - Number(c.start);
+    if (age >= 0 && age < 3 * 3600) return "cooking";
+  }
+  if (c.state === "review"){
+    const ts = Number(c.ts) || 0;
+    let updMs = 0;
+    if (c.updated){
+      const p = String(c.updated).replace(" ", "T");
+      updMs = new Date(p).getTime();
+    }
+    const base = ts ? ts * 1000 : updMs;
+    if (base && Date.now() - base < 6 * 3600 * 1000) return "review";
+    if (updMs && Date.now() - updMs < 6 * 3600 * 1000) return "review";
+  }
+  return "";
+}
+function renderCookBanner(){
+  const box = $("#cookBanner"); if (!box) return;
+  const mode = cookBannerMode();
+  if (!mode){ box.hidden = true; box.innerHTML = ""; return; }
+  const c = SNAP.cooking || {};
+  const dish = esc(c.dish || c.key || "блюдо");
+  box.hidden = false;
+  if (mode === "cooking"){
+    const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
+    const clock = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
+    box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">🍳 Готовится: ' + dish +
+      ' · <span id="cookBannerClock">' + clock + '</span></span><span class="cook-banner-btns">' +
+      '<button type="button" class="ui-btn primary cook-done-btn">✓ Готово</button>' +
+      '<button type="button" class="ui-btn ghost cook-cancel-btn" title="Отменить">✕</button></span></div>';
+    const doneBtn = box.querySelector(".cook-done-btn");
+    const cancelBtn = box.querySelector(".cook-cancel-btn");
+    if (doneBtn) doneBtn.onclick = () => cookBannerDone();
+    if (cancelBtn) cancelBtn.onclick = () => cookBannerCancel();
+  } else {
+    box.innerHTML = '<button type="button" class="ui-banner cook-review-strip">🍽 ' + dish + ' · разобрать ингредиенты ›</button>';
+    const strip = box.querySelector(".cook-review-strip");
+    if (strip) strip.onclick = () => openCookReview();
+  }
+}
+function tickCookBanner(){
+  if (cookBannerMode() !== "cooking") return;
+  const clock = $("#cookBannerClock"); if (!clock) return;
+  const c = SNAP.cooking || {};
+  const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
+  clock.textContent = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
+}
+async function cookBannerDone(){
+  const c = SNAP.cooking || {};
+  try{
+    await fetch(COOK_WH_DONE, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: c.key || "", dish: c.dish || "" }) });
+  } catch(e){}
+  setTimeout(loadCooking, 700);
+}
+async function cookBannerCancel(){
+  try{
+    await fetch(COOK_WH_CANCEL, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  } catch(e){}
+  setTimeout(loadCooking, 700);
+}
+async function loadCooking(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try{
+    const j = await fetch("/local/kitchen/cooking.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j) return;
+    const prev = SNAP.cooking || {};
+    SNAP.cooking = j;
+    renderCookBanner();
+    if (j.state === "review"){
+      const ts = Number(j.ts) || 0;
+      const wasReview = prev.state === "review" && Number(prev.ts) === ts;
+      if (!wasReview && ts){
+        const last = parseInt(localStorage.getItem("kw_cook_review_ts") || "0", 10);
+        if (ts > last){
+          localStorage.setItem("kw_cook_review_ts", String(ts));
+          openCookReview();
+        }
+      }
+    }
+  } catch(e){}
+}
+function cookNormTokens(s){
+  return String(s || "").toLowerCase().replace(/[^a-z\u0430-\u044f\u04510-9\s]/gi, " ").replace(/\d+/g, " ")
+    .split(/\s+/).filter(w => w.length >= 3);
+}
+function cookMatchIngredient(ingName){
+  const tokens = cookNormTokens(ingName);
+  if (!tokens.length) return null;
+  function bestIn(list){
+    let best = null, score = 0;
+    const lowIng = ingName.toLowerCase();
+    for (const p of list){
+      const pn = String(p.name || "");
+      const lowPn = pn.toLowerCase();
+      const pt = cookNormTokens(pn);
+      let shared = 0;
+      for (const t of tokens){
+        if (t.length < 4) continue;
+        for (const u of pt){
+          if (u.length < 4) continue;
+          if (lowPn.includes(t) || lowIng.includes(u) || t.includes(u) || u.includes(t)){ shared++; break; }
+        }
+      }
+      if (shared > score){ score = shared; best = p; }
+    }
+    return score > 0 ? best : null;
+  }
+  const prod = bestIn(SNAP.products || []);
+  if (prod) return { item: prod, catalog: true };
+  const st = bestIn(SNAP.stock || []);
+  if (st) return { item: st, catalog: false };
+  return null;
+}
+function cookStockEntry(name, id){
+  return (SNAP.stock || []).find(s => s.id === id || (s.name && s.name === name)) || null;
+}
+function cookCatalogProduct(match){
+  if (!match) return null;
+  if (match.catalog) return match.item;
+  return (SNAP.products || []).find(p => p.id === match.item.id || p.name === match.item.name) || match.item;
+}
+function cookRecLabel(ingName, inStock){
+  const low = ingName.toLowerCase();
+  if (/масл|oil|соус|sauce|кетчуп|горчиц|майонез/.test(low)) return "совет: открыл";
+  if (inStock && !/масл|oil|соус|sauce|спец|spice|соль|перец|приправ/.test(low)) return "совет: списать 1";
+  return "";
+}
+function cookIngSuggest(ing){
+  const q = ing[1], u = ing[2];
+  if (q == null || q === "") return "";
+  const us = u ? " " + u : "";
+  return " (" + q + us + ")";
+}
+async function ensureCookRecipes(){
+  if (_cookRecipes) return _cookRecipes;
+  try{
+    const arr = await fetch("/local/kitchen/recipes.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    _cookRecipes = Array.isArray(arr) ? arr : [];
+  } catch(e){ _cookRecipes = []; }
+  return _cookRecipes;
+}
+async function openCookReview(){
+  const c = SNAP.cooking || {};
+  const title = $("#cookReviewTitle");
+  if (title) title.textContent = c.dish || "Ингредиенты";
+  const list = $("#cookReviewList");
+  if (!list) return;
+  list.innerHTML = '<div class="ui-empty">Загрузка…</div>';
+  const sh = $("#cookReview");
+  if (sh){ sh.classList.add("on"); sh.setAttribute("aria-hidden", "false"); }
+  const recipes = await ensureCookRecipes();
+  const recipe = recipes.find(r => r.k === c.key) || null;
+  list.innerHTML = "";
+  if (!recipe || !recipe.i || !recipe.i.length){
+    list.innerHTML = '<div class="ui-empty">Нет списка ингредиентов для этого блюда.</div>';
+    return;
+  }
+  recipe.i.forEach((ing, idx) => {
+    const iname = String(ing[0] || "");
+    const match = cookMatchIngredient(iname);
+    const prod = cookCatalogProduct(match);
+    const st = prod ? cookStockEntry(prod.name, prod.id) : null;
+    const inStock = !!(st && st.a > 0);
+    const row = el("div", "cr-row");
+    row.dataset.idx = String(idx);
+    const shortName = iname.length > 42 ? iname.slice(0, 40) + "…" : iname;
+    row.appendChild(el("div", "cr-name", esc(shortName) + esc(cookIngSuggest(ing))));
+    const chips = el("div", "cr-chips");
+    if (prod){
+      const u = (st && st.u) || prod.u || "шт";
+      const chipTxt = inStock ? ("→ " + prod.name + " · в запасе " + st.a + " " + u) : ("→ " + prod.name + " · нет в запасе");
+      chips.appendChild(el("span", "ui-chip" + (inStock ? " ok" : " warn"), esc(chipTxt)));
+    } else {
+      chips.appendChild(el("span", "ui-chip", "нет в справочнике"));
+    }
+    const rec = cookRecLabel(iname, inStock);
+    if (rec) chips.appendChild(el("span", "ui-chip accent-soft", esc(rec)));
+    row.appendChild(chips);
+    const acts = el("div", "cr-acts");
+    if (prod && inStock){
+      const bc = (prod.b && prod.b[0]) || "";
+      const mk = (label, fn) => { const b = el("button", "", esc(label)); b.type = "button"; b.onclick = fn; return b; };
+      acts.appendChild(mk("🍽 −1", () => cookReviewAction(row, () =>
+        fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcode: bc, name: prod.name, amount: 1 }) }))));
+      const invBtn = mk("✏ остаток", () => {
+        let inv = row.querySelector(".cr-inv");
+        if (!inv){
+          inv = el("div", "cr-inv");
+          const inp = el("input", "ui-field"); inp.type = "number"; inp.min = "0"; inp.step = "any"; inp.value = String(st.a);
+          const ok = mk("✓", () => {
+            const val = parseFloat(String(inp.value).replace(",", "."));
+            if (!isFinite(val)) return;
+            cookReviewAction(row, () =>
+              fetch(TAKE_WH_INV, { method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ barcode: bc, name: prod.name, amount: val }) }));
+          });
+          inv.appendChild(inp); inv.appendChild(ok);
+          row.appendChild(inv);
+        }
+      });
+      acts.appendChild(invBtn);
+      acts.appendChild(mk("📂 открыл", () => cookReviewAction(row, () =>
+        fetch(COOK_WH_OPEN, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcode: bc, name: prod.name, amount: 1 }) }))));
+      acts.appendChild(mk("пропустить", () => cookReviewSkip(row)));
+    } else {
+      acts.appendChild((() => { const b = el("button", "", "пропустить"); b.type = "button"; b.onclick = () => cookReviewSkip(row); return b; })());
+    }
+    row.appendChild(acts);
+    list.appendChild(row);
+  });
+}
+function cookReviewSkip(row){
+  row.classList.add("done");
+  row.querySelectorAll(".cr-acts button").forEach(b => { b.disabled = true; });
+}
+async function cookReviewAction(row, fn){
+  try{
+    const r = await fn();
+    if (r && !r.ok) throw new Error("webhook " + r.status);
+    try{
+      const fresh = await fetch("stock.json", { cache: "no-store" }).then(x => x.ok ? x.json() : null);
+      if (fresh) { SNAP.stock = fresh; renderStock(); }
+    } catch(e){}
+    row.classList.add("done");
+    row.querySelectorAll(".cr-acts button").forEach(b => { b.disabled = true; });
+    const inv = row.querySelector(".cr-inv"); if (inv) inv.remove();
+    const okChip = el("span", "ui-chip ok", "✓");
+    const chips = row.querySelector(".cr-chips"); if (chips) chips.appendChild(okChip);
+    if (window.FX && FX.done) FX.done();
+  } catch(e){ toast(String(e.message || e)); }
+}
+function closeCookReview(){
+  const sh = $("#cookReview"); if (!sh) return;
+  sh.classList.remove("on");
+  sh.setAttribute("aria-hidden", "true");
+}
+function cookReviewInit(){
+  const sh = $("#cookReview"); if (!sh) return;
+  sh.addEventListener("click", ev => { if (ev.target === sh) closeCookReview(); });
+  $("#cookReviewClose").addEventListener("click", closeCookReview);
+  $("#cookReviewLater").addEventListener("click", closeCookReview);
+  $("#cookReviewDone").addEventListener("click", async () => {
+    try{
+      await fetch(COOK_WH_CLEAR, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    } catch(e){}
+    closeCookReview();
+    toast("Ингредиенты разобраны ✓");
+    setTimeout(loadCooking, 500);
+  });
 }
 
 /* ---------- voice chat mode (ChatGPT-style continuous voice) ---------- */
@@ -3687,10 +3994,13 @@ lampInit();
 medInit();
 tplInit();
 takeInit();
+cookReviewInit();
 fridgeHintInit();
 show("kitchen");
 modePill();
 loadLive();
+loadCooking();
+setInterval(loadCooking, 15000);
 loadBaby();
 if (typeof HA !== "undefined" && HA.connect) {
   HA.connect();
@@ -3706,6 +4016,7 @@ setInterval(() => {
   });
   updateHeaderTimer();
   mediaTick();
+  tickCookBanner();
 }, 1000);
 
 /* auto-idle after 2 minutes of no touches (not while in announce) */
@@ -3727,7 +4038,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-e";
+const WALL_VER = "2026-12-23-f";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -3744,6 +4055,7 @@ document.addEventListener("keydown", e => {
   if ($("#lampPanel") && !$("#lampPanel").hidden) { lampClosePanel(); return; }
   if ($("#babyReactionSheet") && !$("#babyReactionSheet").hidden) { babyCloseReaction(); return; }
   if ($("#kitchenTimerPop") && !$("#kitchenTimerPop").hidden) { $("#kitchenTimerPop").hidden = true; return; }
+  if ($("#cookReview") && $("#cookReview").classList.contains("on")) { closeCookReview(); return; }
   if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) { closeTakeSheet(); return; }
   if ($("#card").classList.contains("on")) { cardHide(); return; }
   if (announceActive || ($("#announce") && $("#announce").classList.contains("on"))) { announceHide(); return; }
