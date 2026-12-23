@@ -29,6 +29,16 @@ Every screen uses only the components listed in this document. To add a new visu
 
 `www/ui.css` defines the default token set. `wall.html` loads `ui.css` first, then inline theme CSS: the ten Settings templates override these variables per `data-tpl`. Subpages link `ui.css` and alias local names (`--fg`, `--ink`, `--acc`, …) to the shared tokens.
 
+## Density and touch (tablet 1007×602)
+
+Wall layout targets a landscape **1007×602 CSS px** WebView (Kitchen Wall on a wall tablet).
+
+**Size scale** (`www/ui.css` `:root`): `--fs-xs` 11px, `--fs-sm` 12px, `--fs` 13px (body), `--fs-md` 14px, `--fs-lg` 17px, `--fs-xl` 24px; spacing `--sp-1` 4px through `--sp-5` 12px; touch `--tap` 44px, `--tap-sm` 36px; chrome `--chrome-top` 52px, `--chrome-nav` 56px.
+
+**Chrome:** top bar `min-height: var(--chrome-top)`; bottom nav `min-height: var(--chrome-nav)`.
+
+**Rules:** primary actions and main buttons use at least **44px** hit height (`--tap`); compact chips, list rows, and nav-adjacent controls use at least **36px** (`--tap-sm`); minimum gap between tappable items **6px** (`--sp-2`); body text **13px** (`--fs`). Kitchen, Малыш, Приложения, and Настройки should not scroll at the default content load (e.g. 6 shopping + 6 recipes, ~12–14 apps); inner lists may scroll inside their own boxes. **`#scr-media` synth stage** keeps its decorative layout (exception); it must still fit the viewport above the nav.
+
 ## Allowed components
 
 | Component (class) | Where it lives | One-line use |
