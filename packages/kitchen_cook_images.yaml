@@ -1,0 +1,19 @@
+# Kitchen - cook step images queue (laptop worker fills /config/www/kitchen/cook_steps/<key>/<idx>.jpg)
+
+shell_command:
+  kitchen_cook_queue: >-
+    python3 /config/scripts/cook_queue.py '{{ key }}'
+
+automation:
+  - alias: "Kitchen - cook step images queue"
+    id: kitchen_cook_img_queue
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookimg_7e2b5d1a9c46
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cook_queue
+        data:
+          key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
+    mode: queued
