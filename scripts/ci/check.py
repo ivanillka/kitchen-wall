@@ -738,6 +738,48 @@ def check_staples_batches() -> list[str]:
     return errors
 
 
+def check_cook_assistant() -> list[str]:
+    """Cooking assistant: voice webhook, parallel timers, FAL step images pipeline."""
+    errors: list[str] = []
+    cook_pkg = PACKAGES / "kitchen_cooking.yaml"
+    if cook_pkg.is_file():
+        t = cook_pkg.read_text(encoding="utf-8")
+        if "kitchen_cookvoice_4a7c9e2b8d31" not in t:
+            errors.append("packages/kitchen_cooking.yaml: kitchen_cookvoice_4a7c9e2b8d31 missing")
+        if "assist_satellite.announce" not in t:
+            errors.append("packages/kitchen_cooking.yaml: assist_satellite.announce missing")
+    else:
+        errors.append("packages/kitchen_cooking.yaml: missing")
+    img_pkg = PACKAGES / "kitchen_cook_images.yaml"
+    if not img_pkg.is_file():
+        errors.append("packages/kitchen_cook_images.yaml: missing")
+    elif "kitchen_cookimg_7e2b5d1a9c46" not in img_pkg.read_text(encoding="utf-8"):
+        errors.append("packages/kitchen_cook_images.yaml: kitchen_cookimg_7e2b5d1a9c46 missing")
+    for rel in ("scripts/cook_queue.py", "scripts/cook_images.py"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in (
+        "kw_cook_timers",
+        "cookSay",
+        "cookActiveTimers",
+        "cookPhoto",
+        "cook_steps/",
+        "kitchen_cookimg_7e2b5d1a9c46",
+        "resolveRecipeId",
+        "resumeCard",
+        "cookCancelBtn",
+        "kw_cook_resume",
+        "?cook=1",
+    ):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    if "cook.html?cook=1#" not in wall:
+        errors.append("www/wall.html: cook.html?cook=1# missing (cook resume link)")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -883,6 +925,7 @@ CHECKS = [
     ("scan-flow", check_scan_flow),
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
+    ("cook-assistant", check_cook_assistant),
     ("staples-batches", check_staples_batches),
 ]
 
