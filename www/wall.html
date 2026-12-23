@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-h">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-h">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-h">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-j">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-j">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-j">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -871,7 +871,7 @@
       <div class="k-foot">
         <div class="k-actions">
           <a class="k-btn solid" href="cook.html">Поварёнок</a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-23-h">Сканер</a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-23-j">Сканер</a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers">Таймеры</button>
         </div>
         <div class="k-lamp">
@@ -1204,8 +1204,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-h"></script>
-<script src="fx.js?v=2026-12-23-h"></script>
+<script src="mascot.js?v=2026-12-23-j"></script>
+<script src="fx.js?v=2026-12-23-j"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1262,7 +1262,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-h", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-j", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -3433,7 +3433,8 @@ function renderCookBanner(){
   if (mode === "cooking"){
     const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
     const clock = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
-    box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">🍳 Готовится: ' + dish +
+    const cookLink = 'cook.html?cook=1#' + encodeURIComponent(String(c.key || ""));
+    box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">🍳 <a href="' + cookLink + '" style="color:inherit;text-decoration:underline">' + dish + '</a>' +
       ' · <span id="cookBannerClock">' + clock + '</span></span><span class="cook-banner-btns">' +
       '<button type="button" class="ui-btn primary cook-done-btn">✓ Готово</button>' +
       '<button type="button" class="ui-btn ghost cook-cancel-btn" title="Отменить">✕</button></span></div>';
@@ -4108,7 +4109,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-h";
+const WALL_VER = "2026-12-23-j";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

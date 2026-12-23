@@ -66,3 +66,18 @@ automation:
           key: ""
           dish: ""
     mode: queued
+
+  - alias: "Kitchen - cooking assistant speech"
+    id: kitchen_cook_voice
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookvoice_4a7c9e2b8d31
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: assist_satellite.announce
+        target:
+          entity_id: assist_satellite.kitchen_wall_assist_satellite
+        data:
+          message: "{{ trigger.json.text | default('') | string }}"
+    mode: queued
