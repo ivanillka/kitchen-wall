@@ -12,7 +12,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 
 | Path | What it is |
 |---|---|
-| `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, media (old-school synth dashboard), settings (10 design templates) + HA WebSocket live states |
+| `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, media (old-school synth dashboard), settings (10 colour themes) + HA WebSocket live states; shared look in `www/ui.css` and `docs/STYLE.md` |
 | `www/cook.html` | Step-by-step recipes ("Поварёнок") with `#<index>` deep links |
 | `www/kitchen.html`, `storage.html`, `map.html` | Grocy stock / storage map / apartment map |
 | `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add); the "Куда положить?" sheet renders the kitchen storage plan from `kitchen.json` (same plan as `kitchen.html`), front camera by default, tap the video to flip cameras. After a scan the sheet is a short **decision card**: in stock - «−1» / «Открыл» / edit; known but not in stock - add with an after-open toggle; new product - add with expiry. Expiry suggestions for known products prefer median shelf / after-open / typical life from `scan_history.json` when present. Redate uses webhook `kitchen_redate_9b3f6c2a71d4`. **‹ Стена** returns to `wall.html`; 3 minutes idle auto-return to the wall. |
@@ -27,21 +27,20 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 
 ### Design templates (Settings screen)
 
-`⚙️ Настройки` on the wall (or a template card in `#scr-settings`) offers **11 colour skins**: **Бумага** (paper, default),
-Ночь, Синтвейв, Детская, Светлая, Тёплое дерево, Океан, Лес, Космос, Закат, Пиксель. Every skin is plain CSS:
-a `--bg/--card/--line/--txt/...` variable set scoped to `body[data-tpl=…]` and `section.screen[data-tpl=…]`,
-plus a few decorative rules (glow, grid, dots, scanlines). Two modes:
+The wall and subpages share a **unified dark neutral UI** (system sans-serif, blue `--accent`, tokens in
+`www/ui.css`). See `docs/STYLE.md` for the allowed-components list.
 
-- **Один на все экраны** — one template for the whole wall;
-- **По умолчанию + исключения** — pick a default template and override any screen (kitchen, baby, apps,
-  map, storage, media) with its own template (`—` means default).
+`⚙️ Настройки` on the wall offers **10 colour themes** as overrides of the same token set: **Ночь** (default),
+Синтвейв, Детская, Светлая, Тёплое дерево, Океан, Лес, Космос, Закат, Пиксель. Each theme is plain CSS:
+`--bg/--card/--line/--txt/...` scoped to `body[data-tpl=…]` and `section.screen[data-tpl=…]`, plus a few
+decorative rules where needed. Two modes:
+
+- **Один на все экраны** — one theme for the whole wall;
+- **По умолчанию + исключения** — pick a default theme and override any screen (kitchen, baby, apps,
+  map, storage, media) with its own theme (`—` means default).
 
 The choice lives in `localStorage` (`kw_tpl`), so it survives reloads and needs no HA state. The settings
-screen itself always uses the default skin so it stays readable. `scr-media` keeps its synth design.
-
-Кухня, Малыш (`#scr-baby`) and Настройки use a shared **editorial (paper) composition**: serif headlines,
-due chips, typographic recipe and shopping lists, and compact lamp / timer controls - still themed via the
-same `--bg` / `--card` / `--line` variables as the other skins.
+screen itself always uses the default theme so it stays readable. `scr-media` keeps its synth stage design.
 
 ### Fridge quick-mark (take / put)
 
