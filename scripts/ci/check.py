@@ -771,6 +771,9 @@ def check_cook_assistant() -> list[str]:
         "cookCancelBtn",
         "kw_cook_resume",
         "?cook=1",
+        "kw_cook_spoken",
+        "speakStepOnce",
+        "cookSpeakBtn",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
