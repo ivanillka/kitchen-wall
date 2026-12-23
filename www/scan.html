@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-c">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-c">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -286,6 +286,7 @@ const UNAME = {2:'шт',4:'г',6:'мл'};
 let bag = [];
 let undoStack = [];
 let STOCK = [];
+let HIST = {};
 let openToggleOn = false, lastOff = null, sheetEditOpen = false;
 let lastTouch = Date.now();
 function touchActivity(){ lastTouch = Date.now(); }
@@ -296,6 +297,19 @@ setInterval(() => { if (Date.now() - lastTouch > 180000) location.href = "wall.h
 async function loadStockNow(){
   try{ STOCK = await (await fetch('/local/kitchen/stock.json?ts=' + Date.now(), {cache:'no-store'})).json() || []; }
   catch(e){ STOCK = []; }
+}
+async function loadHistoryNow(){
+  try{
+    const j = await (await fetch('/local/kitchen/scan_history.json?ts=' + Date.now(), {cache:'no-store'})).json();
+    HIST = (j && j.products) || {};
+  }catch(e){ HIST = {}; }
+}
+function histFor(prod){ return prod ? (HIST[String(prod.id)] || null) : null; }
+function expiryDays(prod){
+  const h = histFor(prod);
+  const shelfDays = (h && h.shelf > 0) ? Math.round(h.shelf) : (prod.d || 7);
+  const openDays = (h && h.open > 0) ? Math.round(h.open) : (prod.ao || shelfDays);
+  return { h, shelfDays, openDays };
 }
 function stockOf(prod){
   return prod ? STOCK.find(s => s.id === prod.id || (s.name && s.name === prod.name)) : null;
@@ -325,7 +339,7 @@ function saveScanDraft(){
 function clearScanDraft(){ try{ localStorage.removeItem(SD_KEY); }catch(e){} }
 
 async function loadProducts(){
-  await loadStockNow();
+  await Promise.all([loadStockNow(), loadHistoryNow()]);
   lastTouch = Date.now();
   try{
     const arr = await (await fetch('/local/kitchen/products.json?ts=' + Date.now(), {cache:'no-store'})).json();
@@ -485,7 +499,15 @@ function sheetFactsHtml(prod, st){
     f.push('<span class="badge">есть в справочнике · нет в запасе</span>');
     if (prod.d) f.push('срок ' + prod.d + ' дн');
   }
-  if (prod && prod.ao) f.push('после вскрытия ' + prod.ao + ' дн');
+  if (prod){
+    const ex = expiryDays(prod);
+    if (ex.h){
+      f.push('по истории: срок ' + ex.shelfDays + ' дн');
+      if (ex.h.open > 0) f.push('после вскрытия ' + ex.openDays + ' дн');
+      if (ex.h.life > 0) f.push('обычно живёт ' + Math.round(ex.h.life) + ' дн');
+    }
+    if (prod.ao && !(ex.h && ex.h.open > 0)) f.push('после вскрытия ' + prod.ao + ' дн');
+  }
   if (prod && prod.k) f.push(prod.k + ' ккал/100 г');
   else if (prod && prod.g && !(st && st.a > 0)) f.unshift(prod.g);
   return f.join(' · ') || (prod ? 'данные из Grocy' : '');
@@ -494,7 +516,8 @@ function refreshOpenToggle(){
   const btn = $('openToggle');
   if (btn.hidden) return;
   const prod = current;
-  const ao = (lastOff && lastOff.group && lastOff.group.ao) || (prod && (prod.ao || prod.d)) || 0;
+  const ex = prod ? expiryDays(prod) : null;
+  const ao = (lastOff && lastOff.group && lastOff.group.ao) || (ex ? ex.openDays : 0) || 0;
   if (!ao){ btn.hidden = true; return; }
   if (openToggleOn){
     const d = addDays(ao);
@@ -503,7 +526,7 @@ function refreshOpenToggle(){
     btn.textContent = '📂 Уже открыл → до ' + fmtDue(d);
   } else {
     btn.classList.remove('sel');
-    const shelf = prod ? (prod.d || 7) : (lastOff && lastOff.group ? lastOff.group.d : 7);
+    const shelf = ex ? ex.shelfDays : (lastOff && lastOff.group ? lastOff.group.d : 7);
     $('sexp').value = addDays(shelf);
     btn.textContent = '📂 Уже открыл';
   }
@@ -568,7 +591,7 @@ function applyDecisionCard(prod){
     }
   } else if (prod){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
-    $('sexp').value = addDays(prod.d || 7);
+    $('sexp').value = addDays(expiryDays(prod).shelfDays);
     setEditPanel(false);
     $('actAdd').hidden = false;
     $('openToggle').hidden = false;
@@ -612,7 +635,7 @@ function applyTakeModeSheetUI(prod){
 
 async function openSheet(prod, nameOverride, code, off){
   touchActivity();
-  await loadStockNow();
+  await Promise.all([loadStockNow(), loadHistoryNow()]);
   try{ window.scrollTo(0,0); }catch(e){}
   clearTimeout(closeTimer);
   $('after').hidden = true;
@@ -626,7 +649,7 @@ async function openSheet(prod, nameOverride, code, off){
     $('sheetName').textContent = prod.name;
     $('nameWrap').hidden = true;
     $('unitWrap').hidden = true;
-    if (!stockOf(prod) || !(stockOf(prod).a > 0)) $('sexp').value = addDays(prod.d || 7);
+    if (!stockOf(prod) || !(stockOf(prod).a > 0)) $('sexp').value = addDays(expiryDays(prod).shelfDays);
   } else {
     $('sheetEmoji').textContent = '🆕';
     $('sheetName').textContent = 'Новый продукт';
@@ -1278,7 +1301,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-b', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-c', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1421,8 +1444,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-b"></script>
-<script src="fx.js?v=2026-12-23-b"></script>
+<script src="mascot.js?v=2026-12-23-c"></script>
+<script src="fx.js?v=2026-12-23-c"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

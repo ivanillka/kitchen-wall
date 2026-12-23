@@ -4,7 +4,7 @@
 Called by HA shell_command kitchen_stock_redate:
   stock_redate.py '<barcode>' '<name>' '<new_date YYYY-MM-DD>'
 Finds the product by barcode else by exact name, picks a stock entry (open first,
-else earliest best_before_date), PUTs objects/stock/{stock_id}.
+else earliest best_before_date), GET+PUT stock/entry/{id} with full body.
 Writes /config/www/kitchen/last_add.json with action=redate.
 """
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error, pathlib
@@ -93,10 +93,19 @@ def main():
         ent = pick_entry(entries)
         if ent is None:
             return write_result(False, error="no stock entry to redate")
-        stock_id = ent.get("stock_id") or ent.get("id")
-        if not stock_id:
-            return write_result(False, error="stock entry has no stock_id")
-        api(f"objects/stock/{stock_id}", "PUT", {"best_before_date": new_date})
+        entry_id = ent.get("id")
+        if not entry_id:
+            return write_result(False, error="stock entry has no id")
+        full = api(f"stock/entry/{entry_id}")
+        payload = {
+            "amount": full["amount"],
+            "best_before_date": new_date,
+            "location_id": full["location_id"],
+            "open": bool(full.get("open")),
+            "price": full.get("price"),
+            "purchased_date": full.get("purchased_date"),
+        }
+        api(f"stock/entry/{entry_id}", "PUT", payload)
         return write_result(True, product_id=pid, name=prod["name"], due=new_date)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
