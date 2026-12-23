@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-c">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-d">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
 <style>
-  :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
+  :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none !important}
   body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px max(40px, env(safe-area-inset-bottom));font-size:16px;overflow-x:hidden}
   h1{font-size:20px;margin:0}
   .ver{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
   .sub{color:var(--muted);font-size:13px;margin:4px 0 10px;min-height:18px}
-  .btn{display:block;width:100%;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:17px;font-weight:600;margin:0;text-align:center}
-  .btn.primary{background:#12324a;border-color:#1d4f70;color:#bfe6ff}
+  .btn{display:block;width:100%;min-height:44px;padding:12px 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:17px;font-weight:600;margin:0;text-align:center}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .btn.big{padding:26px 16px;font-size:21px}
   .btn[disabled]{opacity:.42}
   .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
@@ -34,7 +35,7 @@
   .chip.bad{border-color:#6b1e2b;color:var(--bad)}
   .chip.dc{padding:8px 12px;font-size:13px}
   .chip.okchip{border-color:#1e5c47;color:var(--ok)}
-  .chip.sel{border-color:#1d4f70;background:#12324a;color:#bfe6ff}
+  .chip.sel{border-color:var(--accent);background:var(--accent-ts);color:var(--txt)}
   .simhint{font-size:13px;color:var(--blue);margin:-6px 0 10px}
   .bagline{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
   .bagline .bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -49,7 +50,7 @@
   .cardHead .emoji{font-size:44px;line-height:1;flex:0 0 auto}
   .pname{font-size:22px;font-weight:700;line-height:1.15}
   .facts{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
-  .stock input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--fg);font-size:16px}
+  .stock input{width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--bg2);color:var(--fg);font-size:15px}
   .stock input[type=date]{color-scheme:dark}
   .qtyrow{display:grid;grid-template-columns:66px 1fr 66px;gap:10px;align-items:stretch;margin-top:4px}
   .qtyrow button{font-size:30px;border-radius:14px;border:1px solid var(--line);background:#0d1626;color:var(--fg)}
@@ -80,7 +81,7 @@
   .manual{display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
   .manual.on{display:block}
   .manual input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--fg);font-size:20px;letter-spacing:2px;font-family:ui-monospace,monospace}
-  .manual button{margin-top:8px;width:100%;padding:13px;border-radius:10px;border:1px solid #1d4f70;background:#12324a;color:#bfe6ff;font-size:16px;font-weight:600}
+  .manual button{margin-top:8px;width:100%;min-height:44px;padding:12px;border-radius:var(--r-sm);border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600}
 
   .xclose{position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#0d1626;color:var(--muted);font-size:17px;line-height:1}
   .locbtn{display:flex;align-items:center;gap:8px;width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#0d1626;color:var(--fg);font-size:17px;margin:0 0 8px;text-align:left}
@@ -1301,7 +1302,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-c', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-d', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1444,8 +1445,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-c"></script>
-<script src="fx.js?v=2026-12-23-c"></script>
+<script src="mascot.js?v=2026-12-23-d"></script>
+<script src="fx.js?v=2026-12-23-d"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
