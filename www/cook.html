@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-e">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-e">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -44,6 +44,10 @@
   ul.ing li.done .nm{color:var(--muted);text-decoration:line-through}
   .qty{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
   .opt{color:var(--muted);font-size:13px}
+  .shop-ing-add{flex:0 0 auto;min-width:38px;min-height:38px;width:38px;padding:0;font-size:18px;margin-top:1px}
+  .ing-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ing-head h2{margin:0;flex:1 1 auto}
+  .ing-head .ui-btn{width:auto;min-height:38px;padding:0 12px;font-size:13px}
   .steplist{counter-reset:s}
   .steplist li{margin:12px 0;padding-left:38px;position:relative;color:#cddcf3}
   .steplist li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--muted)}
@@ -181,6 +185,7 @@
 
 <script>
 const DATA_URL = '/local/kitchen/recipes.json';
+const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
 let R = [];            // recipes
 let MATCH = null;      // match.json snapshot (stock coverage)
 let state = { screen:'list', q:'', tag:'', id:null, servings:1 };
@@ -332,17 +337,53 @@ function renderRecipe(){
         ${m.mi && m.mi.length ? `<button class="btn" id="addMissing" style="margin-top:10px">+ В список покупок (${m.mi.length})</button>` : ''}</div>`;
     })()}
     ${logHtml}
-    <h2>Ингредиенты</h2>
+    <div class="ing-head"><h2>Ингредиенты</h2>
+      <button class="ui-btn ghost" type="button" id="shopAllIng" title="Добавить все ингредиенты в список покупок">＋ всё в покупки</button></div>
     <div class="card"><ul class="ing" id="ings">
       ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
         <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">— по желанию</span>':''}</div>
-        <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div></li>`).join('')}
+        <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div>
+        <button class="ui-btn ghost shop-ing-add" type="button" title="В список покупок" data-ing="${esc(i[0])}">＋</button></li>`).join('')}
     </ul></div>
     <h2>Шаги</h2>
     <div class="card"><ol class="steplist">${r.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>
     <button class="btn primary" id="startCook" style="margin:16px 0 40px">👨‍🍳 Готовить</button>`;
   document.getElementById('back').hidden = false;
   document.querySelectorAll('#ings li').forEach(li=>li.onclick=()=>li.classList.toggle('done'));
+  async function shopAddIng(btn, item, dish) {
+    if (!item || btn.disabled) return;
+    const was = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '…';
+    try {
+      const res = await fetch(SHOP_ADD_WH, {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({item: item, by: 'рецепт', recipe: dish || ''})});
+      if (res.ok) {
+        btn.textContent = '✓';
+        setTimeout(() => { btn.disabled = false; btn.textContent = was; }, 4000);
+      } else { btn.textContent = '!'; btn.disabled = false; }
+    } catch (e) { btn.disabled = false; btn.textContent = was; }
+  }
+  document.querySelectorAll('.shop-ing-add').forEach(btn => {
+    btn.onclick = e => { e.stopPropagation(); shopAddIng(btn, btn.getAttribute('data-ing') || '', r.t); };
+  });
+  const sai = document.getElementById('shopAllIng');
+  if (sai) sai.onclick = async () => {
+    if (sai.disabled) return;
+    const was = sai.textContent;
+    sai.disabled = true;
+    sai.textContent = 'Добавляю…';
+    for (const ing of r.i) {
+      const name = ing && ing[0];
+      if (!name) continue;
+      try {
+        await fetch(SHOP_ADD_WH, {method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({item: name, by: 'рецепт', recipe: r.t || ''})});
+      } catch (e) {}
+    }
+    sai.textContent = '✓';
+    setTimeout(() => { sai.disabled = false; sai.textContent = was; }, 4000);
+  };
   const am = document.getElementById('addMissing');
   if(am) am.onclick = async () => {
     const mi = (MATCH.recipes[r.k].mi || []);
@@ -755,8 +796,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-d"></script>
-<script src="fx.js?v=2026-12-23-d"></script>
+<script src="mascot.js?v=2026-12-23-e"></script>
+<script src="fx.js?v=2026-12-23-e"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
