@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-22-s">
-<link rel="stylesheet" href="fx.css?v=2026-12-22-s">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-b">
 <style>
   :root{--bg:#0b1220;--card:#111a2b;--line:#243049;--fg:#e6edf7;--muted:#8aa0bd;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--blue:#38bdf8}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -61,8 +61,17 @@
   .daterow input{flex:1}
   .duein{font-size:12px;color:var(--muted);white-space:nowrap}
   .datechips{margin-top:8px}
-  .acts{margin-top:14px;display:grid;gap:8px}
-  .acts .btn{padding:20px;font-size:19px}
+  .heroRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .heroRow.single{grid-template-columns:1fr}
+  .hero{padding:22px 12px!important;font-size:20px}
+  .actionZone{margin-top:8px}
+  .actionChips{margin-top:10px}
+  .openToggle{margin-top:10px;width:100%;text-align:center;padding:10px 14px;border-radius:999px}
+  .takeNostock{text-align:center;color:var(--muted);font-size:15px;margin:12px 0 4px}
+  #editPanel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .facts .badge{color:var(--warn)}
+  a.backWall{color:var(--blue);text-decoration:none;margin-left:8px}
+  a.backWall:active{opacity:.75}
   .linkbtn{display:block;width:100%;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;padding:8px 0 0;text-align:center}
   .after{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .after .btn{padding:14px;font-size:15px}
@@ -106,7 +115,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v21 · съел + статистика</span></h1>
+<h1>Сканер <span class="ver">v23 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите камеру на штрихкод — или ткните продукт ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -174,30 +183,51 @@
     </div>
   </div>
 
-  <div class="lbl">Количество</div>
-  <div class="qtyrow">
-    <button id="qminus" type="button">−</button>
-    <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0.1" step="0.5"><span class="unit" id="qunit"></span></div>
-    <button id="qplus" type="button">＋</button>
+  <div id="editPanel" hidden>
+    <div id="qtyBlock">
+      <div class="lbl">Количество</div>
+      <div class="qtyrow">
+        <button id="qminus" type="button">−</button>
+        <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0.1" step="0.5"><span class="unit" id="qunit"></span></div>
+        <button id="qplus" type="button">＋</button>
+      </div>
+    </div>
+    <div id="dateBlock">
+      <div class="lbl">Годен до</div>
+      <div class="daterow">
+        <input id="sexp" type="date">
+        <span class="duein" id="duein"></span>
+      </div>
+      <div class="chips datechips" id="datechips">
+        <button class="chip dc" data-d="3" type="button">+3 дн</button>
+        <button class="chip dc" data-d="7" type="button">+7 дн</button>
+        <button class="chip dc" data-d="14" type="button">+14 дн</button>
+        <button class="chip dc" data-d="30" type="button">+1 мес</button>
+      </div>
+    </div>
+    <button class="btn primary" id="editSave" type="button" style="margin-top:12px">Сохранить</button>
   </div>
 
-  <div class="lbl">Годен до</div>
-  <div class="daterow">
-    <input id="sexp" type="date">
-    <span class="duein" id="duein"></span>
+  <div class="actionZone" id="actionZone">
+    <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
+    <div class="heroRow" id="heroRow">
+      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 −1</button>
+      <button class="btn hero" id="actOpen" type="button" hidden>📂 Открыл</button>
+      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавить 1 шт</button>
+    </div>
+    <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
+    <div class="chips actionChips" id="actionChips">
+      <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
+      <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
+      <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
+      <button class="chip" id="actEditDate" type="button" hidden>✏ Изменить дату</button>
+    </div>
   </div>
-  <div class="chips datechips" id="datechips">
-    <button class="chip dc" data-d="3" type="button">+3 дн</button>
-    <button class="chip dc" data-d="7" type="button">+7 дн</button>
-    <button class="chip dc" data-d="14" type="button">+14 дн</button>
-    <button class="chip dc" data-d="30" type="button">+1 мес</button>
-  </div>
-
-  <div class="acts">
-    <button class="btn primary" id="sadd">＋ В запас</button>
-    <button class="linkbtn" id="sopen">📂 Уже открыл(а) — отметить</button>
-    <button class="linkbtn" id="sate" hidden>🍽 Съел(а) — списать со склада</button>
-    <button class="linkbtn" id="sinv" hidden>📋 Пересчёт — установить фактический остаток</button>
+  <div hidden aria-hidden="true">
+    <button type="button" id="sadd">＋ В запас</button>
+    <button type="button" id="sopen">📂 Уже открыл(а)</button>
+    <button type="button" id="sate">🍽 Съел(а)</button>
+    <button type="button" id="sinv">📋 Пересчёт</button>
   </div>
   <div class="after" id="after" hidden>
     <button class="btn" id="again">🔁 Ещё раз</button>
@@ -255,6 +285,22 @@ let newUnit = 2;
 const UNAME = {2:'шт',4:'г',6:'мл'};
 let bag = [];
 let undoStack = [];
+let STOCK = [];
+let openToggleOn = false, lastOff = null, sheetEditOpen = false;
+let lastTouch = Date.now();
+function touchActivity(){ lastTouch = Date.now(); }
+document.addEventListener('pointerdown', touchActivity);
+document.addEventListener('keydown', touchActivity);
+setInterval(() => { if (Date.now() - lastTouch > 180000) location.href = "wall.html"; }, 5000);
+
+async function loadStockNow(){
+  try{ STOCK = await (await fetch('/local/kitchen/stock.json?ts=' + Date.now(), {cache:'no-store'})).json() || []; }
+  catch(e){ STOCK = []; }
+}
+function stockOf(prod){
+  return prod ? STOCK.find(s => s.id === prod.id || (s.name && s.name === prod.name)) : null;
+}
+
 // Everything the scanner knows in memory survives a reload / a page switch (the wall opens the scanner
 // on fridge-door scenarios and the user may jump to another page in between).
 const SS_KEY = 'kw_scan_state', SD_KEY = 'kw_scan_draft';
@@ -279,6 +325,8 @@ function saveScanDraft(){
 function clearScanDraft(){ try{ localStorage.removeItem(SD_KEY); }catch(e){} }
 
 async function loadProducts(){
+  await loadStockNow();
+  lastTouch = Date.now();
   try{
     const arr = await (await fetch('/local/kitchen/products.json?ts=' + Date.now(), {cache:'no-store'})).json();
     PRODUCTS = arr || [];
@@ -427,36 +475,158 @@ function applyScanDeepLink(){
   if (locId) { chosenLoc = locId; setLoc(locId); }
   renderScanModeHint();
 }
+function sheetFactsHtml(prod, st){
+  const f = [];
+  if (st && st.a > 0){
+    const u = st.u || (prod && prod.u) || 'шт';
+    f.push('в запасе: ' + st.a + ' ' + u);
+    if (st.due) f.push('до ' + fmtDue(st.due));
+  } else if (prod){
+    f.push('<span class="badge">есть в справочнике · нет в запасе</span>');
+    if (prod.d) f.push('срок ' + prod.d + ' дн');
+  }
+  if (prod && prod.ao) f.push('после вскрытия ' + prod.ao + ' дн');
+  if (prod && prod.k) f.push(prod.k + ' ккал/100 г');
+  else if (prod && prod.g && !(st && st.a > 0)) f.unshift(prod.g);
+  return f.join(' · ') || (prod ? 'данные из Grocy' : '');
+}
+function refreshOpenToggle(){
+  const btn = $('openToggle');
+  if (btn.hidden) return;
+  const prod = current;
+  const ao = (lastOff && lastOff.group && lastOff.group.ao) || (prod && (prod.ao || prod.d)) || 0;
+  if (!ao){ btn.hidden = true; return; }
+  if (openToggleOn){
+    const d = addDays(ao);
+    $('sexp').value = d;
+    btn.classList.add('sel');
+    btn.textContent = '📂 Уже открыл → до ' + fmtDue(d);
+  } else {
+    btn.classList.remove('sel');
+    const shelf = prod ? (prod.d || 7) : (lastOff && lastOff.group ? lastOff.group.d : 7);
+    $('sexp').value = addDays(shelf);
+    btn.textContent = '📂 Уже открыл';
+  }
+  updDueIn();
+}
+function setEditPanel(open, opts){
+  sheetEditOpen = !!open;
+  const ep = $('editPanel');
+  const st = stockOf(current);
+  const inStock = current && st && st.a > 0;
+  if (!current){
+    ep.hidden = false;
+    $('editSave').hidden = true;
+    $('qtyBlock').hidden = false;
+    $('dateBlock').hidden = false;
+    return;
+  }
+  const knownNoStock = current && !(st && st.a > 0);
+  if (inStock || knownNoStock){
+    ep.hidden = !sheetEditOpen;
+    $('editSave').hidden = !sheetEditOpen || !inStock;
+    if (opts === 'date'){
+      $('qtyBlock').hidden = true;
+      $('dateBlock').hidden = false;
+    } else if (opts === 'recount'){
+      $('qtyBlock').hidden = false;
+      $('dateBlock').hidden = true;
+    } else {
+      $('qtyBlock').hidden = false;
+      $('dateBlock').hidden = false;
+    }
+    return;
+  }
+  ep.hidden = !sheetEditOpen;
+}
+function applyDecisionCard(prod){
+  const st = stockOf(prod);
+  const inStock = prod && st && st.a > 0;
+  const ids = ['actEat','actOpen','actAdd','actEdit','actRecount','actMore','actEditDate','openToggle','takeNoStock'];
+  ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  $('heroRow').classList.remove('single');
+  $('locbtn').hidden = false;
+  openToggleOn = false;
+  sheetEditOpen = false;
+  if (prod && inStock){
+    $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
+    $('sqty').value = st.a;
+    if (st.due) $('sexp').value = String(st.due).slice(0, 10);
+    setEditPanel(false);
+    $('locbtn').hidden = true;
+    $('actEat').hidden = false;
+    $('actOpen').hidden = false;
+    $('actEdit').hidden = false;
+    $('actRecount').hidden = false;
+    $('actMore').hidden = false;
+    if (scanModeTake){
+      $('actOpen').hidden = true;
+      $('actEdit').hidden = true;
+      $('actRecount').hidden = true;
+      $('actMore').hidden = true;
+      $('heroRow').classList.add('single');
+    }
+  } else if (prod){
+    $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
+    $('sexp').value = addDays(prod.d || 7);
+    setEditPanel(false);
+    $('actAdd').hidden = false;
+    $('openToggle').hidden = false;
+    $('actEditDate').hidden = false;
+    refreshOpenToggle();
+    if (scanModeTake){
+      $('actAdd').hidden = true;
+      $('openToggle').hidden = true;
+      $('actEditDate').hidden = true;
+      $('takeNoStock').hidden = false;
+      $('heroRow').classList.add('single');
+    }
+  } else {
+    $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник — группа и срок подберутся сами';
+    setEditPanel(false);
+    $('editSave').hidden = true;
+    $('actAdd').hidden = false;
+    const g = lastOff && lastOff.group;
+    if (g && g.ao){
+      $('openToggle').hidden = false;
+      lastOff.group.ao = g.ao;
+      refreshOpenToggle();
+    }
+  }
+  updDueIn();
+}
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
-  $('sopen').hidden = true;
-  $('sinv').hidden = true;
-  $('sadd').hidden = true;
-  $('sadd').disabled = true;
-  if (prod) $('sate').hidden = false;
+  const st = stockOf(prod);
+  ['actAdd','actOpen','actEdit','actRecount','actMore','openToggle','actEditDate'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  $('takeNoStock').hidden = true;
+  if (prod && st && st.a > 0){
+    $('actEat').hidden = false;
+    $('heroRow').classList.add('single');
+  } else {
+    $('actEat').hidden = true;
+    $('takeNoStock').hidden = false;
+    $('heroRow').classList.add('single');
+  }
 }
 
-function openSheet(prod, nameOverride, code, off){
+async function openSheet(prod, nameOverride, code, off){
+  touchActivity();
+  await loadStockNow();
   try{ window.scrollTo(0,0); }catch(e){}
   clearTimeout(closeTimer);
   $('after').hidden = true;
   current = prod || null;
+  lastOff = off || null;
   if (code !== undefined) lastCode = String(code || '');
   else if (prod) lastCode = (prod.b && prod.b[0]) || '';
   else lastCode = '';
   if (prod){
     $('sheetEmoji').textContent = emojiFor(prod);
     $('sheetName').textContent = prod.name;
-    const f = [];
-    if (prod.g) f.push(prod.g);
-    if (prod.d) f.push('срок ' + prod.d + ' дн');
-    if (prod.ao) f.push('после вскрытия ' + prod.ao + ' дн');
-    if (prod.k) f.push(prod.k + ' ккал/100 г');
-    $('sheetFacts').textContent = f.join(' · ') || 'данные из Grocy';
     $('nameWrap').hidden = true;
     $('unitWrap').hidden = true;
-    $('sopen').hidden = false;
-    $('sexp').value = addDays(prod.d || 7);
+    if (!stockOf(prod) || !(stockOf(prod).a > 0)) $('sexp').value = addDays(prod.d || 7);
   } else {
     $('sheetEmoji').textContent = '🆕';
     $('sheetName').textContent = 'Новый продукт';
@@ -466,7 +636,6 @@ function openSheet(prod, nameOverride, code, off){
     newUnit = 2; // new products start as pieces; grams/ml are a tap away, OFF pack size is only a hint
     renderUnitChips();
     $('sname').value = nameOverride || '';
-    $('sopen').hidden = true;
     $('sexp').value = addDays(7);
   }
   applyUnit(prod);
@@ -483,10 +652,8 @@ function openSheet(prod, nameOverride, code, off){
   updDueIn();
   if (typeof saveScanDraft === 'function') saveScanDraft();
   $('sres').textContent = ''; $('sres').className = 'sres';
-  $('sadd').disabled = false;
-  $('sadd').hidden = false;
-  $('sate').hidden = !prod;
-  $('sinv').hidden = !prod;
+  $('sqty').value = prod && stockOf(prod) && stockOf(prod).a > 0 ? stockOf(prod).a : (qbulk ? 500 : 1);
+  applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
   $('stock').classList.add('on');
 }
@@ -571,6 +738,7 @@ function findSimilar(name){
 }
 async function lookup(code){
   lastCode = code;
+  touchActivity();
   vibrate(35);
   const known = BY_BC[String(code)];
   if (known){ $('status').textContent = '\u0423\u0437\u043d\u0430\u043b: ' + known.name; openSheet(known, null, code); return; }
@@ -814,13 +982,31 @@ function zxHints(hard){
 // ---------- save / undo ----------
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
+$('actAdd').onclick = () => { $('sqty').value = 1; touchActivity(); saveStock(false); };
+$('actOpen').onclick = () => { $('sqty').value = 1; touchActivity(); saveStock(true); };
+$('actEat').onclick = () => { touchActivity(); doConsume(1); };
+$('actEdit').onclick = () => { touchActivity(); setEditPanel(!sheetEditOpen); };
+$('actRecount').onclick = () => { touchActivity(); setEditPanel(true, 'recount'); try{ $('sqty').focus(); }catch(e){} };
+$('actEditDate').onclick = () => { touchActivity(); setEditPanel(true, 'date'); try{ $('sexp').focus(); }catch(e){} };
+$('openToggle').onclick = () => { openToggleOn = !openToggleOn; refreshOpenToggle(); touchActivity(); };
+$('actMore').onclick = async () => {
+  if (!current) return;
+  touchActivity();
+  const st = stockOf(current);
+  $('sqty').value = 1;
+  $('sexp').value = (st && st.due) ? String(st.due).slice(0, 10) : addDays(current.d || 7);
+  if (current.loc) setLoc(current.loc);
+  await saveStock(false, {stayOpen: true});
+};
 
-function closeSheet(){ $('stock').classList.remove('on'); $('after').hidden = true; $('sadd').disabled = false; if (!scanModeTake) $('sadd').hidden = false; clearScanDraft(); }
+function closeSheet(){ $('stock').classList.remove('on'); $('after').hidden = true; $('sadd').disabled = false; clearScanDraft(); sheetEditOpen = false; }
 function currentName(){ return current ? current.name : (($('sname').value || '').trim()); }
 
-async function saveStock(openMode){
+async function saveStock(openMode, opts){
+  opts = opts || {};
+  touchActivity();
   clearTimeout(closeTimer);
-  $('after').hidden = true;
+  if (!opts.stayOpen) $('after').hidden = true;
   const name = currentName();
   const exp = $('sexp').value || '';
   const res = $('sres');
@@ -828,7 +1014,10 @@ async function saveStock(openMode){
   if (!isFinite(amount) || amount <= 0){ res.textContent = 'Количество должно быть больше 0'; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); return; }
   if (amount < qmin) amount = qmin;
   if (!name && !lastCode){ res.textContent = 'Нужно название или штрихкод'; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); return; }
-  const btn = openMode ? $('sopen') : $('sadd'); btn.disabled = true;
+  const btn = openMode ? $('actOpen') : $('actAdd');
+  const leg = openMode ? $('sopen') : $('sadd');
+  if (btn) btn.disabled = true;
+  leg.disabled = true;
   const started = Date.now();
   res.className = 'sres'; res.textContent = openMode ? 'Отмечаю открытым…' : 'Сохраняю…';
   const url = openMode ? '/api/webhook/kitchen_open_faacefdf8f2e' : '/api/webhook/kitchen_stock_2065f8aed248';
@@ -837,7 +1026,7 @@ async function saveStock(openMode){
     : {barcode: lastCode, name, amount, location_id: chosenLoc, expires: exp, link_to: current ? String(current.id) : '', unit: current ? '' : String(newUnit)};
   try{
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false; return; }
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false; return; }
     let out = null;
     for (let i = 0; i < 20; i++){
       await new Promise(w => setTimeout(w, 500));
@@ -846,16 +1035,23 @@ async function saveStock(openMode){
         if (j && j.ts && new Date(j.ts).getTime() >= started - 1500 && (openMode ? j.action === 'open' : (j.action !== 'undo' && j.action !== 'open'))){ out = j; break; }
       }catch(e){}
     }
-    if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; btn.disabled = false; return; }
+    if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
     if (out.ok){
+      await loadStockNow();
+      loadExpiring();
       res.textContent = openMode
-        ? '✓ ' + out.name + ' открыт' + (out.due ? ' · годен до ' + fmtDue(out.due) : '')
-        : '✓ ' + out.name + ' +' + amount + ' → в запасе';
+        ? 'открыто · годен до ' + (out.due ? fmtDue(out.due) : '-')
+        : '✓ ' + out.name + ' +' + amount + (opts.stayOpen && stockOf(current) ? ' · в запасе ' + stockOf(current).a : ' → в запасе');
       res.className = 'sres ok';
       if (window.FX && FX.done) FX.done();
       if (!openMode && out.product_id) pushRecent(out.product_id);
       if (openMode){
+        if (current) applyDecisionCard(current);
         setTimeout(closeSheet, 1300);
+      } else if (opts.stayOpen){
+        if (current) applyDecisionCard(current);
+        if (btn) btn.disabled = false;
+        leg.disabled = false;
       } else {
         lastSaved = {pid: out.product_id, name: out.name, amount, expires: exp, barcode: lastCode, loc: chosenLoc};
         undoStack.push(lastSaved); if (undoStack.length > 5) undoStack.shift();
@@ -864,15 +1060,16 @@ async function saveStock(openMode){
         pushLocRecent(chosenLoc);
         renderBag();
         $('after').hidden = false;
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
+        leg.disabled = false;
         closeTimer = setTimeout(closeSheet, 9000);
-        loadExpiring();
+        if (current) applyDecisionCard(current);
       }
     } else {
-      res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false;
+      res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false;
     }
   }catch(e){
-    res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); btn.disabled = false;
+    res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false;
   }
 }
 
@@ -899,23 +1096,24 @@ $('undo').onclick = async () => {
       }catch(e){}
     }
     if (!out){ res.textContent = 'Отмена отправлена, но ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
-    if (out.ok){ res.textContent = '↩ ' + out.name + ' — отменено'; res.className = 'sres ok'; undoStack.pop(); lastSaved = undoStack[undoStack.length - 1] || null; bag.pop(); renderBag(); saveScanState(); loadExpiring(); if (!undoStack.length) $('after').hidden = true; setTimeout(closeSheet, 900); }
+    if (out.ok){ res.textContent = '↩ ' + out.name + ' — отменено'; res.className = 'sres ok'; undoStack.pop(); lastSaved = undoStack[undoStack.length - 1] || null; bag.pop(); renderBag(); saveScanState(); loadExpiring(); await loadStockNow(); if (current) applyDecisionCard(current); if (!undoStack.length) $('after').hidden = true; setTimeout(closeSheet, 900); }
     else { res.textContent = 'Ошибка отмены: ' + (out.error || '?'); res.className = 'sres err'; }
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; }
 };
 function fmtDue(s){ if(!s) return ''; const m = String(s).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'.'+m[2] : s; }
 
 // ---------- eat (consume) ----------
-$('sate').onclick = async () => {
+async function doConsume(amt){
   if (!current) return;
+  touchActivity();
   const res = $('sres');
-  let amt = parseFloat(String($('sqty').value || '').replace(',', '.'));
   if (!isFinite(amt) || amt <= 0){ res.textContent = 'Количество должно быть больше 0'; res.className = 'sres err'; return; }
   res.className = 'sres'; res.textContent = 'Списываю…';
+  $('actEat').disabled = true;
   const started = Date.now();
   try{
     const r = await fetch('/api/webhook/kitchen_consume_c082cf02bfd9', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, amount: amt})});
-    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; return; }
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('actEat').disabled = false; return; }
     let out = null;
     for (let i = 0; i < 20; i++){
       await new Promise(w => setTimeout(w, 500));
@@ -924,12 +1122,75 @@ $('sate').onclick = async () => {
         if (j && j.ts && j.action === 'consume' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
       }catch(e){}
     }
+    $('actEat').disabled = false;
     if (!out){ res.textContent = 'Ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
+      await loadStockNow();
       res.textContent = '✓ ' + out.name + ' −' + amt + (out.left !== null && out.left !== undefined ? ' · осталось ' + out.left : '');
       res.className = 'sres ok'; vibrate(40); loadExpiring(); loadStats();
+      applyDecisionCard(current);
     } else { res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; }
+  }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; $('actEat').disabled = false; }
+}
+$('sate').onclick = () => {
+  let amt = parseFloat(String($('sqty').value || '').replace(',', '.'));
+  doConsume(amt);
+};
+
+// ---------- inventory / redate from edit panel ----------
+$('editSave').onclick = async () => {
+  if (!current) return;
+  touchActivity();
+  const st = stockOf(current);
+  const res = $('sres');
+  let qty = parseFloat(String($('sqty').value || '').replace(',', '.'));
+  const exp = $('sexp').value || '';
+  const dueWas = st && st.due ? String(st.due).slice(0, 10) : '';
+  let did = false;
+  res.className = 'sres'; res.textContent = 'Сохраняю…';
+  $('editSave').disabled = true;
+  try{
+    if (st && isFinite(qty) && qty >= 0 && Math.abs(qty - st.a) > 0.0001){
+      const started = Date.now();
+      const r = await fetch('/api/webhook/kitchen_inventory_aaf6ee7f08c2', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, amount: qty})});
+      if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('editSave').disabled = false; return; }
+      let out = null;
+      for (let i = 0; i < 20; i++){
+        await new Promise(w => setTimeout(w, 500));
+        try{
+          const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+          if (j && j.ts && j.action === 'inventory' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
+        }catch(e){}
+      }
+      if (!out || !out.ok){ res.textContent = 'Ошибка пересчёта: ' + ((out && out.error) || '?'); res.className = 'sres err'; $('editSave').disabled = false; return; }
+      did = true;
+    }
+    if (st && exp && exp !== dueWas){
+      const started2 = Date.now();
+      const r2 = await fetch('/api/webhook/kitchen_redate_9b3f6c2a71d4', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, date: exp})});
+      if (!r2.ok){ res.textContent = 'Webhook: ' + r2.status; res.className = 'sres err'; $('editSave').disabled = false; return; }
+      let out2 = null;
+      for (let i = 0; i < 20; i++){
+        await new Promise(w => setTimeout(w, 500));
+        try{
+          const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+          if (j && j.ts && j.action === 'redate' && new Date(j.ts).getTime() >= started2 - 1500){ out2 = j; break; }
+        }catch(e){}
+      }
+      if (!out2 || !out2.ok){ res.textContent = 'Ошибка даты: ' + ((out2 && out2.error) || '?'); res.className = 'sres err'; $('editSave').disabled = false; return; }
+      did = true;
+    }
+    if (!did){ res.textContent = 'Ничего не изменилось'; res.className = 'sres'; $('editSave').disabled = false; return; }
+    await loadStockNow();
+    loadExpiring();
+    $('sheetFacts').innerHTML = sheetFactsHtml(current, stockOf(current));
+    setEditPanel(false);
+    res.textContent = '✓ изменено';
+    res.className = 'sres ok';
+    vibrate(40);
+    applyDecisionCard(current);
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; }
+  $('editSave').disabled = false;
 };
 
 // ---------- inventory recount ----------
@@ -955,8 +1216,10 @@ $('sinv').onclick = async () => {
     $('sinv').disabled = false;
     if (!out){ res.textContent = 'Пересчёт отправлен, но ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
+      await loadStockNow();
       res.textContent = '✓ Пересчёт: ' + out.name + ' → ' + out.left + (out.before !== null && out.before !== undefined ? ' (было ' + out.before + ')' : '');
       res.className = 'sres ok'; vibrate(40); loadExpiring(); loadStats();
+      if (current) applyDecisionCard(current);
     } else { res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; }
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; $('sinv').disabled = false; }
 };
@@ -1015,7 +1278,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-22-s', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-b', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1158,8 +1421,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-22-s"></script>
-<script src="fx.js?v=2026-12-22-s"></script>
+<script src="mascot.js?v=2026-12-23-b"></script>
+<script src="fx.js?v=2026-12-23-b"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
