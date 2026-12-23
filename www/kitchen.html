@@ -3,19 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
 <title>Кухня — карта хранения</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
 <style>
   :root{
-    --bg:#0a0f15; --bg2:#0f1722; --card:#131c27; --line:#233142; --ink:#e9f1f8; --dim:#8ea3b8;
-    --acc:#5eead4; --acc2:#38bdf8; --warn:#fbbf24; --bad:#f87171;
+    --ink:var(--txt); --dim:var(--mut); --acc:var(--accent); --acc2:var(--violet);
+    --warn:var(--amber); --bad:var(--red);
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;height:100%;background:
-      radial-gradient(1200px 700px at 20% -10%, #142536 0%, transparent 60%),
-      radial-gradient(900px 600px at 110% 110%, #101f2b 0%, transparent 55%),
-      var(--bg);
-    color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  html,body{margin:0;height:100%;background:var(--bg);
+    color:var(--ink);font-family:var(--font);}
   body{display:flex;flex-direction:column;}
   header{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;
     background:linear-gradient(180deg, rgba(20,31,44,.95), rgba(15,24,34,.7));
@@ -97,7 +95,7 @@
   <aside id="panel"><div class="hint">Нажми на раздел кухни, чтобы увидеть и назначить продукты.</div></aside>
 </main>
 <div id="toast"></div>
-<script src="fx.js?v=2026-12-22-p"></script>
+<script src="fx.js?v=2026-12-23-d"></script>
 <script>
 const NS="http://www.w3.org/2000/svg";
 const $=s=>document.querySelector(s);
