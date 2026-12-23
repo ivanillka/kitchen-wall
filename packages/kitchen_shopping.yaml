@@ -1,0 +1,41 @@
+# Kitchen - shopping list sidecar tags (who / recipe) for todo.shopping_list
+#
+# wall.html posts set/del by item uid; cook.html posts add by item text via kitchen_shopping_add.
+
+shell_command:
+  kitchen_shopping_meta: >-
+    python3 /config/scripts/shopping_meta.py '{{ op }}' '{{ uid }}' '{{ by }}' '{{ recipe }}'
+  kitchen_shopping_add: >-
+    python3 /config/scripts/shopping_add.py '{{ item }}' '{{ by }}' '{{ recipe }}'
+
+automation:
+  - alias: "Kitchen - shopping tags from wall and recipe page"
+    id: kitchen_shopping_meta
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_shopping_meta_2f6d8a41c3b7
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_shopping_meta
+        data:
+          op: "{{ trigger.json.op | default('set') | string | replace(\"'\", \"\") }}"
+          uid: "{{ trigger.json.uid | default('') | string | replace(\"'\", \"\") }}"
+          by: "{{ trigger.json.by | default('') | string | replace(\"'\", \"\") }}"
+          recipe: "{{ trigger.json.recipe | default('') | string | replace(\"'\", \"\") }}"
+    mode: queued
+
+  - alias: "Kitchen - shopping add from recipe page"
+    id: kitchen_shopping_add
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_shopping_add_7c41b9e2d6a3
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_shopping_add
+        data:
+          item: "{{ trigger.json.item | default('') | string | replace(\"'\", \"\") }}"
+          by: "{{ trigger.json.by | default('') | string | replace(\"'\", \"\") }}"
+          recipe: "{{ trigger.json.recipe | default('') | string | replace(\"'\", \"\") }}"
+    mode: queued

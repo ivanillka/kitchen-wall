@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-e">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -456,6 +456,16 @@
   .shopclear{margin-top:6px; min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--line);
     background:transparent; color:var(--dim); font-size:13px; cursor:pointer;}
   .shopclear:hover{color:var(--txt); border-color:rgba(76,125,255,.45);}
+  #shopExtras{display:none; flex-direction:column; gap:6px; margin:0 0 6px;}
+  #shopExtras.on{display:flex;}
+  .shop-who-row{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .shop-who-row .ui-chip{cursor:pointer; font-size:12px; padding:3px 9px;}
+  .shop-who-row .ui-chip.sel{color:#fff; background:var(--accent); border-color:var(--accent);}
+  #shopRecipe{max-width:100%; min-height:36px; font-size:13px; padding:4px 8px;}
+  .todo-body{flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;}
+  .todo-body .shop-chips{display:flex; flex-wrap:wrap; gap:4px; pointer-events:none;}
+  .todo-body .shop-chips .ui-chip{font-size:11.5px; padding:2px 7px;}
+  .ui-chip.accent-soft{color:var(--accent); border-color:var(--accent); background:var(--accent-ts);}
   .rec-row{cursor:pointer;}
   .rec-row:active{background:rgba(76,125,255,.10);}
   .stock-row{cursor:pointer;}
@@ -809,6 +819,12 @@
             <span class="n" id="shop-count">—</span>
             <button class="shopclear" id="shopClear" type="button" hidden>🧹 убрать купленное</button>
           </div>
+          <div id="shopExtras" class="shop-extras" hidden>
+            <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
+            <select id="shopRecipe" class="ui-field" aria-label="Рецепт">
+              <option value="">без рецепта</option>
+            </select>
+          </div>
           <div class="k-shopadd shopadd">
             <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
             <button id="shopAdd" type="button" title="Добавить">＋</button>
@@ -1139,8 +1155,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-d"></script>
-<script src="fx.js?v=2026-12-23-d"></script>
+<script src="mascot.js?v=2026-12-23-e"></script>
+<script src="fx.js?v=2026-12-23-e"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1180,6 +1196,7 @@ const SNAP = {
   reaction: {opts:["нет","кожа","живот","дыхание","другое"], val:"нет", note:""},
   sleeping: false, fed: false,
   timers: [{n:1, state:"idle", fin:null}, {n:2, state:"idle", fin:null}, {n:3, state:"idle", fin:null}],
+  shopMeta: {who: [], by_uid: {}, by_text: {}},
   shopping: [{t:"тыква", done:false}, {t:"сырная тарелка на Рождество", done:false}],
   fridgeOpens: 18,
   phrase: "Холодильник открыт. Еда наблюдает.",
@@ -2049,18 +2066,98 @@ function applyHA() {
   if (!window._ksEventMode) { const ku = ksActiveUser(); if (ku !== undefined) applyKsUser(ku); }
   driveGuestRender();
   renderVoicePill();
-  renderStock(); renderRecipes(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp();
+  renderStock(); renderRecipes(); renderShopExtras(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp();
 }
 
-function refreshShopping() {
-  if (!HA.connected) return;
-  HA.send({ type: "call_service", domain: "todo", service: "get_items", service_data: { entity_id: "todo.shopping_list" }, return_response: true }).then(r => {
-    if (!r.success) return;
-    const items = findItems(r.result);
-    if (!items) return;
-    SNAP.shopping = items.map(i => ({ t: i.summary, done: i.status === "completed", uid: i.uid, due: i.due || null }));
-    renderShopping();
+const SHOP_META_WH = "/api/webhook/kitchen_shopping_meta_2f6d8a41c3b7";
+let _shopWhoSel = "";
+try { _shopWhoSel = localStorage.getItem("kw_shop_who") || ""; } catch (e) {}
+
+function shopMetaEnsure() {
+  if (!SNAP.shopMeta || typeof SNAP.shopMeta !== "object") SNAP.shopMeta = {who: [], by_uid: {}, by_text: {}};
+  if (!SNAP.shopMeta.by_uid) SNAP.shopMeta.by_uid = {};
+  if (!SNAP.shopMeta.by_text) SNAP.shopMeta.by_text = {};
+}
+async function fetchShopMeta() {
+  shopMetaEnsure();
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch("/local/kitchen/shopping_meta.json?ts=" + Date.now(), {cache: "no-store"});
+    if (r.ok) SNAP.shopMeta = await r.json();
+    shopMetaEnsure();
+  } catch (e) {}
+}
+function shopTag(s) {
+  shopMetaEnsure();
+  const u = SNAP.shopMeta.by_uid && SNAP.shopMeta.by_uid[s.uid];
+  if (u) return u;
+  const key = String(s.t || "").toLowerCase();
+  return (SNAP.shopMeta.by_text && SNAP.shopMeta.by_text[key]) || null;
+}
+function shopMetaPost(body) {
+  try {
+    fetch(SHOP_META_WH, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).catch(() => {});
+  } catch (e) {}
+}
+function shopPeople() {
+  const names = [];
+  Object.keys(HA.states || {}).forEach(id => {
+    if (id.indexOf("person.") !== 0) return;
+    const st = HA.states[id];
+    const n = (st && st.attributes && st.attributes.friendly_name) || id.slice(7);
+    if (n && names.indexOf(n) < 0) names.push(n);
   });
+  names.sort((a, b) => String(a).localeCompare(String(b), "ru"));
+  return names;
+}
+function shopExtrasVisible(on) {
+  const box = $("#shopExtras");
+  if (!box) return;
+  const show = !!on;
+  box.hidden = !show;
+  box.classList.toggle("on", show);
+}
+function renderShopExtras() {
+  const whoRow = $("#shopWhoRow");
+  const sel = $("#shopRecipe");
+  if (!whoRow) return;
+  whoRow.innerHTML = "";
+  shopPeople().forEach(name => {
+    const c = el("button", "ui-chip" + (_shopWhoSel === name ? " sel" : ""), "👤 " + esc(name));
+    c.type = "button";
+    c.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      _shopWhoSel = _shopWhoSel === name ? "" : name;
+      try { localStorage.setItem("kw_shop_who", _shopWhoSel); } catch (e) {}
+      renderShopExtras();
+    });
+    whoRow.appendChild(c);
+  });
+  if (sel) {
+    const cur = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    (SNAP.recipes || []).forEach(r => {
+      if (!r || !r.t) return;
+      const o = document.createElement("option");
+      o.value = r.t;
+      o.textContent = r.t;
+      sel.appendChild(o);
+    });
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+    else sel.value = "";
+  }
+}
+function refreshShopping() {
+  if (!HA.connected) return Promise.resolve();
+  return fetchShopMeta().then(() =>
+    HA.send({ type: "call_service", domain: "todo", service: "get_items", service_data: { entity_id: "todo.shopping_list" }, return_response: true }).then(r => {
+      if (!r.success) return;
+      const items = findItems(r.result);
+      if (!items) return;
+      SNAP.shopping = items.map(i => ({ t: i.summary, done: i.status === "completed", uid: i.uid, due: i.due || null }));
+      renderShopping();
+    })
+  );
 }
 function findItems(o) {
   if (!o || typeof o !== "object") return null;
@@ -2071,18 +2168,37 @@ function findItems(o) {
 function addShopItem(){
   const inp = $("#shopNew"); if (!inp) return;
   const t = (inp.value || "").trim(); if (!t) return;
+  const by = _shopWhoSel || "";
+  const recEl = $("#shopRecipe");
+  const recipe = (recEl && recEl.value) || "";
   if (HA.connected) {
-    HA.call("todo", "add_item", { entity_id: "todo.shopping_list", item: t }).then(() => { inp.value = ""; refreshShopping(); });
+    HA.call("todo", "add_item", { entity_id: "todo.shopping_list", item: t }).then(() => {
+      inp.value = "";
+      shopExtrasVisible(false);
+      return refreshShopping();
+    }).then(() => {
+      const matches = SNAP.shopping.filter(s => !s.done && s.t === t);
+      const item = matches.length ? matches[matches.length - 1] : null;
+      if (!item || !item.uid) return;
+      shopMetaPost({op: "set", uid: item.uid, by: by, recipe: recipe});
+      shopMetaEnsure();
+      SNAP.shopMeta.by_uid[item.uid] = {by: by, recipe: recipe, ts: new Date().toISOString()};
+      renderShopping();
+    });
   } else { SNAP.shopping.push({ t, done: false, uid: "local-" + Date.now() }); inp.value = ""; renderShopping(); }
   if (window.FX && FX.tap) FX.tap();
 }
 function removeShopItem(s){
-  if (HA.connected && s.uid) HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }).then(() => refreshShopping());
+  if (HA.connected && s.uid) {
+    shopMetaPost({op: "del", uid: s.uid});
+    HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }).then(() => refreshShopping());
+  }
   else { SNAP.shopping = SNAP.shopping.filter(x => x !== s); renderShopping(); }
 }
 function clearBought(){
   const done = SNAP.shopping.filter(s => s.done && s.uid);
   if (!done.length || !HA.connected) return;
+  done.forEach(s => shopMetaPost({op: "del", uid: s.uid}));
   Promise.all(done.map(s => HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }))).then(() => refreshShopping());
 }
 
@@ -2709,7 +2825,16 @@ function renderShopping(){
     const row = el("div", "todo-row" + (s.done ? " done" : ""));
     row.title = s.done ? "Нажмите, чтобы вернуть в список" : "Нажмите, чтобы отметить купленным";
     row.appendChild(el("span", "box", s.done ? "✓" : ""));
-    row.appendChild(el("span", "", esc(s.t)));
+    const body = el("div", "todo-body");
+    body.appendChild(el("span", "todo-txt", esc(s.t)));
+    const tag = shopTag(s);
+    if (tag && (tag.by || tag.recipe)) {
+      const chips = el("span", "shop-chips");
+      if (tag.by) chips.appendChild(el("span", "ui-chip accent-soft", "👤 " + esc(tag.by)));
+      if (tag.recipe) chips.appendChild(el("span", "ui-chip", "🍲 " + esc(tag.recipe)));
+      body.appendChild(chips);
+    }
+    row.appendChild(body);
     if (s.due && !s.done) {
       const d = new Date(s.due); const today = new Date(); today.setHours(0,0,0,0);
       const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 86400000);
@@ -3046,12 +3171,14 @@ function announce(text, up){
 async function loadLive(){
   if (!/^https?:$/.test(location.protocol)) return;
   try {
-    const [stock, match, recipes, products] = await Promise.all([
+    const [stock, match, recipes, products, shopMeta] = await Promise.all([
       fetch("stock.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("match.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("recipes.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
-      fetch("products.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null)
+      fetch("products.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
+      fetch("/local/kitchen/shopping_meta.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null)
     ]);
+    if (shopMeta) { SNAP.shopMeta = shopMeta; shopMetaEnsure(); }
     if (!stock || !match) return;
     SNAP.stock = stock;
     if (Array.isArray(products)) SNAP.products = products;
@@ -3070,7 +3197,7 @@ async function loadLive(){
       SNAP.recipeCount = Object.values(match.recipes).filter(v => (v.p || 0) > 0).length;
     }
     SNAP.live = true;
-    modePill(); renderStock(); renderRecipes(); renderShopping(); renderIdleChips();
+    modePill(); renderStock(); renderRecipes(); renderShopExtras(); renderShopping(); renderIdleChips();
     if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) renderTakeList();
   } catch(e){ /* keep snapshot */ }
 }
@@ -3600,7 +3727,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-d";
+const WALL_VER = "2026-12-23-e";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -3630,7 +3757,13 @@ document.addEventListener("keydown", e => {
 (function(){
   const add = $("#shopAdd"), inp = $("#shopNew"), clr = $("#shopClear");
   if (add) add.addEventListener("click", addShopItem);
-  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); addShopItem(); } });
+  if (inp) {
+    const syncExtras = () => shopExtrasVisible(document.activeElement === inp || !!(inp.value || "").trim());
+    inp.addEventListener("focus", () => { renderShopExtras(); shopExtrasVisible(true); });
+    inp.addEventListener("blur", () => { setTimeout(() => shopExtrasVisible(document.activeElement === inp || !!(inp.value || "").trim()), 120); });
+    inp.addEventListener("input", syncExtras);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); addShopItem(); } });
+  }
   if (clr) clr.addEventListener("click", clearBought);
   const sm = $("#shop-more");
   if (sm) sm.addEventListener("click", () => {
