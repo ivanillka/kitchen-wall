@@ -228,10 +228,9 @@ def main():
             batches = sorted(rec["batches"], key=_batch_sort_key)
             out_batches = [{"a": b["a"], "due": b["due"], "d": b["d"]} for b in batches]
             total_a = round(sum(b["a"] for b in batches), 3)
-            open_rows = [b for b in batches if b.get("open")]
-            pool = open_rows if open_rows else []
-            if pool:
-                best = min(pool, key=lambda b: b.get("due") or "9999-99-99")
+            dated = [b for b in batches if b.get("due")]
+            if dated:
+                best = min(dated, key=lambda b: b.get("due") or "9999-99-99")
                 due, d = best["due"], best["d"]
             else:
                 due, d = "", None
