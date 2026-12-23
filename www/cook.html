@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-e">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-f">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-e">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-f">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-f">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -672,6 +672,9 @@ function dur(s){
 }
 function hms(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 
+const COOK_WH_START = '/api/webhook/kitchen_cookstart_3e9a5c7b1d24';
+const COOK_WH_CANCEL = '/api/webhook/kitchen_cookcancel_6b2f4e8a9c10';
+
 function startCook(){
   const total = ((R[state.id] || {}).st || []).length;
   const savedStep = ((cookSaved().steps || {})[state.id]) || 0;
@@ -679,12 +682,20 @@ function startCook(){
   sessStart(state.id, total, cook.step);
   document.getElementById('cook').classList.add('on');
   if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(w=>cook.woke=w).catch(()=>{}); }
+  try{
+    const dish = (R[state.id] || {}).t || '';
+    fetch(COOK_WH_START, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: state.id, dish: dish }) }).catch(() => {});
+  }catch(e){}
   paintCook();
 }
 function endCook(){
   document.getElementById('cook').classList.remove('on');
   if(cook.woke){ try{cook.woke.release();}catch(e){} cook.woke=null; }
   document.querySelectorAll('.timer').forEach(t=>{ if(t._iv) clearInterval(t._iv); });
+  try{
+    fetch(COOK_WH_CANCEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  }catch(e){}
 }
 
 function paintCook(){
@@ -796,8 +807,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-e"></script>
-<script src="fx.js?v=2026-12-23-e"></script>
+<script src="mascot.js?v=2026-12-23-f"></script>
+<script src="fx.js?v=2026-12-23-f"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

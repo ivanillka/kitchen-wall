@@ -1,0 +1,68 @@
+# Kitchen - cooking mode state (wall banner + post-cook ingredient review)
+#
+# cook.html fires start/cancel; the wall fires done/clear; cook_log completion also marks done.
+
+shell_command:
+  kitchen_cooking: >-
+    python3 /config/scripts/cooking.py '{{ op }}' '{{ key }}' '{{ dish }}'
+
+automation:
+  - alias: "Kitchen - cooking session start"
+    id: kitchen_cook_start
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookstart_3e9a5c7b1d24
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cooking
+        data:
+          op: start
+          key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
+          dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+    mode: queued
+
+  - alias: "Kitchen - cooking session done"
+    id: kitchen_cook_done
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookdone_9d4a1f7c2e58
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cooking
+        data:
+          op: done
+          key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
+          dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+    mode: queued
+
+  - alias: "Kitchen - cooking session cancel"
+    id: kitchen_cook_cancel
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookcancel_6b2f4e8a9c10
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cooking
+        data:
+          op: cancel
+          key: ""
+          dish: ""
+    mode: queued
+
+  - alias: "Kitchen - cooking review clear"
+    id: kitchen_cook_clear
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookclear_5c8e2b6f4a71
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cooking
+        data:
+          op: clear
+          key: ""
+          dish: ""
+    mode: queued
