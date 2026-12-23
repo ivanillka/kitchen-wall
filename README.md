@@ -131,7 +131,7 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
 
 The wall shopping list is HA `todo.shopping_list` (summary and status only). Who added an item and which recipe
 it is for live in a sidecar file `/config/www/kitchen/shopping_meta.json`, updated by
-`scripts/shopping_meta.py` / `scripts/shopping_add.py` via webhooks in `packages/kitchen_shopping.yaml`.
+`scripts/shopping_meta.py` / `the add webhook (todo.add_item + meta)` via webhooks in `packages/kitchen_shopping.yaml`.
 On the kitchen screen you pick a person and optional recipe when adding; tags show as chips on each row.
 On **Поварёнок** (`cook.html`) use **＋** on an ingredient or **＋ всё в покупки** to add through
 `kitchen_shopping_add_7c41b9e2d6a3`.

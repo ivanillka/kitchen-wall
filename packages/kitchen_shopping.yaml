@@ -5,8 +5,6 @@
 shell_command:
   kitchen_shopping_meta: >-
     python3 /config/scripts/shopping_meta.py '{{ op }}' '{{ uid }}' '{{ by }}' '{{ recipe }}'
-  kitchen_shopping_add: >-
-    python3 /config/scripts/shopping_add.py '{{ item }}' '{{ by }}' '{{ recipe }}'
 
 automation:
   - alias: "Kitchen - shopping tags from wall and recipe page"
@@ -33,9 +31,14 @@ automation:
         local_only: false
         allowed_methods: [POST]
     actions:
-      - action: shell_command.kitchen_shopping_add
+      - action: todo.add_item
         data:
-          item: "{{ trigger.json.item | default('') | string | replace(\"'\", \"\") }}"
-          by: "{{ trigger.json.by | default('') | string | replace(\"'\", \"\") }}"
+          entity_id: todo.shopping_list
+          item: "{{ trigger.json.item | default('') | string }}"
+      - action: shell_command.kitchen_shopping_meta
+        data:
+          op: text
+          uid: "{{ trigger.json.item | default('') | string | replace(\"'\", \"\") }}"
+          by: "{{ trigger.json.by | default('recipe') | string | replace(\"'\", \"\") }}"
           recipe: "{{ trigger.json.recipe | default('') | string | replace(\"'\", \"\") }}"
     mode: queued
