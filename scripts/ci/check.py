@@ -684,6 +684,30 @@ def check_scan_flow() -> list[str]:
     return errors
 
 
+def check_shop_tags() -> list[str]:
+    """Shopping list sidecar tags: scripts, package webhooks, wall + cook hooks."""
+    errors: list[str] = []
+    for rel in ("scripts/shopping_meta.py", "scripts/shopping_add.py"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    pkg = PACKAGES / "kitchen_shopping.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_shopping.yaml: missing")
+    else:
+        text = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_shopping_meta_2f6d8a41c3b7", "kitchen_shopping_add_7c41b9e2d6a3"):
+            if needle not in text:
+                errors.append(f"packages/kitchen_shopping.yaml: {needle} missing")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("shopping_meta.json", "shopTag", "kitchen_shopping_meta_2f6d8a41c3b7"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (shop-tags)")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    if "kitchen_shopping_add_7c41b9e2d6a3" not in cook:
+        errors.append("www/cook.html: kitchen_shopping_add_7c41b9e2d6a3 missing (shop-tags)")
+    return errors
+
+
 def check_fridge_quick_mark() -> list[str]:
     """Fridge quick-mark: take sheet, deep links, post-close hint."""
     errors: list[str] = []
@@ -775,6 +799,7 @@ CHECKS = [
     ("unified-style", check_unified_style),
     ("fridge-quick-mark", check_fridge_quick_mark),
     ("scan-flow", check_scan_flow),
+    ("shop-tags", check_shop_tags),
 ]
 
 
