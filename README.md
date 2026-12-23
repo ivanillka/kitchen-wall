@@ -15,7 +15,7 @@ Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with
 | `www/wall.html` | Main wall UI (single self-contained HTML, no build step): kitchen, apps, map, storage, media (old-school synth dashboard), settings (10 design templates) + HA WebSocket live states |
 | `www/cook.html` | Step-by-step recipes ("Поварёнок") with `#<index>` deep links |
 | `www/kitchen.html`, `storage.html`, `map.html` | Grocy stock / storage map / apartment map |
-| `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add); the "Куда положить?" sheet renders the kitchen storage plan from `kitchen.json` (same plan as `kitchen.html`), front camera by default, tap the video to flip cameras |
+| `www/scan.html` | Barcode scanner (camera + Open Food Facts + Grocy add); the "Куда положить?" sheet renders the kitchen storage plan from `kitchen.json` (same plan as `kitchen.html`), front camera by default, tap the video to flip cameras. After a scan the sheet is a short **decision card**: in stock - «−1» / «Открыл» / edit; known but not in stock - add with an after-open toggle; new product - add with expiry. Redate uses webhook `kitchen_redate_9b3f6c2a71d4`. **‹ Стена** returns to `wall.html`; 3 minutes idle auto-return to the wall. |
 | `www/plan/*.webp` | Section illustrations for the storage plan map (fridge, freezer, cabinet, pantry, pantry floor, shelf above the fridge) |
 | `www/recount.html` | Per-location inventory count |
 | `packages/kitchen_*.yaml` | HA packages: wall control scripts, stock/vision hooks, wake word, announcements, watchdog, timers |

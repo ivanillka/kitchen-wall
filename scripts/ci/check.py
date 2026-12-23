@@ -643,6 +643,35 @@ def check_media_synth() -> list[str]:
     return errors
 
 
+def check_scan_flow() -> list[str]:
+    """Scanner decision card: in-stock actions, redate webhook, back-to-wall idle return."""
+    errors: list[str] = []
+    scan = WWW / "scan.html"
+    if not scan.is_file():
+        errors.append("www/scan.html: missing")
+        return errors
+    body = scan.read_text(encoding="utf-8")
+    for needle, why in [
+        ("kitchen_redate_9b3f6c2a71d4", "redate webhook missing"),
+        ("function stockOf", "stockOf() helper missing"),
+        ('id="actEat"', "actEat button missing"),
+        ('id="actAdd"', "actAdd button missing"),
+        ('id="actOpen"', "actOpen button missing"),
+        ('id="openToggle"', "openToggle chip missing"),
+        ('id="editPanel"', "editPanel missing"),
+        ('id="backWall"', "backWall link missing"),
+        ('location.href = "wall.html"', "idle auto-return to wall missing"),
+    ]:
+        if needle not in body:
+            errors.append(f"www/scan.html: {why}")
+    if not (SCRIPTS / "stock_redate.py").is_file():
+        errors.append("scripts/stock_redate.py: missing")
+    pkg = PACKAGES / "kitchen_stock.yaml"
+    if pkg.is_file() and "kitchen_stock_redate" not in pkg.read_text(encoding="utf-8"):
+        errors.append("packages/kitchen_stock.yaml: kitchen_stock_redate missing")
+    return errors
+
+
 def check_fridge_quick_mark() -> list[str]:
     """Fridge quick-mark: take sheet, deep links, post-close hint."""
     errors: list[str] = []
@@ -722,6 +751,7 @@ CHECKS = [
     ("templates", check_templates),
     ("paper-redesign", check_paper_redesign),
     ("fridge-quick-mark", check_fridge_quick_mark),
+    ("scan-flow", check_scan_flow),
 ]
 
 
