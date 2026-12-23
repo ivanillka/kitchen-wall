@@ -19,6 +19,8 @@ shell_command:
     python3 /config/scripts/stock_consume.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
   kitchen_stock_inventory: >-
     python3 /config/scripts/stock_inventory.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
+  kitchen_stock_redate: >-
+    python3 /config/scripts/stock_redate.py '{{ barcode }}' '{{ name }}' '{{ date }}'
   kitchen_stock_move: >-
     python3 /config/scripts/stock_move.py '{{ id }}' '{{ name }}' '{{ location_id }}' '{{ location }}'
 
@@ -85,6 +87,21 @@ automation:
           barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
           name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
           amount: "{{ trigger.json.amount | default(0) }}"
+    mode: queued
+
+  - alias: "Kitchen — redate best-before from scanner"
+    id: kitchen_stock_redate
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_redate_9b3f6c2a71d4
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_stock_redate
+        data:
+          barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
+          name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
+          date: "{{ trigger.json.date | default('') | string | replace(\"'\", \"\") }}"
     mode: queued
 
   - alias: "Kitchen — move product to another location"
