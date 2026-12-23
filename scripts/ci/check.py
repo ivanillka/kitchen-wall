@@ -357,6 +357,7 @@ def check_mascot_files() -> list[str]:
             errors.append(f"www/{name}: mascot.css link missing")
         if 'src="mascot.js' not in text:
             errors.append(f"www/{name}: mascot.js script missing")
+    return errors
 
 
 def check_fridge_pick_script() -> list[str]:
@@ -708,6 +709,35 @@ def check_shop_tags() -> list[str]:
     return errors
 
 
+def check_staples_batches() -> list[str]:
+    """Bulk staples vs batch products: aggregated stock.json, scanner refill, redate add."""
+    errors: list[str] = []
+    build = SCRIPTS / "build_match.py"
+    if build.is_file() and "batches" not in build.read_text(encoding="utf-8"):
+        errors.append("scripts/build_match.py: aggregated batches[] missing")
+    wall = WWW / "wall.html"
+    if wall.is_file():
+        wt = wall.read_text(encoding="utf-8")
+        if "productKind" not in wt:
+            errors.append("www/wall.html: productKind helper missing")
+        if "пора проверить" not in wt:
+            errors.append("www/wall.html: bulk «пора проверить» label missing")
+    scan = WWW / "scan.html"
+    if scan.is_file():
+        st = scan.read_text(encoding="utf-8")
+        for needle, why in [
+            ("productKind", "productKind helper missing"),
+            ("пополнить", "bulk refill chip missing"),
+            ("kw_last_amt", "pack-size localStorage key missing"),
+        ]:
+            if needle not in st:
+                errors.append(f"www/scan.html: {why}")
+    redate = SCRIPTS / "stock_redate.py"
+    if redate.is_file() and "add_amount" not in redate.read_text(encoding="utf-8"):
+        errors.append("scripts/stock_redate.py: add_amount arg missing")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -837,6 +867,7 @@ CHECKS = [
     ("scan-flow", check_scan_flow),
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
+    ("staples-batches", check_staples_batches),
 ]
 
 
