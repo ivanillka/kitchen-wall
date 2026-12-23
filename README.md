@@ -5,6 +5,7 @@ a custom HTML "wall" UI (today's menu, what expires first, baby feeding log, app
 Grocy-backed storage map), a barcode scanner, and voice control ("Hey Franky") via Kiosk Satellite.
 
 Built for Home Assistant Green + Samsung Galaxy Tab A11 (any Android tablet with a modern WebView works).
+The wall UI is tuned for a **1007×602 CSS px** touch tablet (compact density scale in `www/ui.css` / `docs/STYLE.md`).
 
 ![status](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-blue)
 

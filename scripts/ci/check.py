@@ -840,6 +840,22 @@ def check_unified_style() -> list[str]:
         errors.append("docs/STYLE.md missing")
     elif "Allowed components" not in style.read_text(encoding="utf-8"):
         errors.append("docs/STYLE.md: Allowed components missing")
+    if ui.is_file():
+        ui_compact = ui_text.replace(" ", "")
+        for needle, why in (
+            ("--chrome-top:52px", "density token --chrome-top:52px"),
+            ("--chrome-nav:56px", "density token --chrome-nav:56px"),
+            ("--tap:44px", "density token --tap:44px"),
+        ):
+            if needle not in ui_compact:
+                errors.append(f"www/ui.css: {why} missing")
+    wcompact = wall.replace(" ", "")
+    if "min-height:var(--chrome-top)" not in wcompact:
+        errors.append("www/wall.html: top bar must use min-height:var(--chrome-top)")
+    if "min-height:var(--chrome-nav)" not in wcompact:
+        errors.append("www/wall.html: bottom nav must use min-height:var(--chrome-nav)")
+    if re.search(r"body\s*\{[^}]*font-size\s*:\s*16px", wall):
+        errors.append("www/wall.html: body must not use font-size:16px (use var(--fs))")
     return errors
 
 
