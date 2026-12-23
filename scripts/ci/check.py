@@ -687,7 +687,7 @@ def check_scan_flow() -> list[str]:
 def check_shop_tags() -> list[str]:
     """Shopping list sidecar tags: scripts, package webhooks, wall + cook hooks."""
     errors: list[str] = []
-    for rel in ("scripts/shopping_meta.py", "scripts/shopping_add.py"):
+    for rel in ("scripts/shopping_meta.py",):
         if not (ROOT / rel).is_file():
             errors.append(f"{rel}: missing")
     pkg = PACKAGES / "kitchen_shopping.yaml"
@@ -695,7 +695,7 @@ def check_shop_tags() -> list[str]:
         errors.append("packages/kitchen_shopping.yaml: missing")
     else:
         text = pkg.read_text(encoding="utf-8")
-        for needle in ("kitchen_shopping_meta_2f6d8a41c3b7", "kitchen_shopping_add_7c41b9e2d6a3"):
+        for needle in ("kitchen_shopping_meta_2f6d8a41c3b7", "kitchen_shopping_add_7c41b9e2d6a3", "action: todo.add_item"):
             if needle not in text:
                 errors.append(f"packages/kitchen_shopping.yaml: {needle} missing")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
