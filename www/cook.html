@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-j">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-k">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-j">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-j">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-k">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-k">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -151,6 +151,7 @@
   <div class="cook-actimers" id="cookActiveTimers" hidden></div>
   <div class="cook-body">
     <div class="steptext" id="cookText"></div>
+    <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
     <div class="usebox" id="cookUse"></div>
     <div class="timers" id="cookTimers"></div>
   </div>
@@ -664,6 +665,7 @@ function enoughTime(){
 function finishCook(){
   const dish = (R[state.id] || {}).t || '';
   cookSay('Готово. ' + dish);
+  clearCookSpoken(cookRecipeKey());
   clearCookResume();
   clearRecipeTimers(cookRecipeKey());
   // offer the journal only when the cook really walked through every step and spent enough time on it
@@ -787,7 +789,37 @@ const COOK_WH_CANCEL = '/api/webhook/kitchen_cookcancel_6b2f4e8a9c10';
 const COOK_SAY_WH = '/api/webhook/kitchen_cookvoice_4a7c9e2b8d31';
 const COOK_IMG_WH = '/api/webhook/kitchen_cookimg_7e2b5d1a9c46';
 const TIMERS_KEY = 'kw_cook_timers';
+const SPOKEN_KEY = 'kw_cook_spoken';
 let cookTickIv = null;
+
+function cookSpokenList(key){
+  try {
+    const all = JSON.parse(localStorage.getItem(SPOKEN_KEY) || '{}');
+    const list = all[key];
+    return Array.isArray(list) ? list : [];
+  } catch(e){ return []; }
+}
+function saveCookSpokenAll(all){
+  try { localStorage.setItem(SPOKEN_KEY, JSON.stringify(all)); } catch(e){}
+}
+function markCookSpoken(key, idx){
+  try {
+    const all = JSON.parse(localStorage.getItem(SPOKEN_KEY) || '{}');
+    const list = Array.isArray(all[key]) ? all[key].slice() : [];
+    if (list.indexOf(idx) < 0) list.push(idx);
+    all[key] = list;
+    saveCookSpokenAll(all);
+  } catch(e){}
+}
+function clearCookSpoken(key){
+  try {
+    const all = JSON.parse(localStorage.getItem(SPOKEN_KEY) || '{}');
+    if (all[key]){ delete all[key]; saveCookSpokenAll(all); }
+  } catch(e){}
+}
+function isCookSpoken(key, idx){
+  return cookSpokenList(key).indexOf(idx) >= 0;
+}
 
 function cookRecipeKey(){
   const r = R[state.id];
@@ -896,27 +928,24 @@ function updateCookVoiceBtn(){
   b.classList.toggle('muted', !cookVoiceOn());
   b.textContent = cookVoiceOn() ? '🔊' : '🔇';
 }
-function cookRepeatSay(){
+function stepVoiceLine(idx){
   const r = R[state.id] || {};
   const st = r.st || [];
-  let msg = stepSpeech(st[cook.step], cook.step, st.length);
-  msg += runningOtherTimersSummary(cookRecipeKey(), cook.step);
-  const cur = stepRunningTimer(cookRecipeKey(), cook.step);
-  if (cur){
-    const left = Math.max(0, Math.round((cur.endsAt - Date.now()) / 1000));
-    msg += ' Таймер на этом шаге: ' + hms(left) + '.';
-  } else {
-    const sec = dur(st[cook.step] || '');
-    if (sec) msg += durSpeech(sec);
-  }
-  cookSay(msg);
+  let msg = stepSpeech(st[idx], idx, st.length);
+  msg += runningOtherTimersSummary(cookRecipeKey(), idx);
+  return msg;
 }
-function speakStepChange(){
-  const r = R[state.id] || {};
-  const st = r.st || [];
-  let msg = stepSpeech(st[cook.step], cook.step, st.length);
-  msg += runningOtherTimersSummary(cookRecipeKey(), cook.step);
-  cookSay(msg);
+function speakStepOnce(idx){
+  const key = cookRecipeKey();
+  if (isCookSpoken(key, idx)) return false;
+  markCookSpoken(key, idx);
+  cookSay(stepVoiceLine(idx));
+  return true;
+}
+function cookSpeakCurrentStep(){
+  const idx = cook.step;
+  markCookSpoken(cookRecipeKey(), idx);
+  cookSay(stepVoiceLine(idx));
 }
 function requestCookImages(){
   try {
@@ -937,7 +966,7 @@ function cookStepTo(i, opts){
   const changed = next !== cook.step;
   cook.step = next;
   paintCook();
-  if (changed && !silent) speakStepChange();
+  if (changed && !silent) speakStepOnce(next);
 }
 function onTimerFinished(t){
   const list = loadTimers();
@@ -987,11 +1016,16 @@ function startCook(){
       body: JSON.stringify({ key: cookRecipeKey(), dish: dish }) }).catch(() => {});
   }catch(e){}
   const st = (R[state.id] || {}).st || [];
-  let intro = 'Готовим ' + ((R[state.id] || {}).t || '') + '. ' + stepSpeech(st[cook.step], cook.step, st.length);
-  intro += runningOtherTimersSummary(cookRecipeKey(), cook.step);
-  const sec0 = dur(st[cook.step] || '');
-  if (sec0 && !stepRunningTimer(cookRecipeKey(), cook.step)) intro += durSpeech(sec0);
-  cookSay(intro);
+  const key = cookRecipeKey();
+  const idx = cook.step;
+  if (cookSpokenList(key).length) speakStepOnce(idx);
+  else if (!isCookSpoken(key, idx)){
+    markCookSpoken(key, idx);
+    let intro = 'Готовим ' + ((R[state.id] || {}).t || '') + '. ' + stepVoiceLine(idx);
+    const sec0 = dur(st[idx] || '');
+    if (sec0 && !stepRunningTimer(key, idx)) intro += durSpeech(sec0);
+    cookSay(intro);
+  }
   saveCookResume();
   paintCook();
 }
@@ -1006,6 +1040,7 @@ function cancelCookSession(){
     fetch(COOK_WH_CANCEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
   }catch(e){}
   clearRecipeTimers(rk);
+  clearCookSpoken(rk);
   cookSave(s => {
     if (s.steps){ delete s.steps[rk]; delete s.steps[state.id]; }
   });
@@ -1188,7 +1223,8 @@ document.getElementById('cookVoiceBtn').onclick = ()=>{
   } catch(e){}
   updateCookVoiceBtn();
 };
-document.getElementById('cookRepeatBtn').onclick = ()=> cookRepeatSay();
+document.getElementById('cookRepeatBtn').onclick = ()=> cookSpeakCurrentStep();
+document.getElementById('cookSpeakBtn').onclick = ()=> cookSpeakCurrentStep();
 document.getElementById('cookCancelBtn').onclick = ()=> cancelCookSession();
 document.addEventListener('keydown', e=>{
   if(!document.getElementById('cooklog').hidden) return;
@@ -1214,8 +1250,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-j"></script>
-<script src="fx.js?v=2026-12-23-j"></script>
+<script src="mascot.js?v=2026-12-23-k"></script>
+<script src="fx.js?v=2026-12-23-k"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
