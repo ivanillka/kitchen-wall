@@ -20,7 +20,7 @@ shell_command:
   kitchen_stock_inventory: >-
     python3 /config/scripts/stock_inventory.py '{{ barcode }}' '{{ name }}' '{{ amount }}'
   kitchen_stock_redate: >-
-    python3 /config/scripts/stock_redate.py '{{ barcode }}' '{{ name }}' '{{ date }}'
+    python3 /config/scripts/stock_redate.py '{{ barcode }}' '{{ name }}' '{{ date }}' '{{ add }}'
   kitchen_stock_move: >-
     python3 /config/scripts/stock_move.py '{{ id }}' '{{ name }}' '{{ location_id }}' '{{ location }}'
 
@@ -102,6 +102,7 @@ automation:
           barcode: "{{ trigger.json.barcode | default('') | string | replace(\"'\", \"\") }}"
           name: "{{ trigger.json.name | default('') | string | replace(\"'\", \"\") }}"
           date: "{{ trigger.json.date | default('') | string | replace(\"'\", \"\") }}"
+          add: "{{ trigger.json.add | default('') | string | replace(\"'\", \"\") }}"
     mode: queued
 
   - alias: "Kitchen — move product to another location"
