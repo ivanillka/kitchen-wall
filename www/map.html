@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-d">
 <title>Карта квартиры</title>
-<link rel="stylesheet" href="fx.css?v=2026-12-22-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-d">
 <style>
-  :root { --bg:#0b0f14; --panel:#121821; --line:#22303f; --ink:#e6edf3; --dim:#8b9bb0; --acc:#5eead4; }
+  :root { --panel:var(--card); --ink:var(--txt); --dim:var(--mut); --acc:var(--accent); }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
     font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
@@ -17,9 +18,9 @@
   header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
   header button { background:#16202c; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
   header button:hover { border-color:var(--acc); }
-  header button.act { background:var(--acc); color:#04231e; border-color:var(--acc); font-weight:600; }
+  header button.act { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
-  .pill.on { color:#04231e; background:var(--acc); border-color:var(--acc); }
+  .pill.on { color:#fff; background:var(--acc); border-color:var(--acc); }
   main { flex:1; display:flex; min-height:0; }
   #mapwrap { flex:1; min-width:0; position:relative; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
   svg#plan { height:100%; width:100%; touch-action:none; }
@@ -32,10 +33,10 @@
   .room text.m2 { fill:#bcd; font-weight:400; }
   .room .dot { fill:var(--acc); opacity:0; }
   .room.active .dot { opacity:1; }
-  .vh { fill:#0b0f14; stroke:#5eead4; stroke-width:4; cursor:grab; }
-  .vh:hover { fill:#5eead4; }
-  .mid { fill:#0b0f14; stroke:#5eead4; stroke-width:3; stroke-dasharray:5 4; cursor:copy; }
-  .lbl { fill:#5eead4; opacity:.55; cursor:move; }
+  .vh { fill:var(--bg); stroke:var(--acc); stroke-width:4; cursor:grab; }
+  .vh:hover { fill:var(--acc); }
+  .mid { fill:var(--bg); stroke:var(--acc); stroke-width:3; stroke-dasharray:5 4; cursor:copy; }
+  .lbl { fill:var(--acc); opacity:.55; cursor:move; }
   .fitem { cursor:grab; user-select:none; }
   .ditem { cursor:pointer; user-select:none; }
   #palette { position:absolute; left:10px; bottom:10px; display:flex; flex-wrap:wrap; gap:6px; max-width:64%;
@@ -103,7 +104,7 @@
   </main>
 </div>
 <div id="toast"></div>
-<script src="fx.js?v=2026-12-22-m"></script>
+<script src="fx.js?v=2026-12-23-d"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
