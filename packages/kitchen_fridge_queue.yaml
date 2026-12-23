@@ -21,8 +21,8 @@
 #     saying its line so the 20 s shopping nudge stays quiet for the same opening.
 #
 # Announcement path: script.kitchen_announce -> script.kitchen_tablet_announce -> announce.json +
-# input_text.kitchen_announce -> wall.html -> Franky's bubble + Piper TTS (chime none: the voice is the
-# notification). franky_last_thought / franky_last_topic / franky_last_spoke are updated so the Franky
+# input_text.kitchen_announce -> wall.html -> Franky's bubble + Piper TTS (chime up: the tablet plays its chime before the voice, same as the ESP32 Box
+# preannounce). franky_last_thought / franky_last_topic / franky_last_spoke are updated so the Franky
 # state machine knows what was said.
 #
 # Pick payload: {"now": ms, "min_gap_minutes": 3, "default_ttl_hours": 24,
@@ -194,7 +194,7 @@ automation:
         continue_on_error: true
         data:
           category: info
-          chime: none
+          chime: up
           message: "{{ fridge_line }}"
       - action: input_text.set_value
         data:
