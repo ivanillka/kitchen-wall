@@ -192,7 +192,7 @@ def main():
         # stock snapshot for the "expiring soon" list on the scanner page
         import datetime
         today = datetime.date.today()
-        rows = []
+        agg = {}
         for srow in stock:
             pid = srow.get("product_id")
             pr = by_id.get(pid)
@@ -208,8 +208,37 @@ def main():
                     days = (datetime.date.fromisoformat(bbd) - today).days
                 except Exception:
                     days = None
-            rows.append({"id": pid, "name": pr["name"], "a": round(amt, 3),
-                         "u": units.get(pr.get("qu_id_stock"), ""), "due": bbd, "d": days})
+            is_open = srow.get("open") == 1 or srow.get("open") is True
+            rec = agg.get(pid)
+            if not rec:
+                rec = {
+                    "id": pid, "name": pr["name"],
+                    "u": units.get(pr.get("qu_id_stock"), ""),
+                    "batches": [],
+                }
+                agg[pid] = rec
+            rec["batches"].append(
+                {"a": round(amt, 3), "due": bbd, "d": days, "open": is_open})
+
+        def _batch_sort_key(b):
+            return (not b.get("due"), b.get("due") or "9999-99-99")
+
+        rows = []
+        for pid, rec in agg.items():
+            batches = sorted(rec["batches"], key=_batch_sort_key)
+            out_batches = [{"a": b["a"], "due": b["due"], "d": b["d"]} for b in batches]
+            total_a = round(sum(b["a"] for b in batches), 3)
+            open_rows = [b for b in batches if b.get("open")]
+            pool = open_rows if open_rows else []
+            if pool:
+                best = min(pool, key=lambda b: b.get("due") or "9999-99-99")
+                due, d = best["due"], best["d"]
+            else:
+                due, d = "", None
+            rows.append({
+                "id": pid, "name": rec["name"], "u": rec["u"],
+                "a": total_a, "due": due, "d": d, "batches": out_batches,
+            })
         rows.sort(key=lambda r: (r["d"] is None, r["d"] if r["d"] is not None else 0))
         (OUT.parent / "stock.json").write_text(json.dumps(rows, ensure_ascii=False))
     except Exception:

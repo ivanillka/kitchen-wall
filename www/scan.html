@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-f">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-g">
 <title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-f">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-f">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-g">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-g">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,6 +71,7 @@
   .takeNostock{text-align:center;color:var(--muted);font-size:15px;margin:12px 0 4px}
   #editPanel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
   .facts .badge{color:var(--warn)}
+  .facts .warn{color:var(--warn)}
   a.backWall{color:var(--blue);text-decoration:none;margin-left:8px}
   a.backWall:active{opacity:.75}
   .linkbtn{display:block;width:100%;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;padding:8px 0 0;text-align:center}
@@ -192,9 +193,15 @@
         <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0.1" step="0.5"><span class="unit" id="qunit"></span></div>
         <button id="qplus" type="button">＋</button>
       </div>
+      <div class="chips" id="packChips" hidden>
+        <button class="chip pac" data-n="1" type="button">1</button>
+        <button class="chip pac" data-n="6" type="button">6</button>
+        <button class="chip pac" data-n="10" type="button">10</button>
+        <button class="chip pac" data-n="12" type="button">12</button>
+      </div>
     </div>
     <div id="dateBlock">
-      <div class="lbl">Годен до</div>
+      <div class="lbl" id="dateLbl">Годен до</div>
       <div class="daterow">
         <input id="sexp" type="date">
         <span class="duein" id="duein"></span>
@@ -221,6 +228,7 @@
       <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
       <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
       <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
+      <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
       <button class="chip" id="actEditDate" type="button" hidden>✏ Изменить дату</button>
     </div>
   </div>
@@ -314,6 +322,67 @@ function expiryDays(prod){
 }
 function stockOf(prod){
   return prod ? STOCK.find(s => s.id === prod.id || (s.name && s.name === prod.name)) : null;
+}
+function productKind(prod){
+  const u = String(prod && prod.u || "").toLowerCase();
+  const d = Number(prod && prod.d || 0);
+  const bulkUnits = ["г", "кг", "g", "kg"];
+  const isBulk = bulkUnits.indexOf(u) >= 0 && (d >= 14 || d === 0);
+  return isBulk ? "bulk" : "batch";
+}
+function rcDays(prod){
+  const d = Number(prod && prod.d || 0);
+  if (d > 0) return d;
+  const n = String(prod && prod.name || "").toLowerCase();
+  if (/картоф|potato/.test(n)) return 21;
+  if (/морков|carrot/.test(n)) return 14;
+  if (/лук|onion/.test(n)) return 30;
+  if (/яблок|apple/.test(n)) return 14;
+  if (/зелен|herb|salad|салат/.test(n)) return 7;
+  return 14;
+}
+function bulkStep(prod){
+  const u = String(prod && prod.u || "").toLowerCase();
+  if (u === "кг" || u === "kg") return 0.1;
+  return 100;
+}
+const LAST_AMT_KEY = "kw_last_amt";
+function lastAmtKey(prod){ return prod ? String(prod.id || prod.name || "") : ""; }
+function getLastAmt(prod){
+  try{
+    const m = JSON.parse(localStorage.getItem(LAST_AMT_KEY) || "{}");
+    const v = m[lastAmtKey(prod)];
+    return v != null && isFinite(+v) && +v > 0 ? +v : null;
+  }catch(e){ return null; }
+}
+function setLastAmt(prod, amount){
+  try{
+    const m = JSON.parse(localStorage.getItem(LAST_AMT_KEY) || "{}");
+    m[lastAmtKey(prod)] = amount;
+    localStorage.setItem(LAST_AMT_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+function setDateLabel(prod){
+  const lbl = $("dateLbl");
+  if (!lbl) return;
+  lbl.textContent = prod && productKind(prod) === "bulk" ? "Проверить до" : "Годен до";
+}
+function syncBatchAddPanel(prod, inStock){
+  const pack = $("packChips");
+  const ep = $("editPanel");
+  if (!pack || !ep) return;
+  const showBatchAdd = prod && !inStock && productKind(prod) === "batch";
+  pack.hidden = !showBatchAdd;
+  if (showBatchAdd){
+    ep.hidden = false;
+    $("qtyBlock").hidden = false;
+    $("dateBlock").hidden = false;
+    $("editSave").hidden = true;
+    const last = getLastAmt(prod);
+    if (last) $("sqty").value = last;
+  } else if (!sheetEditOpen && prod && inStock){
+    ep.hidden = true;
+  }
 }
 
 // Everything the scanner knows in memory survives a reload / a page switch (the wall opens the scanner
@@ -494,8 +563,26 @@ function sheetFactsHtml(prod, st){
   const f = [];
   if (st && st.a > 0){
     const u = st.u || (prod && prod.u) || 'шт';
-    f.push('в запасе: ' + st.a + ' ' + u);
-    if (st.due) f.push('до ' + fmtDue(st.due));
+    const kind = prod ? productKind(prod) : "batch";
+    if (kind === "bulk"){
+      let line = 'в запасе ≈ ' + st.a + ' ' + u;
+      if (st.due){
+        if (st.d != null && st.d <= 0) line += ' · <span class="warn">пора проверить</span>';
+        else line += ' · проверить до ' + fmtDue(st.due);
+      }
+      f.push(line);
+    } else {
+      const batches = (st.batches || []).filter(b => b.a > 0);
+      if (batches.length > 1){
+        const parts = batches.slice(0, 3).map(b => b.a + ' до ' + fmtDue(b.due));
+        let line = 'в запасе: ' + st.a + ' ' + u + ' · ' + parts.join(' · ');
+        if (batches.length > 3) line += ' · …';
+        f.push(line);
+      } else {
+        f.push('в запасе: ' + st.a + ' ' + u);
+        if (st.due) f.push('до ' + fmtDue(st.due));
+      }
+    }
   } else if (prod){
     f.push('<span class="badge">есть в справочнике · нет в запасе</span>');
     if (prod.d) f.push('срок ' + prod.d + ' дн');
@@ -566,38 +653,76 @@ function setEditPanel(open, opts){
 function applyDecisionCard(prod){
   const st = stockOf(prod);
   const inStock = prod && st && st.a > 0;
-  const ids = ['actEat','actOpen','actAdd','actEdit','actRecount','actMore','actEditDate','openToggle','takeNoStock'];
+  const bulk = prod && productKind(prod) === "bulk";
+  const ids = ['actEat','actOpen','actAdd','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock'];
   ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('heroRow').classList.remove('single');
   $('locbtn').hidden = false;
   openToggleOn = false;
   sheetEditOpen = false;
+  setDateLabel(prod);
+  if ($('packChips')) $('packChips').hidden = true;
   if (prod && inStock){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
     $('sqty').value = st.a;
     if (st.due) $('sexp').value = String(st.due).slice(0, 10);
     setEditPanel(false);
     $('locbtn').hidden = true;
+    const step = bulk ? bulkStep(prod) : 1;
+    const u = st.u || prod.u || 'шт';
     $('actEat').hidden = false;
-    $('actOpen').hidden = false;
-    $('actEdit').hidden = false;
-    $('actRecount').hidden = false;
-    $('actMore').hidden = false;
+    $('actEat').textContent = bulk ? ('🍽 −' + step + ' ' + u) : '🍽 −1';
+    if (bulk){
+      $('actOpen').hidden = false;
+      $('actOpen').textContent = '✓ проверить ок';
+      $('actOpen').className = 'btn hero';
+      $('actEdit').hidden = false;
+      $('actEdit').textContent = '✏ остаток';
+      $('actRecount').hidden = false;
+      $('actRefill').hidden = false;
+      if (!scanModeTake) $('heroRow').classList.remove('single');
+    } else {
+      $('actOpen').hidden = false;
+      $('actOpen').textContent = '📂 Открыл';
+      $('actOpen').className = 'btn hero';
+      $('actEdit').hidden = false;
+      $('actEdit').textContent = '✏ Изменить';
+      $('actRecount').hidden = false;
+      $('actMore').hidden = false;
+    }
     if (scanModeTake){
       $('actOpen').hidden = true;
       $('actEdit').hidden = true;
       $('actRecount').hidden = true;
       $('actMore').hidden = true;
+      $('actRefill').hidden = true;
       $('heroRow').classList.add('single');
     }
   } else if (prod){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
-    $('sexp').value = addDays(expiryDays(prod).shelfDays);
+    if (bulk){
+      $('sexp').value = addDays(rcDays(prod));
+    } else {
+      $('sexp').value = addDays(expiryDays(prod).shelfDays);
+    }
     setEditPanel(false);
+    syncBatchAddPanel(prod, false);
     $('actAdd').hidden = false;
-    $('openToggle').hidden = false;
-    $('actEditDate').hidden = false;
-    refreshOpenToggle();
+    const u = prod.u || 'шт';
+    if (bulk){
+      const step = bulkStep(prod);
+      $('actAdd').textContent = '＋ Добавить ' + step + ' ' + u;
+      $('sqty').value = step;
+      $('openToggle').hidden = true;
+      $('actEditDate').hidden = false;
+    } else {
+      $('actAdd').textContent = '＋ Добавить 1 шт';
+      const last = getLastAmt(prod);
+      if (last) $('sqty').value = last;
+      $('openToggle').hidden = false;
+      $('actEditDate').hidden = false;
+      refreshOpenToggle();
+    }
     if (scanModeTake){
       $('actAdd').hidden = true;
       $('openToggle').hidden = true;
@@ -610,7 +735,14 @@ function applyDecisionCard(prod){
     setEditPanel(false);
     $('editSave').hidden = true;
     $('actAdd').hidden = false;
+    $('actAdd').textContent = '＋ Добавить 1 шт';
     $('openToggle').hidden = false;
+    if (newUnit === 2){
+      $('packChips').hidden = false;
+      $('editPanel').hidden = false;
+      $('qtyBlock').hidden = false;
+      $('dateBlock').hidden = false;
+    }
     refreshOpenToggle();
   }
   updDueIn();
@@ -618,7 +750,7 @@ function applyDecisionCard(prod){
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
   const st = stockOf(prod);
-  ['actAdd','actOpen','actEdit','actRecount','actMore','openToggle','actEditDate'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  ['actAdd','actOpen','actEdit','actRecount','actMore','actRefill','openToggle','actEditDate'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('takeNoStock').hidden = true;
   if (prod && st && st.a > 0){
     $('actEat').hidden = false;
@@ -672,7 +804,11 @@ async function openSheet(prod, nameOverride, code, off){
   updDueIn();
   if (typeof saveScanDraft === 'function') saveScanDraft();
   $('sres').textContent = ''; $('sres').className = 'sres';
-  $('sqty').value = prod && stockOf(prod) && stockOf(prod).a > 0 ? stockOf(prod).a : (qbulk ? 500 : 1);
+  const st0 = prod && stockOf(prod);
+  if (st0 && st0.a > 0) $('sqty').value = st0.a;
+  else if (prod && productKind(prod) === "bulk") $('sqty').value = bulkStep(prod);
+  else $('sqty').value = (prod && getLastAmt(prod)) || (qbulk ? 500 : 1);
+  setDateLabel(prod);
   applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
   $('stock').classList.add('on');
@@ -693,6 +829,11 @@ document.querySelectorAll('#datechips .chip').forEach(b => b.onclick = () => {
 
 $('qminus').onclick = () => { const el = $('sqty'); let v = parseFloat(String(el.value).replace(',', '.')) || qmin; el.value = Math.max(qmin, Math.round((v - qstep) * 10) / 10); };
 $('qplus').onclick = () => { const el = $('sqty'); let v = parseFloat(String(el.value).replace(',', '.')) || 0; el.value = Math.round((v + qstep) * 10) / 10; };
+document.querySelectorAll('#packChips .pac').forEach(b => b.onclick = () => {
+  $('sqty').value = b.dataset.n;
+  document.querySelectorAll('#packChips .pac').forEach(x => x.classList.toggle('sel', x === b));
+  touchActivity();
+});
 
 $('sname').addEventListener('input', () => {
   if (current) return;
@@ -1027,9 +1168,29 @@ function zxHints(hard){
 // ---------- save / undo ----------
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
-$('actAdd').onclick = () => { $('sqty').value = 1; touchActivity(); saveStock(false); };
-$('actOpen').onclick = () => { $('sqty').value = 1; touchActivity(); saveStock(true); };
-$('actEat').onclick = () => { touchActivity(); doConsume(1); };
+$('actAdd').onclick = () => {
+  if (current && productKind(current) === "bulk"){
+    $('sqty').value = bulkStep(current);
+    if (!$('sexp').value) $('sexp').value = addDays(rcDays(current));
+  } else if (current){
+    const last = getLastAmt(current);
+    $('sqty').value = last || parseFloat($('sqty').value) || 1;
+  } else { $('sqty').value = 1; }
+  touchActivity(); saveStock(false);
+};
+$('actOpen').onclick = () => {
+  if (current && productKind(current) === "bulk" && stockOf(current) && stockOf(current).a > 0){
+    touchActivity(); doBulkCheck();
+    return;
+  }
+  $('sqty').value = 1; touchActivity(); saveStock(true);
+};
+$('actEat').onclick = () => {
+  touchActivity();
+  const amt = (current && productKind(current) === "bulk") ? bulkStep(current) : 1;
+  doConsume(amt);
+};
+$('actRefill').onclick = () => { touchActivity(); doBulkRefill(); };
 $('actEdit').onclick = () => { touchActivity(); setEditPanel(!sheetEditOpen); };
 $('actRecount').onclick = () => { touchActivity(); setEditPanel(true, 'recount'); try{ $('sqty').focus(); }catch(e){} };
 $('actEditDate').onclick = () => { touchActivity(); setEditPanel(true, 'date'); try{ $('sexp').focus(); }catch(e){} };
@@ -1082,6 +1243,7 @@ async function saveStock(openMode, opts){
     }
     if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
     if (out.ok){
+      if (!openMode && current && productKind(current) === "batch") setLastAmt(current, amount);
       await loadStockNow();
       loadExpiring();
       let msg = openMode
@@ -1155,6 +1317,49 @@ $('undo').onclick = async () => {
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; }
 };
 function fmtDue(s){ if(!s) return ''; const m = String(s).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'.'+m[2] : s; }
+
+async function pollRedate(started){
+  for (let i = 0; i < 20; i++){
+    await new Promise(w => setTimeout(w, 500));
+    try{
+      const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+      if (j && j.ts && j.action === 'redate' && new Date(j.ts).getTime() >= started - 1500) return j;
+    }catch(e){}
+  }
+  return null;
+}
+async function doBulkRedate(date, addAmount, okPrefix){
+  if (!current) return;
+  const res = $('sres');
+  res.className = 'sres'; res.textContent = addAmount ? 'Пополняю…' : 'Сохраняю…';
+  const started = Date.now();
+  const body = {barcode: lastCode || '', name: current.name, date};
+  if (addAmount) body.add = addAmount;
+  try{
+    const r = await fetch('/api/webhook/kitchen_redate_9b3f6c2a71d4', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; return; }
+    const out = await pollRedate(started);
+    if (!out || !out.ok){ res.textContent = 'Ошибка: ' + ((out && out.error) || 'нет ответа'); res.className = 'sres err'; return; }
+    await loadStockNow();
+    loadExpiring();
+    const due = out.due || date;
+    res.textContent = okPrefix + (due ? fmtDue(due) : '');
+    res.className = 'sres ok';
+    vibrate(40);
+    if (window.FX && FX.done) FX.done();
+    $('sheetFacts').innerHTML = sheetFactsHtml(current, stockOf(current));
+    applyDecisionCard(current);
+  }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; }
+}
+function doBulkCheck(){
+  const date = addDays(rcDays(current));
+  doBulkRedate(date, '', 'проверено · до ');
+}
+function doBulkRefill(){
+  const step = bulkStep(current);
+  const date = addDays(rcDays(current));
+  doBulkRedate(date, step, 'пополнено · до ');
+}
 
 // ---------- eat (consume) ----------
 async function doConsume(amt){
@@ -1332,7 +1537,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-f', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-g', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1475,8 +1680,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-f"></script>
-<script src="fx.js?v=2026-12-23-f"></script>
+<script src="mascot.js?v=2026-12-23-g"></script>
+<script src="fx.js?v=2026-12-23-g"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

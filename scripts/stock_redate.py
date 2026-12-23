@@ -2,7 +2,7 @@
 """Change best-before date on an in-stock Grocy entry from the kitchen scanner.
 
 Called by HA shell_command kitchen_stock_redate:
-  stock_redate.py '<barcode>' '<name>' '<new_date YYYY-MM-DD>'
+  stock_redate.py '<barcode>' '<name>' '<new_date YYYY-MM-DD>' ['<add_amount>']
 Finds the product by barcode else by exact name, picks a stock entry (open first,
 else earliest best_before_date), GET+PUT stock/entry/{id} with full body.
 Writes /config/www/kitchen/last_add.json with action=redate.
@@ -69,6 +69,7 @@ def main():
     barcode = sys.argv[1] if len(sys.argv) > 1 else ""
     name = sys.argv[2] if len(sys.argv) > 2 else ""
     new_date = (sys.argv[3] if len(sys.argv) > 3 else "").strip()
+    add_amount = sys.argv[4] if len(sys.argv) > 4 else ""
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", new_date):
         return write_result(False, error="date must be YYYY-MM-DD")
     try:
@@ -97,8 +98,18 @@ def main():
         if not entry_id:
             return write_result(False, error="stock entry has no id")
         full = api(f"stock/entry/{entry_id}")
+        amount = float(full["amount"])
+        add_amt = 0.0
+        if add_amount:
+            try:
+                add_f = float(str(add_amount).replace(",", "."))
+                if add_f > 0:
+                    amount = round(amount + add_f, 3)
+                    add_amt = add_f
+            except ValueError:
+                pass
         payload = {
-            "amount": full["amount"],
+            "amount": amount,
             "best_before_date": new_date,
             "location_id": full["location_id"],
             "open": bool(full.get("open")),
@@ -106,7 +117,7 @@ def main():
             "purchased_date": full.get("purchased_date"),
         }
         api(f"stock/entry/{entry_id}", "PUT", payload)
-        return write_result(True, product_id=pid, name=prod["name"], due=new_date)
+        return write_result(True, product_id=pid, name=prod["name"], due=new_date, add=add_amt)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
     except Exception as e:
