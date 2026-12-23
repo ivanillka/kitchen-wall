@@ -708,6 +708,42 @@ def check_shop_tags() -> list[str]:
     return errors
 
 
+def check_cooking_mode() -> list[str]:
+    """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
+    errors: list[str] = []
+    cook_py = SCRIPTS / "cooking.py"
+    if not cook_py.is_file():
+        errors.append("scripts/cooking.py: missing")
+    elif "cooking.json" not in cook_py.read_text(encoding="utf-8"):
+        errors.append("scripts/cooking.py: cooking.json path missing")
+    pkg = PACKAGES / "kitchen_cooking.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_cooking.yaml: missing")
+    else:
+        text = pkg.read_text(encoding="utf-8")
+        for needle in (
+            "kitchen_cookstart_3e9a5c7b1d24",
+            "kitchen_cookdone_9d4a1f7c2e58",
+            "kitchen_cookclear_5c8e2b6f4a71",
+        ):
+            if needle not in text:
+                errors.append(f"packages/kitchen_cooking.yaml: {needle} missing")
+    clog = PACKAGES / "kitchen_cook_log.yaml"
+    if clog.is_file() and "kitchen_cooking" not in clog.read_text(encoding="utf-8"):
+        errors.append("packages/kitchen_cook_log.yaml: kitchen_cooking action missing")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("cooking.json", "cookBanner", "cookReview"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (cooking mode)")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    if "kitchen_cookstart_3e9a5c7b1d24" not in cook:
+        errors.append("www/cook.html: kitchen_cookstart_3e9a5c7b1d24 missing")
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    if "offAo" not in scan:
+        errors.append("www/scan.html: offAo missing")
+    return errors
+
+
 def check_fridge_quick_mark() -> list[str]:
     """Fridge quick-mark: take sheet, deep links, post-close hint."""
     errors: list[str] = []
@@ -800,6 +836,7 @@ CHECKS = [
     ("fridge-quick-mark", check_fridge_quick_mark),
     ("scan-flow", check_scan_flow),
     ("shop-tags", check_shop_tags),
+    ("cooking-mode", check_cooking_mode),
 ]
 
 
