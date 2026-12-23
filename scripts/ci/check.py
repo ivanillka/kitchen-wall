@@ -31,7 +31,7 @@ PACKAGES = ROOT / "packages"
 RUNTIME_FILES = {
     "kitchen.json", "products.json", "stock.json", "match.json", "stats.json", "recipes.json",
     "map.json", "vision.json", "baby.json", "last_add.json", "recipe_find.json", "version.json",
-    "wall_card.json", "announce.json", "wall-token.txt",
+    "wall_card.json", "announce.json", "wall-token.txt", "scan_history.json",
 }
 
 # Never in a public repo. Placeholders documented in README stay allowed.
@@ -653,6 +653,9 @@ def check_scan_flow() -> list[str]:
     body = scan.read_text(encoding="utf-8")
     for needle, why in [
         ("kitchen_redate_9b3f6c2a71d4", "redate webhook missing"),
+        ("scan_history.json", "scan_history.json fetch missing"),
+        ("loadHistoryNow", "loadHistoryNow() missing"),
+        ("function histFor", "histFor() helper missing"),
         ("function stockOf", "stockOf() helper missing"),
         ('id="actEat"', "actEat button missing"),
         ('id="actAdd"', "actAdd button missing"),
@@ -666,6 +669,15 @@ def check_scan_flow() -> list[str]:
             errors.append(f"www/scan.html: {why}")
     if not (SCRIPTS / "stock_redate.py").is_file():
         errors.append("scripts/stock_redate.py: missing")
+    else:
+        redate_body = (SCRIPTS / "stock_redate.py").read_text(encoding="utf-8")
+        if "stock/entry/" not in redate_body:
+            errors.append("scripts/stock_redate.py: must use stock/entry/ API")
+    hist = SCRIPTS / "scan_history.py"
+    if not hist.is_file():
+        errors.append("scripts/scan_history.py: missing")
+    elif "def main" not in hist.read_text(encoding="utf-8"):
+        errors.append("scripts/scan_history.py: def main missing")
     pkg = PACKAGES / "kitchen_stock.yaml"
     if pkg.is_file() and "kitchen_stock_redate" not in pkg.read_text(encoding="utf-8"):
         errors.append("packages/kitchen_stock.yaml: kitchen_stock_redate missing")
