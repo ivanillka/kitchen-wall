@@ -10,6 +10,7 @@ CLI: cook_timers.py <op> [args...]
   due
   ack <id>
   clear <key_b64>
+  brief
 """
 from __future__ import annotations
 
@@ -210,6 +211,54 @@ def cmd_ack(tid: str) -> int:
     return 0
 
 
+def fmt_left(sec: int) -> str:
+    sec = max(0, int(sec))
+    return f"{sec // 60}:{sec % 60:02d}"
+
+
+def cmd_brief() -> int:
+    data = read_state()
+    now = now_ms()
+    due = data.get("due")
+    due_id = ""
+    if isinstance(due, dict) and due.get("id"):
+        due_id = str(due.get("id") or "")
+    by_id: dict[str, dict] = {}
+    for t in data.get("timers") or []:
+        if isinstance(t, dict) and t.get("id"):
+            by_id[str(t.get("id") or "")] = t
+    parts: list[str] = []
+    shown: set[str] = set()
+    for t in data.get("timers") or []:
+        if not isinstance(t, dict) or not t.get("id"):
+            continue
+        tid = str(t.get("id") or "")
+        label = str(t.get("label") or "таймер")
+        if t.get("paused"):
+            parts.append(f"{label} (пауза)")
+            shown.add(tid)
+            continue
+        try:
+            ends = int(t.get("endsAt") or 0)
+        except (TypeError, ValueError):
+            ends = 0
+        if due_id and tid == due_id:
+            parts.append(f"{label} {fmt_left(0)}")
+            shown.add(tid)
+        elif ends > now:
+            left_sec = max(0, (ends - now + 999) // 1000)
+            parts.append(f"{label} {fmt_left(left_sec)}")
+            shown.add(tid)
+    if due_id and due_id not in shown:
+        t = by_id.get(due_id)
+        label = str((due or {}).get("label") or "таймер")
+        if t:
+            label = str(t.get("label") or label)
+        parts.append(f"{label} {fmt_left(0)}")
+    print("таймеров нет" if not parts else ", ".join(parts))
+    return 0
+
+
 def cmd_clear(key_b64: str) -> int:
     key = d64(key_b64)
     data = read_state()
@@ -239,12 +288,16 @@ def main() -> int:
             return cmd_ack(args[1])
         if op == "clear":
             return cmd_clear(args[1])
+        if op == "brief":
+            return cmd_brief()
     except Exception:
         if op == "due":
             print(json.dumps({"id": ""}, ensure_ascii=False))
         return 0
     if op == "due":
         print(json.dumps({"id": ""}, ensure_ascii=False))
+    if op == "brief":
+        print("таймеров нет")
     return 0
 
 

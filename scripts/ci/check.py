@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-a"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-b"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
@@ -1123,6 +1123,44 @@ def check_cook_voice_cmds() -> list[str]:
     return errors
 
 
+def check_cook_voice_extras() -> list[str]:
+    """Hands-free cook Q&A: timer left, step ingredients, silence announce."""
+    errors: list[str] = []
+    if not (SCRIPTS / "ks_cmd.py").is_file():
+        errors.append("scripts/ks_cmd.py: missing")
+    timers_pkg = PACKAGES / "kitchen_cook_timers.yaml"
+    if timers_pkg.is_file():
+        t = timers_pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_cook_timers_left", "cook_timers.py brief"):
+            if needle not in t:
+                errors.append(f"packages/kitchen_cook_timers.yaml: {needle} missing")
+    state_pkg = PACKAGES / "kitchen_cook_state.yaml"
+    if state_pkg.is_file():
+        if "kitchen_cook_step_use" not in state_pkg.read_text(encoding="utf-8"):
+            errors.append("packages/kitchen_cook_state.yaml: kitchen_cook_step_use missing")
+    voice_pkg = PACKAGES / "kitchen_cook_voice_cmds.yaml"
+    if voice_pkg.is_file():
+        vt = voice_pkg.read_text(encoding="utf-8")
+        for needle in (
+            "kitchen_cook_voice_time_left",
+            "kitchen_cook_voice_step_what",
+            "kitchen_cook_voice_stop",
+            "announceStop",
+        ):
+            if needle not in vt:
+                errors.append(f"packages/kitchen_cook_voice_cmds.yaml: {needle} missing")
+    timers_py = SCRIPTS / "cook_timers.py"
+    if timers_py.is_file() and "brief" not in timers_py.read_text(encoding="utf-8"):
+        errors.append("scripts/cook_timers.py: brief op missing")
+    state_py = SCRIPTS / "cook_state.py"
+    if state_py.is_file() and "use_b64" not in state_py.read_text(encoding="utf-8"):
+        errors.append("scripts/cook_state.py: use_b64 arg missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    if "cookStepUseText" not in cook:
+        errors.append("www/cook.html: cookStepUseText missing")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -1271,6 +1309,7 @@ CHECKS = [
     ("cook-timers", check_cook_timers),
     ("cook-state", check_cook_state),
     ("cook-voice-cmds", check_cook_voice_cmds),
+    ("cook-voice-extras", check_cook_voice_extras),
     ("cook-vision", check_cook_vision),
     ("cook-assistant", check_cook_assistant),
     ("scale-step-text", check_scale_step_text),
