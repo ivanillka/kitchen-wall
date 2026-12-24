@@ -796,6 +796,9 @@ def check_cook_assistant() -> list[str]:
         "inlineTimerLabel",
         "−1 мин",
         "paused",
+        "cookTouch",
+        "cookSwipeEnd",
+        "cookSilenceRingingTimers",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
