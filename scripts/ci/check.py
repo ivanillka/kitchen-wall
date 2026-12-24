@@ -672,6 +672,9 @@ def check_scan_flow() -> list[str]:
         ('id="editPanel"', "editPanel missing"),
         ('id="backWall"', "backWall link missing"),
         ('location.href = "wall.html"', "idle auto-return to wall missing"),
+        ("camUi", "fullscreen cam overlay missing"),
+        ("setLiveUi", "setLiveUi() missing"),
+        ("body.live", "body.live fullscreen CSS missing"),
     ]:
         if needle not in body:
             errors.append(f"www/scan.html: {why}")
