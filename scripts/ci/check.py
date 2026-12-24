@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-d"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-e"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
@@ -868,7 +868,7 @@ def check_cook_assistant() -> list[str]:
         "durationsIn",
         "timer-inline",
         "inlineTimerLabel",
-        "−1 мин",
+        "ic('minus'",
         "paused",
         "cookTouch",
         "cookSwipeEnd",
@@ -1318,6 +1318,28 @@ def check_templates() -> list[str]:
     return errors
 
 
+def check_chrome_icons() -> list[str]:
+    """Stroke SVG sprite (www/icons.js) wired into wall + cook chrome."""
+    errors: list[str] = []
+    icons = WWW / "icons.js"
+    if not icons.is_file():
+        errors.append("www/icons.js: missing")
+    else:
+        body = icons.read_text(encoding="utf-8")
+        for needle in ("window.ic", "i-timer", "kwIcons"):
+            if needle not in body:
+                errors.append(f"www/icons.js: {needle} missing")
+    ui = (WWW / "ui.css").read_text(encoding="utf-8")
+    if ".ico.sm" not in ui:
+        errors.append("www/ui.css: .ico.sm missing")
+    ver = "icons.js?v=2026-12-24-e"
+    for name in ("wall.html", "cook.html"):
+        text = (WWW / name).read_text(encoding="utf-8")
+        if ver not in text:
+            errors.append(f"www/{name}: {ver} missing")
+    return errors
+
+
 def check_unified_style() -> list[str]:
     """Shared ui.css, docs/STYLE.md, and page links."""
     errors: list[str] = []
@@ -1382,6 +1404,7 @@ CHECKS = [
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
     ("templates", check_templates),
+    ("chrome-icons", check_chrome_icons),
     ("unified-style", check_unified_style),
     ("fridge-quick-mark", check_fridge_quick_mark),
     ("scan-flow", check_scan_flow),
