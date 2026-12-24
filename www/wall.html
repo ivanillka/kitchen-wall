@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-m">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-m">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-n">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -905,10 +905,11 @@
   #scr-kitchen{overflow:hidden; padding:0; gap:0;}
   #scr-kitchen .k-mid{
     flex:1 1 auto; min-height:0;
-    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:1.08fr 1fr;
+    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:0.95fr 1.05fr;
     gap:10px; padding:8px 16px 4px; align-content:stretch;
   }
   #scr-kitchen .ct-tile{padding:12px 14px;}
+  #scr-kitchen .k-shop-panel.ct-tile{padding:14px 16px;}
   #scr-kitchen #menuHero{grid-column:1 / span 2; grid-row:1;}
   #scr-kitchen .k-exp-panel{grid-column:3; grid-row:1;}
   #scr-kitchen .k-rec-col{grid-column:1; grid-row:2;}
@@ -949,8 +950,15 @@
     flex:1 1 auto; min-height:0; overflow:hidden;
     align-content:flex-start;
   }
-  #scr-kitchen .k-sec .shopclear,#scr-kitchen #shopClear{
-    color:rgba(241,243,246,.56); font-size:12px; font-weight:500;
+  #scr-kitchen .k-shop-panel{display:flex; flex-direction:column; min-height:0;}
+  #scr-kitchen .k-shop-panel .ct-kicker.k-sec{
+    flex-wrap:nowrap; max-height:26px; margin-bottom:4px; gap:8px; min-width:0;
+  }
+  #scr-kitchen .k-shop-panel .ct-kicker .n{margin-left:6px; flex:0 0 auto;}
+  #scr-kitchen .k-shop-panel .k-sec .shopclear,#scr-kitchen .k-shop-panel #shopClear{
+    margin-left:auto; flex:0 0 auto; white-space:nowrap;
+    color:rgba(241,243,246,.56); font-size:11.5px; font-weight:500;
+    min-height:0; padding:0; border-radius:0;
   }
   #scr-kitchen .k-sec{margin-bottom:6px;}
   #scr-kitchen .k-sec h3{font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--ct-mut); font-weight:500;}
@@ -967,18 +975,25 @@
   #scr-kitchen .k-rec-col{display:flex; flex-direction:column; min-height:0;}
   #scr-kitchen #recipes-more{font-size:11.5px; color:var(--ct-dim); padding-top:2px; flex:0 0 auto;}
   #scr-kitchen #shopping-list{
-    flex:1 1 auto; min-height:0; overflow:hidden; margin-top:4px;
+    flex:1 1 auto; min-height:0; overflow:hidden; margin-top:2px;
   }
   #scr-kitchen #shopping-list .todo-row{
-    height:30px; min-height:30px; font-size:14px; font-weight:600;
+    height:28px; min-height:28px; font-size:13.5px; font-weight:600;
+  }
+  #scr-kitchen #shopping-list .todo-row:nth-of-type(n+5){display:none;}
+  #scr-kitchen .k-shop-panel:has(#shopping-list .todo-row) #shop-more{display:none;}
+  #scr-kitchen .k-shop-panel #shop-more{font-size:11px; flex:0 0 auto; margin-top:2px;}
+  #scr-kitchen .k-shopadd{
+    margin-top:6px; height:32px; min-height:32px; flex:0 0 auto; gap:6px;
   }
   #scr-kitchen .k-shopadd input{
-    height:36px; min-height:36px; border-radius:999px;
+    height:32px; min-height:32px; border-radius:999px;
     background:rgba(255,255,255,.06); border:1px solid var(--ct-line);
+    font-size:13px;
   }
   #scr-kitchen .k-shopadd button{
-    width:36px; height:36px; min-height:36px; border-radius:999px;
-    background:var(--ct-chip); border:0; color:var(--fg); font-size:18px;
+    width:32px; height:32px; min-height:32px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--fg); font-size:17px;
   }
   #scr-kitchen .k-lamp-tile .k-lamp{
     margin:0; flex:1 1 auto; flex-direction:column; align-items:flex-start; gap:6px;
@@ -1071,6 +1086,8 @@
   #scr-baby .bcal-row .dish{font-size:14.5px;}
   #scr-baby .bcal-row.today{background:rgba(255,255,255,.06); border:1px solid var(--ct-line); border-radius:12px;}
   #scr-baby .b-dress-val{font-size:14px; font-weight:600; margin-top:4px;}
+  #scr-baby .b-cam-tile{cursor:pointer;}
+  #scr-baby .b-cam-hint{margin-left:auto; font-size:11px; color:var(--ct-dim); white-space:nowrap;}
   #scr-baby #gab-cam{font-size:12px; color:var(--ct-mut); flex:1 1 auto; min-height:0; margin-top:4px;}
   #scr-baby #gab-cam img{
     display:block !important; width:100% !important; max-width:none !important;
@@ -1085,6 +1102,17 @@
     #scr-kitchen .k-mid, #scr-baby .b-body{grid-template-columns:1fr;}
     #scr-kitchen #menuHero, #scr-baby .b-lead{grid-column:1;}
   }
+  .cam-zoom{
+    position:fixed; inset:0; z-index:80; background:rgba(6,8,11,.92);
+    display:none; align-items:center; justify-content:center; padding:18px;
+  }
+  .cam-zoom.on{display:flex;}
+  .cam-zoom-in{display:flex; flex-direction:column; align-items:center; max-width:100%; max-height:100%;}
+  .cam-zoom img{
+    max-width:100%; max-height:calc(100vh - 70px); width:auto; height:auto;
+    object-fit:contain; border-radius:18px; box-shadow:0 24px 60px rgba(0,0,0,.6);
+  }
+  .cam-zoom-cap{margin-top:10px; text-align:center; color:var(--mut); font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -1276,8 +1304,8 @@
           </div>
           <div id="gab-cal"></div>
         </div>
-        <div class="ct-tile ct-violet b-cam-tile">
-          <div class="ct-kicker"><span class="ct-sq" data-ic="camera"></span><span>Камера Tapo</span></div>
+        <div class="ct-tile ct-violet b-cam-tile" role="button" tabindex="0" aria-label="Камера Tapo: нажми, чтобы увеличить">
+          <div class="ct-kicker"><span class="ct-sq" data-ic="camera"></span><span>Камера Tapo</span><span class="b-cam-hint">нажми, чтобы увеличить</span></div>
           <div id="gab-cam" class="gab-cam-wrap">…</div>
         </div>
         <div class="ct-tile ct-sage b-dress-tile">
@@ -1527,9 +1555,11 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-m"></script>
-<script src="fx.js?v=2026-12-24-m"></script>
-<script src="icons.js?v=2026-12-24-m"></script>
+<div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
+
+<script src="mascot.js?v=2026-12-24-n"></script>
+<script src="fx.js?v=2026-12-24-n"></script>
+<script src="icons.js?v=2026-12-24-n"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2923,6 +2953,7 @@ function tickClock(){
 let current = "kitchen";
 function show(scr, opts){
   opts = opts || {};
+  if (scr !== current) closeCamZoom();
   if (scr !== current && window.FX && FX.swoosh && opts.swoosh !== false) FX.swoosh();
   current = scr;
   mascotAwake = false;
@@ -4681,7 +4712,59 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-m";
+const WALL_VER = "2026-12-24-n";
+function babyCamEntityPic(){
+  const cst = HA.states && HA.states["camera.baby_c210"];
+  if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
+  return cst.attributes.entity_picture || "";
+}
+let camZoomIv = null;
+function closeCamZoom(){
+  const z = $("#camZoom"), img = $("#camZoomImg"), cap = $("#camZoomCap");
+  if (!z) return;
+  z.classList.remove("on");
+  z.setAttribute("aria-hidden", "true");
+  if (camZoomIv) { clearInterval(camZoomIv); camZoomIv = null; }
+  if (img) { img.src = ""; img.hidden = true; }
+  if (cap) cap.textContent = "Камера Tapo · живой кадр · нажми, чтобы закрыть";
+}
+function refreshCamZoomImg(){
+  const img = $("#camZoomImg"), cap = $("#camZoomCap");
+  if (!img || !$("#camZoom") || !$("#camZoom").classList.contains("on")) return;
+  const cpic = babyCamEntityPic();
+  if (!cpic) {
+    img.hidden = true; img.src = "";
+    if (cap) cap.textContent = "камера недоступна";
+    return;
+  }
+  img.hidden = false;
+  if (cap) cap.textContent = "Камера Tapo · живой кадр · нажми, чтобы закрыть";
+  img.src = cpic + "&ts=" + Date.now();
+}
+function openCamZoom(){
+  const z = $("#camZoom");
+  if (!z) return;
+  refreshCamZoomImg();
+  z.classList.add("on");
+  z.setAttribute("aria-hidden", "false");
+  if (camZoomIv) clearInterval(camZoomIv);
+  camZoomIv = setInterval(refreshCamZoomImg, 3500);
+  if (window.FX && FX.tap) FX.tap();
+}
+(function(){
+  const tile = document.querySelector("#scr-baby .b-cam-tile");
+  const cam = $("#gab-cam");
+  const z = $("#camZoom");
+  function onOpen(ev){
+    if (ev.target.closest(".b-cam-hint, .ct-sq, .ct-kicker, #gab-cam, #gab-cam img, .b-cam-tile")) {
+      ev.preventDefault();
+      openCamZoom();
+    }
+  }
+  if (tile) tile.addEventListener("click", onOpen);
+  if (cam) cam.addEventListener("click", (ev) => { ev.stopPropagation(); openCamZoom(); });
+  if (z) z.addEventListener("click", () => closeCamZoom());
+})();
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
@@ -4695,6 +4778,7 @@ setInterval(async () => {
 $("#appback").onclick = closeApp;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if ($("#camZoom") && $("#camZoom").classList.contains("on")) { closeCamZoom(); return; }
   if ($("#lampPanel") && !$("#lampPanel").hidden) { lampClosePanel(); return; }
   if ($("#babyReactionSheet") && !$("#babyReactionSheet").hidden) { babyCloseReaction(); return; }
   if ($("#kitchenTimerPop") && !$("#kitchenTimerPop").hidden) { $("#kitchenTimerPop").hidden = true; return; }
