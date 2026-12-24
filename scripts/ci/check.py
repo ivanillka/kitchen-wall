@@ -893,6 +893,25 @@ def check_cook_timers() -> list[str]:
     return errors
 
 
+def check_cook_voice_cmds() -> list[str]:
+    """Cook overlay voice commands: mailbox script, HA package, cook.html poller."""
+    errors: list[str] = []
+    for rel in ("scripts/cook_cmd.py", "packages/kitchen_cook_voice_cmds.yaml"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("cook_cmd.json", "applyCookCmd", "cookCmdSeen"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook voice cmds)")
+    pkg = PACKAGES / "kitchen_cook_voice_cmds.yaml"
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_cook_voice_next", "set_conversation_response"):
+            if needle not in text:
+                errors.append(f"packages/kitchen_cook_voice_cmds.yaml: {needle} missing")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -1039,6 +1058,7 @@ CHECKS = [
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
     ("cook-timers", check_cook_timers),
+    ("cook-voice-cmds", check_cook_voice_cmds),
     ("cook-assistant", check_cook_assistant),
     ("staples-batches", check_staples_batches),
 ]
