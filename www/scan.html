@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v28</title>
+<title>Сканер v29</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -72,8 +72,23 @@
   .heroRow.single{grid-template-columns:1fr}
   .hero{padding:12px 6px!important;font-size:15px;min-height:44px}
   #actRemove{min-height:44px;padding:12px 6px;border-radius:var(--r-sm);border:1px solid #6b1e2b;background:rgba(107,30,43,.22);color:var(--fg);font-size:15px;font-weight:600}
-  #sheetMore{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:13px}
+  #sheetHero{width:100%;height:132px;border-radius:16px;overflow:hidden;margin-bottom:10px;position:relative}
+  #sheetHeroImg{width:100%;height:100%;object-fit:cover;display:block}
+  .sheet-hero-emoji{width:100%;height:132px;border-radius:16px;display:grid;place-items:center;font-size:56px;line-height:1}
+  .ct-warm{background:radial-gradient(120% 130% at 85% 20%, rgba(224,166,86,.42) 0%, rgba(150,104,48,.24) 34%, rgba(38,30,22,.92) 78%)}
+  .ct-blue{background:radial-gradient(120% 130% at 85% 20%, rgba(96,146,226,.42) 0%, rgba(56,94,170,.24) 36%, rgba(24,30,44,.94) 80%)}
+  .ct-red{background:radial-gradient(120% 130% at 85% 20%, rgba(226,110,92,.40) 0%, rgba(158,72,58,.22) 36%, rgba(40,24,22,.94) 80%)}
+  .ct-sage{background:radial-gradient(120% 130% at 85% 20%, rgba(106,178,150,.40) 0%, rgba(66,122,104,.22) 36%, rgba(22,32,29,.94) 80%)}
+  .ct-violet{background:radial-gradient(120% 130% at 85% 20%, rgba(150,120,220,.38) 0%, rgba(98,78,160,.22) 36%, rgba(26,24,40,.94) 80%)}
+  .ct-dim{background:radial-gradient(120% 130% at 80% 10%, rgba(120,130,146,.16) 0%, rgba(26,29,34,.92) 70%)}
+  #sheetGroupPill{display:inline-block;margin:0 0 10px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted)}
+  #sheetAll,#sheetMore{display:inline-block;margin-top:10px;padding:10px 16px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:13px}
+  #heroRow .btn.hero,#heroRow .btn.primary.hero{min-height:46px;padding:12px 10px;font-size:15px}
+  #sphoto.photo-primary{min-height:46px;font-size:17px;margin-top:10px}
+  @keyframes kwPopIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .actionZone.delight-pop .heroRow{animation:kwPopIn .35s ease-out}
   #stock:not(.sheet-more) #sheetExtra{display:none !important}
+  .cardHead.no-side-emoji .emoji{display:none}
   .actionZone{margin-top:8px}
   .actionChips{margin-top:10px}
   .openToggle{margin-top:10px;width:100%;text-align:center;padding:10px 14px;border-radius:999px}
@@ -151,7 +166,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v28 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v29 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -220,7 +235,11 @@
 
 <div class="stock" id="stock">
   <button class="xclose" id="xclose" type="button" aria-label="Закрыть">✕</button>
-  <div class="cardHead">
+  <div id="sheetHero" hidden>
+    <img id="sheetHeroImg" alt="" hidden>
+    <div id="sheetHeroEmoji" class="sheet-hero-emoji ct-dim" hidden>🍽️</div>
+  </div>
+  <div class="cardHead no-side-emoji">
     <div class="emoji" id="sheetEmoji">🍅</div>
     <div>
       <div class="pname" id="sheetName">—</div>
@@ -229,6 +248,7 @@
     </div>
     <img id="sheetImg" hidden alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;margin-left:auto;border:1px solid var(--line)">
   </div>
+  <div id="sheetGroupPill" class="chip group-pill" hidden></div>
   <div class="simhint" id="simHint" hidden></div>
   <button class="locbtn" id="locbtn" type="button">📍 Куда: <span class="ln" id="locname">Холодильник</span><span class="arrow">▾</span></button>
   <div class="chips locquick" id="locquick" hidden></div>
@@ -236,7 +256,7 @@
   <div id="nameWrap" hidden>
     <div class="lbl">Название продукта</div>
     <input id="sname" list="prodnames" placeholder="например, Творог" autocomplete="off">
-    <button class="btn" id="sphoto" type="button" style="margin-top:8px;padding:13px;font-size:15px">📷 Распознать по фото</button>
+    <button class="btn primary photo-primary" id="sphoto" type="button">📷 Распознать по фото</button>
     <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">наведите на упаковку — инфо с этикетки подставится сама</div>
     <div class="sres" id="snameMsg"></div>
     <div id="unitWrap" hidden>
@@ -288,8 +308,10 @@
       <button class="btn hero" id="actOpen" type="button" hidden>📂 Открыл</button>
       <button class="btn hero" id="actRemove" type="button" hidden>Убрать</button>
       <button class="btn primary hero" id="actEat" type="button" hidden>🍽 −1</button>
+      <button class="btn hero" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
     </div>
-    <button type="button" id="sheetMore">Ещё…</button>
+    <button type="button" id="sheetAll">Ещё действия ⌄</button>
+    <button type="button" id="sheetMore" hidden aria-hidden="true">Ещё…</button>
     <div id="sheetExtra">
       <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
       <div class="chips actionChips" id="actionChips">
@@ -362,6 +384,7 @@ let lastSaved = null, closeTimer = null;
 const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
 let chosenLoc = 3;
 let visionGroup = '';
+let lastPhotoDataUrl = '';
 let scanModeTake = false, scanModePut = false;
 let newUnit = 2;
 const UNAME = {2:'шт',4:'г',6:'мл'};
@@ -627,6 +650,104 @@ function emojiFor(p){
   if (g.includes('консерв')) return '🥫';
   return '🍽️';
 }
+function groupTintClass(prodOrGroup){
+  const g = typeof prodOrGroup === 'string' ? prodOrGroup : ((prodOrGroup && prodOrGroup.g) || visionGroup || '');
+  const gl = String(g || '').toLowerCase();
+  if (gl.includes('молоч') || gl.includes('яйц')) return 'ct-blue';
+  if (gl.includes('мясо') || gl.includes('рыб')) return 'ct-red';
+  if (gl.includes('овощ') || gl.includes('зелень')) return 'ct-sage';
+  if (gl.includes('фрукт') || gl.includes('цитрус')) return 'ct-warm';
+  if (gl.includes('соус') || gl.includes('спец') || gl.includes('бакале') || gl.includes('консерв')) return 'ct-violet';
+  if (gl.includes('масл')) return 'ct-warm';
+  if (gl.includes('сладк') || gl.includes('напит')) return 'ct-violet';
+  return 'ct-dim';
+}
+function clearLastPhoto(){
+  if (lastPhotoDataUrl && lastPhotoDataUrl.indexOf('blob:') === 0){
+    try{ URL.revokeObjectURL(lastPhotoDataUrl); }catch(e){}
+  }
+  lastPhotoDataUrl = '';
+}
+async function fetchOffHeroImage(barcode){
+  const key = 'kw_off_' + String(barcode || '');
+  if (!barcode) return '';
+  try{
+    const cached = localStorage.getItem(key);
+    if (cached === 'none') return '';
+    if (cached) return cached;
+  }catch(e){}
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+  try{
+    const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(barcode) + '.json?fields=image_front_small_url,image_front_url', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    const d = await r.json();
+    let url = '';
+    if (d.status === 1){
+      const p = d.product || {};
+      url = p.image_front_small_url || p.image_front_url || '';
+    }
+    try{ localStorage.setItem(key, url || 'none'); }catch(e){}
+    return url;
+  }catch(e){
+    try{ localStorage.setItem(key, 'none'); }catch(e2){}
+    return '';
+  }finally{
+    if (timer) clearTimeout(timer);
+  }
+}
+function showSheetHeroEmoji(prod){
+  const wrap = $('sheetHero');
+  const img = $('sheetHeroImg');
+  const em = $('sheetHeroEmoji');
+  if (!wrap || !em) return;
+  img.hidden = true;
+  em.hidden = false;
+  const pseudo = prod || { g: visionGroup, name: $('sname') ? $('sname').value : '' };
+  em.textContent = prod ? emojiFor(prod) : (visionGroup ? emojiFor({ g: visionGroup, name: '' }) : '🆕');
+  em.className = 'sheet-hero-emoji ' + groupTintClass(pseudo);
+  wrap.hidden = false;
+}
+async function refreshSheetHero(prod, off){
+  const wrap = $('sheetHero');
+  if (!wrap) return;
+  const img = $('sheetHeroImg');
+  const em = $('sheetHeroEmoji');
+  const head = document.querySelector('#stock .cardHead');
+  if (head) head.classList.add('no-side-emoji');
+  if ($('sheetEmoji')) $('sheetEmoji').hidden = true;
+  $('sheetImg').hidden = true;
+  if (lastPhotoDataUrl){
+    img.onerror = () => showSheetHeroEmoji(prod);
+    img.src = lastPhotoDataUrl;
+    img.hidden = false;
+    em.hidden = true;
+    wrap.hidden = false;
+    return;
+  }
+  let offUrl = (off && off.img) || '';
+  const bc = String(lastCode || (prod && prod.b && prod.b[0]) || '').trim();
+  if (!offUrl && bc) offUrl = await fetchOffHeroImage(bc);
+  if (offUrl){
+    img.onerror = () => showSheetHeroEmoji(prod);
+    img.src = offUrl;
+    img.hidden = false;
+    em.hidden = true;
+    wrap.hidden = false;
+    return;
+  }
+  showSheetHeroEmoji(prod);
+}
+function updateSheetGroupPill(prod){
+  const pill = $('sheetGroupPill');
+  if (!pill) return;
+  let g = prod && prod.g;
+  if (!g && visionGroup) g = visionGroup;
+  if (!g && lastOff && lastOff.group) g = lastOff.group.g;
+  if (g && (prod || visionGroup)){
+    pill.textContent = g;
+    pill.hidden = false;
+  } else pill.hidden = true;
+}
 
 function renderTiles(){
   $('tiles').innerHTML = TILES.map(([nm,e]) => `<div class="tile" data-name="${nm}"><span class="e">${e}</span>${nm}</div>`).join('')
@@ -827,7 +948,9 @@ function applyDecisionCard(prod){
   const st = stockOf(prod);
   const inStock = prod && st && st.a > 0;
   const bulk = prod && productKind(prod) === "bulk";
-  const ids = ['actEat','actOpen','actAdd','actAddPrimary','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock'];
+  const az = $('actionZone');
+  if (az) az.classList.remove('delight-pop');
+  const ids = ['actEat','actOpen','actAdd','actAddPrimary','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock','actMorePhoto'];
   ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('heroRow').classList.remove('single');
   $('locbtn').hidden = false;
@@ -889,6 +1012,8 @@ function applyDecisionCard(prod){
       $('actRefill').hidden = true;
       $('heroRow').classList.add('single');
     }
+    if (az) az.classList.add('delight-pop');
+    updateSheetGroupPill(prod);
   } else if (prod){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
     if (bulk){
@@ -921,12 +1046,16 @@ function applyDecisionCard(prod){
       $('takeNoStock').hidden = false;
       $('heroRow').classList.add('single');
     }
+    if (az) az.classList.add('delight-pop');
+    updateSheetGroupPill(prod);
   } else {
     $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник: группа и срок подберутся сами';
     setEditPanel(false);
     $('editSave').hidden = true;
-    $('actAdd').hidden = false;
-    $('actAdd').textContent = '＋ Добавить 1 шт';
+    $('actAddPrimary').hidden = false;
+    $('actAddPrimary').textContent = '＋ Добавить';
+    $('actMorePhoto').hidden = false;
+    $('heroRow').classList.add('single');
     $('openToggle').hidden = false;
     if (newUnit === 2){
       $('packChips').hidden = false;
@@ -935,6 +1064,8 @@ function applyDecisionCard(prod){
       $('dateBlock').hidden = false;
     }
     refreshOpenToggle();
+    if (az) az.classList.add('delight-pop');
+    updateSheetGroupPill(null);
   }
   updDueIn();
 }
@@ -987,7 +1118,11 @@ async function openSheet(prod, nameOverride, code, off){
     $('sexp').value = addDays(7);
   }
   applyUnit(prod);
-  $('sheetImg').hidden = true; $('simHint').hidden = true;
+  $('sheetImg').hidden = true;
+  $('simHint').hidden = true;
+  $('stock').classList.remove('sheet-more');
+  const sheetAllBtn = $('sheetAll');
+  if (sheetAllBtn) sheetAllBtn.textContent = 'Ещё действия ⌄';
   chosenLoc = (prod && prod.loc) ? prod.loc : (parseInt(localStorage.getItem('kloc') || '3', 10) || 3);
   setLoc(chosenLoc);
   if (!prod && off){
@@ -1009,6 +1144,11 @@ async function openSheet(prod, nameOverride, code, off){
   applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
   $('stock').classList.add('on');
+  await refreshSheetHero(prod, off);
+  updateSheetGroupPill(prod);
+  if (!prod && !String(nameOverride || '').trim() && lastCode){
+    setTimeout(() => { try{ $('vpfile').click(); }catch(e){} }, 350);
+  }
 }
 
 function updDueIn(){
@@ -1347,13 +1487,16 @@ function visionStatusLine(nm){
   if (visionGroup) msg += ' · группа: ' + visionGroup;
   return msg;
 }
-function applyVision(nm, keepCode, stayInSheet, v){
+async function applyVision(nm, keepCode, stayInSheet, v){
   nm = (nm || '').trim();
   const p = BY_NAME[nm.toLowerCase()];
   if (p){ $('status').textContent = 'Похоже на: ' + p.name; openSheet(p, null, keepCode); return; }
   if (stayInSheet){
     $('sname').value = nm;
     applyVisionExtras(v);
+    applyDecisionCard(null);
+    await refreshSheetHero(null, lastOff);
+    updateSheetGroupPill(null);
     const msg = visionStatusLine(nm);
     $('status').textContent = msg;
     sheetVisionMsg(msg, 'ok');
@@ -1401,14 +1544,14 @@ $('vpfile').onchange = async (ev) => {
   $('status').textContent = 'Смотрю фото…';
   sheetVisionMsg('Смотрю фото…', '');
   try{
-    const url = URL.createObjectURL(f);
-    const img = await loadImage(url);
-    URL.revokeObjectURL(url);
+    clearLastPhoto();
+    lastPhotoDataUrl = URL.createObjectURL(f);
+    const img = await loadImage(lastPhotoDataUrl);
     const b64 = encodeVisionJpegB64(img);
     const started = Date.now();
     await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
     let v = null;
-    for (let i = 0; i < 45; i++){
+    for (let i = 0; i < 60; i++){
       await new Promise(r => setTimeout(r, 700));
       try{
         const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
@@ -1489,7 +1632,15 @@ async function pollLastAdd(started, pred, slackMs){
   return null;
 }
 $('scanMore').onclick = () => document.body.classList.toggle('scan-more');
-$('sheetMore').onclick = () => $('stock').classList.toggle('sheet-more');
+function toggleSheetMore(){
+  $('stock').classList.toggle('sheet-more');
+  const open = $('stock').classList.contains('sheet-more');
+  const btn = $('sheetAll');
+  if (btn) btn.textContent = open ? 'Ещё действия ⌃' : 'Ещё действия ⌄';
+}
+$('sheetAll').onclick = toggleSheetMore;
+$('sheetMore').onclick = toggleSheetMore;
+$('actMorePhoto').onclick = () => $('vpfile').click();
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
 $('actAdd').onclick = () => {
@@ -1579,11 +1730,20 @@ async function doQuickAddStock(){
   await saveStock(false);
 }
 $('actMore').onclick = () => doQuickAddStock();
-$('actAddPrimary').onclick = () => doQuickAddStock();
+$('actAddPrimary').onclick = () => {
+  if (!current){
+    $('sqty').value = 1;
+    touchActivity();
+    saveStock(false);
+    return;
+  }
+  doQuickAddStock();
+};
 
 function closeSheet(opts){
   opts = opts || {};
   visionGroup = '';
+  clearLastPhoto();
   $('stock').classList.remove('on');
   $('stock').classList.remove('sheet-more');
   if (!opts.keepAfter) $('after').hidden = true;
@@ -2180,11 +2340,18 @@ function auditSkip(){
   auditIdx++;
   auditRender();
 }
+const AUDIT_ACTIONABLE = ['name', 'group', 'days', 'expiry'];
+function auditQueueItemOk(m){
+  const what = m.what || [];
+  if (what.some(w => AUDIT_ACTIONABLE.indexOf(w) >= 0)) return true;
+  if ((m.stock || 0) > 0 && what.indexOf('kcal') >= 0) return true;
+  return false;
+}
 async function initAuditMode(){
   if (!/audit=1/.test(location.search)) return;
   try{
     const j = await (await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" })).json();
-    auditQueue = (j.missing || []).filter(m => !auditSolved.has(m.id));
+    auditQueue = (j.missing || []).filter(m => !auditSolved.has(m.id) && auditQueueItemOk(m));
     auditIdx = 0;
   }catch(e){ auditQueue = []; }
   document.body.classList.add("audit-on");

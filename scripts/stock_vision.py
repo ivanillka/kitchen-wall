@@ -12,13 +12,34 @@ SECRETS = pathlib.Path("/config/secrets.yaml")
 OR_BASE = "https://openrouter.ai/api/v1/chat/completions"
 OR_MODEL = "qwen/qwen3-vl-30b-a3b-instruct"
 OC_MODEL = "openclaw/eyes"
-OC_TIMEOUT = 45
+OC_TIMEOUT = 25
+OR_TIMEOUT = 25
 
 ALLOWED_LOCATIONS = [
     "Холодильник", "Морозилка", "Шкаф 2 \u2014 завтраки, чай, кофе", "Шкаф 3 \u2014 консервы, масла",
     "Стеллаж 1", "Стеллаж 2", "Стеллаж 3", "Стеллаж 4 \u2014 банки и химия", "Пол \u2014 кладовка", "Прочее",
     "Над холодильником", "Верхний шкаф · левый",
 ]
+
+_JSON_NOISE = frozenset({"exec", "null", "none", "error", "tool", "function", "json"})
+_TOOL_WORDS = re.compile(
+    r"image_generate|not available|tool_call|function_call|<\|tool\|>", re.I)
+_TOOL_CALL = re.compile(r'\{\s*"name"\s*:\s*"exec"\s*,\s*"arguments"', re.I)
+
+
+def valid_name(data, raw=""):
+    """True when the model returned a real product name, not tool-talk or JSON noise."""
+    raw = str(raw or "")
+    if _TOOL_CALL.search(raw) or _TOOL_WORDS.search(raw):
+        return False
+    name = str((data or {}).get("name") or "").strip() if isinstance(data, dict) else ""
+    if not name or name.lower() in _JSON_NOISE:
+        return False
+    if _TOOL_WORDS.search(name):
+        return False
+    if _TOOL_CALL.search(name):
+        return False
+    return True
 
 
 def norm_date(v):
@@ -161,6 +182,30 @@ def chat_completion(url, token, body, timeout, extra_headers=None):
     return content
 
 
+def fields_from_content(content, groups):
+    data = parse_json_content(content)
+    return normalise_fields(data, groups), data
+
+
+def success_payload(fields, content, t0, via):
+    name_out, alt_out, brand, qty, unit, expires, grp, days, loc = fields
+    return dict(
+        ok=True,
+        name=name_out,
+        alt=alt_out,
+        brand=brand,
+        qty=qty,
+        unit=unit,
+        expires=expires,
+        group=grp,
+        days=days,
+        location=loc,
+        **{"via": via},
+        ms=round((time.time() - t0) * 1000),
+        raw=content[:300],
+    )
+
+
 def main():
     if len(sys.argv) < 2 or not sys.argv[1].strip():
         return write_result(False, error="no image")
@@ -168,51 +213,75 @@ def main():
     names = load_product_names()
     groups = load_grocy_groups()
     prompt = build_prompt(names, groups)
-    body = {"model": OC_MODEL, "temperature": 0, "max_tokens": 400,
-            "messages": [{"role": "user", "content": [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}}]}]}
+    body = {
+        "model": OC_MODEL,
+        "temperature": 0,
+        "max_tokens": 400,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}},
+                ],
+            }
+        ],
+    }
     t0 = time.time()
-    content = ""
-    err_note = ""
+    oc_err = ""
+    oc_content = ""
     oc_url = secrets_lookup("openclaw_vision_url")
     oc_token = secrets_lookup("openclaw_vision_token")
     if oc_url and oc_token:
         try:
-            content = chat_completion(oc_url, oc_token, body, OC_TIMEOUT)
+            oc_content = chat_completion(oc_url, oc_token, body, OC_TIMEOUT)
+            try:
+                fields, data = fields_from_content(oc_content, groups)
+                if valid_name(data, oc_content) and fields[0]:
+                    return write_result(**success_payload(fields, oc_content, t0, "openclaw"))
+                oc_err = "openclaw: invalid or empty name from model"
+            except json.JSONDecodeError as e:
+                oc_err = f"openclaw: JSON parse: {e}"
         except Exception as e:
-            err_note = f"openclaw: {type(e).__name__}: {e}"
+            oc_err = f"openclaw: {type(e).__name__}: {e}"
     else:
-        err_note = "openclaw: missing openclaw_vision_url or openclaw_vision_token"
-    if not content:
-        key = secrets_lookup("openrouter_vision_key")
-        if not key:
-            return write_result(False, error=err_note or "no openrouter key in secrets")
-        try:
-            body_or = dict(body)
-            body_or["model"] = OR_MODEL
-            body_or["max_tokens"] = 300
-            content = chat_completion(
-                OR_BASE, key, body_or, 60, {"X-Title": "ha-green-kitchen"})
-        except urllib.error.HTTPError as e:
-            return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
-        except Exception as e:
-            return write_result(False, error=f"{type(e).__name__}: {e}" + (f" ({err_note})" if err_note else ""))
+        oc_err = "openclaw: missing openclaw_vision_url or openclaw_vision_token"
+
+    key = secrets_lookup("openrouter_vision_key")
+    if not key:
+        note = oc_err or "no openrouter key in secrets"
+        return write_result(
+            False,
+            error=note,
+            ms=round((time.time() - t0) * 1000),
+            raw=(oc_content or "")[:300],
+        )
+    or_err = ""
+    or_content = ""
     try:
-        data = parse_json_content(content)
-        name_out, alt_out, brand, qty, unit, expires, grp, days, loc = normalise_fields(data, groups)
-        if not name_out:
-            return write_result(False, error="empty name from model", ms=round((time.time() - t0) * 1000),
-                                raw=content[:300])
-        return write_result(True, name=name_out, alt=alt_out, brand=brand, qty=qty, unit=unit,
-                            expires=expires, group=grp, days=days, location=loc,
-                            ms=round((time.time() - t0) * 1000), raw=content[:300])
+        body_or = dict(body)
+        body_or["model"] = OR_MODEL
+        body_or["max_tokens"] = 300
+        or_content = chat_completion(
+            OR_BASE, key, body_or, OR_TIMEOUT, {"X-Title": "ha-green-kitchen"}
+        )
+        fields, data = fields_from_content(or_content, groups)
+        if valid_name(data, or_content) and fields[0]:
+            return write_result(**success_payload(fields, or_content, t0, "openrouter"))
+        or_err = "openrouter: invalid or empty name from model"
+    except urllib.error.HTTPError as e:
+        or_err = f"openrouter: HTTP {e.code}: {e.read().decode()[:200]}"
     except json.JSONDecodeError as e:
-        return write_result(False, error=f"JSON parse: {e}", ms=round((time.time() - t0) * 1000),
-                            raw=content[:300])
+        or_err = f"openrouter: JSON parse: {e}"
     except Exception as e:
-        return write_result(False, error=f"{type(e).__name__}: {e}", ms=round((time.time() - t0) * 1000),
-                            raw=content[:300] if content else "")
+        or_err = f"openrouter: {type(e).__name__}: {e}"
+
+    return write_result(
+        False,
+        error="; ".join(x for x in (oc_err, or_err) if x),
+        ms=round((time.time() - t0) * 1000),
+        raw=(or_content or oc_content or "")[:300],
+    )
 
 
 if __name__ == "__main__":
