@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-j">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-j">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-j">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-k">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-k">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-k">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1261,9 +1261,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-j"></script>
-<script src="fx.js?v=2026-12-24-j"></script>
-<script src="icons.js?v=2026-12-24-j"></script>
+<script src="mascot.js?v=2026-12-24-k"></script>
+<script src="fx.js?v=2026-12-24-k"></script>
+<script src="icons.js?v=2026-12-24-k"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3237,7 +3237,18 @@ function renderBaby(){
   $("#gab-next-allergen-d").textContent = n.allergen + " - " + n.allergenDate + " (через " + n.allergenDays + " дн)";
   $("#gab-dress").textContent = SNAP.dress;
   const gdv = $("#gab-dress-val"); if (gdv) gdv.textContent = SNAP.dress ? "👕 " + SNAP.dress : "";
-  const cam = $("#gab-cam"); if (cam) cam.textContent = "📷 камера недоступна (offline)";
+  const cam = $("#gab-cam");
+  if (cam) {
+    const cst = HA.states && HA.states["camera.baby_c210"];
+    const cpic = cst && cst.state !== "unavailable" && cst.attributes && cst.attributes.entity_picture;
+    if (cpic) {
+      const cnow = Date.now();
+      if (!cam._t || cnow - cam._t > 20000 || cam._src !== cpic) {
+        cam._t = cnow; cam._src = cpic;
+        cam.innerHTML = '<img alt="baby cam" src="' + cpic + '&ts=' + cnow + '" style="display:block;width:100%;max-width:340px;border-radius:12px;margin-top:6px" onerror="this.style.display=\'none\'">';
+      }
+    } else { cam._t = 0; cam.textContent = "📷 камера недоступна (offline)"; }
+  }
   const grv = $("#gab-reaction-val"); if (grv) grv.textContent = SNAP.reaction.val || "нет";
 
   const rc = $("#reaction-chips"); rc.innerHTML = "";
@@ -4392,7 +4403,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-j";
+const WALL_VER = "2026-12-24-k";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
