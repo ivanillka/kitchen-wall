@@ -317,75 +317,206 @@ STEP_HEAD_RE = re.compile(
     r"инструкц|preparation|instructions|steps|directions|method|technique|готовк|"
     r"assembly|сборк|serving|подач)", re.I)
 
+_METHOD_SECTION_RE = re.compile(r"^\s*={2,}\s*(.+?)\s*={2,}\s*$")
+_TIMER_ANNOT_RE = re.compile(
+    r"~(?:\{([^%}]+)%([^}]+)\}|([^{]+?)\{([^%}]+)%([^}]+)\})",
+    re.I,
+)
+_COOKWARE_ANNOT_RE = re.compile(
+    r"#([\wа-яА-ЯёЁ][\wа-яА-ЯёЁ\s]*?)(?:\{\})?(?=[\s,.;:!?)}\]]|$|~|#)",
+    re.I,
+)
 
-def _numbered_steps(content: str) -> list[str]:
+
+def _duration_annot_sec(num: str, unit: str) -> int:
+    n = float(str(num).replace(",", "."))
+    u = unit.strip().lower()
+    if re.match(r"час|ч\.?|hour", u):
+        return int(round(n * 3600))
+    if re.match(r"мин|min", u):
+        return int(round(n * 60))
+    return int(round(n))
+
+
+def _strip_step_annotations(text: str) -> tuple[str, list[dict], list[str]]:
+    """Remove Cooklang-like inline markers; return clean text, timers, cookware names."""
+    timers: list[dict] = []
+
+    def _timer_repl(m: re.Match) -> str:
+        if m.group(1) is not None:
+            name = ""
+            num, unit = m.group(1), m.group(2)
+        else:
+            name = (m.group(3) or "").strip()
+            num, unit = m.group(4), m.group(5)
+        timers.append({"n": name, "s": _duration_annot_sec(num, unit)})
+        return ""
+
+    s = _TIMER_ANNOT_RE.sub(_timer_repl, text)
+    cookware: list[str] = []
+
+    def _cw_repl(m: re.Match) -> str:
+        name = re.sub(r"\s+", " ", m.group(1)).strip()
+        if name:
+            cookware.append(name)
+        return ""
+
+    s = _COOKWARE_ANNOT_RE.sub(_cw_repl, s)
+    s = re.sub(r"\s+(?:на|в)\s*$", "", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s, timers, cookware
+
+
+def _flush_method_step(
+    cur: list[str],
+    steps: list[str],
+    sec: list[str],
+    stm: list[list],
+    cw: list[list],
+    current_sec: str,
+) -> None:
+    raw = re.sub(r"\s+", " ", " ".join(cur)).strip()
+    if not raw:
+        return
+    text, tms, cws = _strip_step_annotations(raw)
+    text = link_name(text).replace("  ", " ").strip()
+    if not text or len(text) <= 3:
+        return
+    steps.append(text)
+    sec.append(current_sec)
+    stm.append(tms)
+    cw.append(cws)
+
+
+def _numbered_steps_annotated(content: str, current_sec: str) -> tuple[list[str], list[str], list[list], list[list], str]:
     steps: list[str] = []
+    sec: list[str] = []
+    stm: list[list] = []
+    cw: list[list] = []
     cur: list[str] = []
     for raw in content.splitlines():
         line = raw.rstrip()
         if not line.strip() or line.strip().startswith(">"):
             if cur:
-                steps.append(" ".join(cur)); cur = []
+                _flush_method_step(cur, steps, sec, stm, cw, current_sec)
+                cur = []
+            continue
+        sm = _METHOD_SECTION_RE.match(line.strip())
+        if sm:
+            if cur:
+                _flush_method_step(cur, steps, sec, stm, cw, current_sec)
+                cur = []
+            current_sec = sm.group(1).strip()
             continue
         m = re.match(r"^\s*\d+[.)]\s+(.*)$", line)
         if m:
             if cur:
-                steps.append(" ".join(cur))
+                _flush_method_step(cur, steps, sec, stm, cw, current_sec)
             cur = [m.group(1).strip()]
         elif cur:
             cur.append(re.sub(r"^\s*[-*+]\s+", "", line).strip())
     if cur:
-        steps.append(" ".join(cur))
-    return [re.sub(r"\s+", " ", x).strip() for x in steps if x.strip()]
+        _flush_method_step(cur, steps, sec, stm, cw, current_sec)
+    return steps, sec, stm, cw, current_sec
 
 
-def _heading_steps(content: str) -> list[str]:
+def _numbered_steps(content: str) -> list[str]:
+    steps, _, _, _, _ = _numbered_steps_annotated(content, "")
+    return steps
+
+
+def _heading_steps_annotated(
+    content: str, current_sec: str,
+) -> tuple[list[str], list[str], list[list], list[list], str]:
     """### 1. Title / ### 1) Title blocks: title + the prose beneath it (tables/quotes skipped)."""
     parts = re.split(r"^###\s+(?=\d+[.)]\s*)(.+)$", content, flags=re.M)
     if len(parts) < 3:
-        return []
+        return [], [], [], [], current_sec
     steps: list[str] = []
+    sec: list[str] = []
+    stm: list[list] = []
+    cw: list[list] = []
     for k in range(1, len(parts) - 1, 2):
         title = re.sub(r"^\d+[.)]\s*", "", parts[k]).strip()
         body = " ".join(x.strip() for x in parts[k + 1].splitlines()
                         if x.strip() and not x.strip().startswith(("#", ">", "|", "- **")))
         body = re.sub(r"\s+", " ", body).strip()
-        steps.append((title + ": " + body) if title and body else (title or body))
+        combined = (title + ": " + body) if title and body else (title or body)
+        if not combined:
+            continue
+        text, tms, cws = _strip_step_annotations(combined)
+        text = link_name(text).replace("  ", " ").strip()
+        if text and len(text) > 3:
+            steps.append(text)
+            sec.append(current_sec)
+            stm.append(tms)
+            cw.append(cws)
+    return steps, sec, stm, cw, current_sec
+
+
+def _heading_steps(content: str) -> list[str]:
+    steps, _, _, _, _ = _heading_steps_annotated(content, "")
     return steps
 
 
-def parse_steps(secs: list[tuple[str, str]]) -> list[str]:
+def _clean_steps_annotated(
+    steps: list[str], sec: list[str], stm: list[list], cw: list[list],
+) -> tuple[list[str], list[str], list[list], list[list]]:
+    out_s: list[str] = []
+    out_sec: list[str] = []
+    out_stm: list[list] = []
+    out_cw: list[list] = []
+    seen: set[str] = set()
+    for i, x in enumerate(steps):
+        if not x or len(x) <= 3 or x in seen:
+            continue
+        seen.add(x)
+        out_s.append(x)
+        out_sec.append(sec[i] if i < len(sec) else "")
+        out_stm.append(stm[i] if i < len(stm) else [])
+        out_cw.append(cw[i] if i < len(cw) else [])
+    return out_s, out_sec, out_stm, out_cw
+
+
+def parse_steps(secs: list[tuple[str, str]]) -> tuple[list[str], list[str], list[list], list[list]]:
     def is_ing(title: str) -> bool:
         return title.lower().startswith(("ингредиент", "ingredient", "состав", "что нужно"))
 
-    def clean(steps: list[str]) -> list[str]:
-        out: list[str] = []
-        for x in steps:
-            x = link_name(x).replace("  ", " ").strip()
-            if x and len(x) > 3 and x not in out:
-                out.append(x)
-        return out
+    def take_annotated(content: str, current_sec: str = "") -> tuple[list[str], list[str], list[list], list[list], str]:
+        hs, hsec, hstm, hcw, current_sec = _heading_steps_annotated(content, current_sec)
+        if hs:
+            return hs, hsec, hstm, hcw, current_sec
+        return _numbered_steps_annotated(content, current_sec)
 
     for title, content in secs:
         if is_ing(title):
             continue
         if PRIMARY_METHOD_RE.search(title):
-            got = _heading_steps(content) or _numbered_steps(content)
-            if got:
-                return clean(got)
-    # no section named like a method: use numbered lists and ### N) blocks wherever they are
-    secondary: list[str] = []
+            steps, sec, stm, cw, _ = take_annotated(content)
+            if steps:
+                return _clean_steps_annotated(steps, sec, stm, cw)
+    secondary_s: list[str] = []
+    secondary_sec: list[str] = []
+    secondary_stm: list[list] = []
+    secondary_cw: list[list] = []
+    current_sec = ""
     for title, content in secs:
         if is_ing(title):
             continue
-        hs = _heading_steps(content)
+        hs, hsec, hstm, hcw, current_sec = _heading_steps_annotated(content, current_sec)
         if len(hs) >= 2:
-            secondary += hs
+            secondary_s += hs
+            secondary_sec += hsec
+            secondary_stm += hstm
+            secondary_cw += hcw
             continue
-        ns = _numbered_steps(content)
+        ns, nsec, nstm, ncw, current_sec = _numbered_steps_annotated(content, current_sec)
         if len(ns) >= 2:
-            secondary += ns
-    return clean(secondary)
+            secondary_s += ns
+            secondary_sec += nsec
+            secondary_stm += nstm
+            secondary_cw += ncw
+    return _clean_steps_annotated(secondary_s, secondary_sec, secondary_stm, secondary_cw)
 
 
 def parse_recipe_file(path: pathlib.Path) -> dict | None:
@@ -397,7 +528,7 @@ def parse_recipe_file(path: pathlib.Path) -> dict | None:
     title = clean_title(link_name(m.group(1)) if m else path.stem)
     secs = sections(body)
     ing = parse_ingredients(secs, fm)
-    steps = parse_steps(secs)
+    steps, step_sec, step_stm, step_cw = parse_steps(secs)
     if not ing:
         return None
     servings = str(fm.get("servings") or "").strip()
@@ -414,8 +545,16 @@ def parse_recipe_file(path: pathlib.Path) -> dict | None:
             tags.append(t)
     tm = {"prep": str(fm.get("prep_time") or ""), "cook": str(fm.get("cook_time") or ""),
           "total": str(fm.get("total_time") or "")}
-    return {"k": slugify(title), "t": title, "s": servings, "tm": tm, "tg": tags,
-            "src": "", "i": ing, "st": steps, "_file": path.name}
+    out: dict = {"k": slugify(title), "t": title, "s": servings, "tm": tm, "tg": tags,
+                 "src": "", "i": ing, "st": steps, "_file": path.name}
+    # Optional Cooklang-like keys (parallel to st). Recipe prep/cook/total stays in tm{} above.
+    if any(t for row in step_stm for t in row):
+        out["stm"] = step_stm
+    if any(c for row in step_cw for c in row):
+        out["cw"] = step_cw
+    if any(s.strip() for s in step_sec):
+        out["sec"] = step_sec
+    return out
 
 
 def parse_dir(vault_dir: pathlib.Path) -> list[dict]:
