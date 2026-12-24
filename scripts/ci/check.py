@@ -1400,7 +1400,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-g"),
+        ("wall.html", "icons.js?v=2026-12-24-h"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1455,9 +1455,31 @@ def check_week_menu() -> list[str]:
             if needle not in body:
                 errors.append(f"scripts/week_menu.py: {needle} missing")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
-    for needle in ("week_menu.json", "menu-badge", "todayIso"):
+    for needle in ("week_menu.json", "menuHero", "menuTodayKey", "todayIso"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (week menu)")
+    return errors
+
+
+def check_dashboard_redesign() -> list[str]:
+    """Kitchen + baby tablet dashboards: hero cards, compact lists, CI needles."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in (
+        'id="menuHero"',
+        "menuHeroTitle",
+        "menuHeroGo",
+        'id="exp-count"',
+        'id="calToggle"',
+        "bcal-row.past",
+        'id="alle-count"',
+        "renderMenuHero",
+        ".k-rec .chev",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
+    if 'const WALL_VER = "2026-12-24-h"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-h")
     return errors
 
 
@@ -1520,6 +1542,7 @@ CHECKS = [
     ("storage-plan", check_storage_plan),
     ("recipes-sync", check_recipes_sync),
     ("week-menu", check_week_menu),
+    ("dashboard-redesign", check_dashboard_redesign),
     ("menu-sensors", check_menu_sensors),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
