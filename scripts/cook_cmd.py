@@ -20,7 +20,7 @@ import time
 
 OUT = pathlib.Path("/config/www/kitchen/cook_cmd.json")
 
-SIMPLE = frozenset({"next", "prev", "repeat", "cancel_timer"})
+SIMPLE = frozenset({"next", "prev", "repeat", "cancel_timer", "check_ready"})
 
 RU_NUM = {
     "один": 1,

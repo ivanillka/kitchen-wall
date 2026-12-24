@@ -1,0 +1,24 @@
+# Kitchen - cook readiness vision (photo → OpenRouter → cook_vision.json)
+
+shell_command:
+  kitchen_cook_vision: >-
+    python3 /config/scripts/cook_vision.py '{{ image }}' '{{ key }}' '{{ dish }}' '{{ step }}' '{{ text }}'
+
+automation:
+  - alias: "Kitchen - cook readiness vision"
+    id: kitchen_cook_vision
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cookready_5a9d2f7c4e18
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_cook_vision
+        data:
+          image: "{{ trigger.json.img | default('') }}"
+          key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
+          dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+          step: "{{ trigger.json.step | default(0) | int }}"
+          text: "{{ (trigger.json.text | default('') | string).encode('utf-8') | base64_encode }}"
+    mode: queued
+    max: 2
