@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-s">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-t">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-s">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-s">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-t">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-t">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -842,6 +842,7 @@ function paintCookTextHtml(text){
 function hms(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 
 const COOK_WH_START = '/api/webhook/kitchen_cookstart_3e9a5c7b1d24';
+const COOK_TIMER_WH = '/api/webhook/kitchen_cooktimer_8f3c2a9d51b7';
 const COOK_WH_CANCEL = '/api/webhook/kitchen_cookcancel_6b2f4e8a9c10';
 const COOK_SAY_WH = '/api/webhook/kitchen_cookvoice_4a7c9e2b8d31';
 const COOK_IMG_WH = '/api/webhook/kitchen_cookimg_7e2b5d1a9c46';
@@ -915,20 +916,89 @@ function loadTimers(){
 function saveTimers(list){
   try { localStorage.setItem(TIMERS_KEY, JSON.stringify(list)); } catch(e){}
 }
+function publishTimer(id){
+  const t = loadTimers().find(x => x.id === id);
+  if (!t) return;
+  try {
+    fetch(COOK_TIMER_WH, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'set', id: t.id, key: t.key, step: t.step, label: t.label, dur: t.dur || 0, endsAt: t.endsAt }) })
+      .catch(() => {});
+  } catch(e){}
+}
+function unpublishTimer(id){
+  try {
+    fetch(COOK_TIMER_WH, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'del', id: id }) }).catch(() => {});
+  } catch(e){}
+}
+function unpublishTimersForRecipe(key){
+  try {
+    fetch(COOK_TIMER_WH, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'clear', key: key }) }).catch(() => {});
+  } catch(e){}
+}
+function timerIdAgeMs(id){
+  const m = String(id || '').match(/^([a-z0-9]+)/i);
+  if (!m) return Infinity;
+  const t = parseInt(m[1], 36);
+  return isNaN(t) ? Infinity : Date.now() - t;
+}
+let cookHaPollIv = null;
+function syncCookTimersFromHa(){
+  if (!document.getElementById('cook').classList.contains('on')) return;
+  const key = cookRecipeKey();
+  fetch('/local/kitchen/cook_timers.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
+    if (!data || !key) return;
+    const haTimers = Array.isArray(data.timers) ? data.timers : [];
+    const due = data.due && data.due.id ? data.due : null;
+    const haIds = new Set();
+    haTimers.forEach(t => { if (t && t.id) haIds.add(t.id); });
+    if (due && due.id) haIds.add(due.id);
+    let list = loadTimers();
+    let dirty = false;
+    haTimers.forEach(ht => {
+      if (!ht || ht.key !== key || !ht.id) return;
+      const i = list.findIndex(t => t.id === ht.id);
+      if (i < 0){
+        list.push({
+          id: ht.id, key: ht.key, step: ht.step || 0, label: ht.label || '', dur: ht.dur || 0, endsAt: ht.endsAt });
+        dirty = true;
+      }
+    });
+    list = list.filter(t => {
+      if (t.key !== key) return true;
+      if (haIds.has(t.id)) return true;
+      if (timerIdAgeMs(t.id) < 5000) return true;
+      dirty = true;
+      return false;
+    });
+    if (dirty) saveTimers(list);
+  }).catch(() => {});
+}
+function startCookHaPoll(){
+  if (cookHaPollIv) return;
+  syncCookTimersFromHa();
+  cookHaPollIv = setInterval(syncCookTimersFromHa, 3000);
+}
+function stopCookHaPoll(){
+  if (cookHaPollIv){ clearInterval(cookHaPollIv); cookHaPollIv = null; }
+}
 function addTimer(key, step, durSec, label){
   const list = loadTimers();
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   list.push({ id: id, key: key, step: step, label: label, dur: durSec, endsAt: Date.now() + durSec * 1000 });
   saveTimers(list);
+  publishTimer(id);
   return id;
 }
 function removeTimer(id){
+  unpublishTimer(id);
   saveTimers(loadTimers().filter(t => t.id !== id));
 }
 function updateTimerEnds(id, endsAt){
   const list = loadTimers();
   const i = list.findIndex(t => t.id === id);
-  if (i >= 0){ list[i].endsAt = endsAt; saveTimers(list); }
+  if (i >= 0){ list[i].endsAt = endsAt; saveTimers(list); publishTimer(id); }
 }
 function timerLeftSec(t, now){
   if (t.paused && t.leftMs != null) return Math.max(0, Math.round(t.leftMs / 1000));
@@ -954,6 +1024,7 @@ function setTimerPaused(id, paused){
     delete list[i].leftMs;
   }
   saveTimers(list);
+  publishTimer(id);
 }
 function bumpTimerMs(id, deltaMs){
   const list = loadTimers();
@@ -974,8 +1045,10 @@ function bumpTimerMs(id, deltaMs){
     else list[i].endsAt = newEnds;
   }
   saveTimers(list);
+  publishTimer(id);
 }
 function clearRecipeTimers(key){
+  unpublishTimersForRecipe(key);
   saveTimers(loadTimers().filter(t => t.key !== key));
 }
 function pruneTimers(){
@@ -1072,10 +1145,6 @@ function onTimerFinished(t){
   const list = loadTimers();
   const i = list.findIndex(x => x.id === t.id);
   if (i < 0 || list[i].alarmUntil) return;
-  const r = R[t.key] || {};
-  const text = ((r.st || [])[t.step] || '').trim();
-  const trimmed = text.length > 120 ? text.slice(0, 117) + '…' : text;
-  cookSay('Таймер закончился: ' + t.label + '. ' + trimmed);
   if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
   playBeep();
   list[i].alarmUntil = Date.now() + 30000;
@@ -1126,6 +1195,7 @@ function startCook(){
   document.getElementById('cook').classList.add('on');
   updateCookVoiceBtn();
   startCookTick();
+  startCookHaPoll();
   requestCookImages();
   if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(w=>cook.woke=w).catch(()=>{}); }
   try{
@@ -1150,6 +1220,7 @@ function startCook(){
 function endCook(){
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
+  stopCookHaPoll();
   if(cook.woke){ try{cook.woke.release();}catch(e){} cook.woke=null; }
 }
 function cancelCookSession(){
@@ -1313,6 +1384,7 @@ function go(screen, id){
   if(id!==undefined) state.id = id;
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
+  stopCookHaPoll();
   document.getElementById('back').hidden = (screen==='list');
   document.getElementById('title').textContent = screen==='list' ? 'Кухня' : (screen==='log' ? 'Журнал готовки' : '');
   if(screen==='list'){ renderList(); }
@@ -1381,8 +1453,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-s"></script>
-<script src="fx.js?v=2026-12-23-s"></script>
+<script src="mascot.js?v=2026-12-23-t"></script>
+<script src="fx.js?v=2026-12-23-t"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

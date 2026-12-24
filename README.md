@@ -28,8 +28,9 @@ The wall UI is tuned for a **1007×602 CSS px** touch tablet (compact density sc
 | `scripts/scan_history.py` | Build median shelf / life / open-day stats from Grocy `stock_log` into `scan_history.json` for the scanner. Run every 10 min from laptop cron, e.g. `python3 scripts/scan_history.py --grocy URL --key-file PATH --ssh ha` (optional `--out` for a local copy) |
 | `scripts/cook_log.py`, `sync_cook_log.py` + `packages/kitchen_cook_log.yaml` | Cooking journal: `cook.html` posts the end-of-session entry (steps passed + enough time) to a webhook; HA upserts it in `/config/www/kitchen/cook_log.jsonl` and stores the photo in `cook_photos/`; the laptop sync renders `03-Knowledge/Food/Cooking log.md` in the vault |
 | `scripts/cooking.py` + `packages/kitchen_cooking.yaml` | Cooking mode state in `cooking.json`: `cook.html` signals start/cancel; the wall banner shows an active cook timer and, after done/journal, a one-time **ingredient review** sheet (`#cookReview`) to consume/inventory/open matched stock |
+| `scripts/cook_timers.py` + `packages/kitchen_cook_timers.yaml` | Step timers in `/config/www/kitchen/cook_timers.json` (webhook `kitchen_cooktimer_8f3c2a9d51b7`): survives leaving `cook.html` or a tablet restart; `sensor.kitchen_cook_timer_due` + automation announces finishes on the wall satellite; `wall.html` shows active timer chips |
 
-**Cooking assistant (`cook.html`):** step speech goes through webhook `kitchen_cookvoice` to `assist_satellite.announce` on the wall satellite (toggle with 🔊). Several step timers can run at once (`kw_cook_timers` in `localStorage`); tap any duration in the step text to start one, then pause/resume, ±1 minute, or remove from the active timer chips; warns one minute before long timers end, and speaks when one finishes. Step photos live under `/config/www/kitchen/cook_steps/<recipe>/<step>.jpg`: starting a cook queues the recipe key (`kitchen_cookimg` → `cook_queue.py`); on the laptop run `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium` from cron (Flux Schnell via fal.ai, default 12 images per run). Daily cron can enqueue favourites without generating: `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium --enqueue-favorites 6 --max 0`.
+**Cooking assistant (`cook.html`):** step speech goes through webhook `kitchen_cookvoice` to `assist_satellite.announce` on the wall satellite (toggle with 🔊). Several step timers can run at once (`kw_cook_timers` in `localStorage`, mirrored to HA via `kitchen_cooktimer_8f3c2a9d51b7`); tap any duration in the step text to start one, then pause/resume, ±1 minute, or remove from the active timer chips; warns one minute before long timers end; **timer finish speech** is only from Home Assistant (`sensor.kitchen_cook_timer_due`), while the cook page keeps the beep/vibration and ⏰ alarm chip. Step photos live under `/config/www/kitchen/cook_steps/<recipe>/<step>.jpg`: starting a cook queues the recipe key (`kitchen_cookimg` → `cook_queue.py`); on the laptop run `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium` from cron (Flux Schnell via fal.ai, default 12 images per run). Daily cron can enqueue favourites without generating: `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium --enqueue-favorites 6 --max 0`.
 
 ### Design templates (Settings screen)
 
@@ -134,6 +135,10 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
    `/config/www/kitchen/`, see `packages/kitchen_wall.yaml` comments. Keep it out of git.)
 
 6. Reload HA: **Developer tools → YAML → reload all / restart**.
+
+   For **HA-backed cook timers**, copy `scripts/cook_timers.py` → `/config/scripts/`,
+   `packages/kitchen_cook_timers.yaml` → `/config/packages/`, then reload YAML (shell commands, command_line
+   sensor, and automations). The wall reads `/config/www/kitchen/cook_timers.json` (created on first timer).
 
 ### Shopping list tags
 
