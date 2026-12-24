@@ -799,6 +799,11 @@ def check_cook_assistant() -> list[str]:
         "cookTouch",
         "cookSwipeEnd",
         "cookSilenceRingingTimers",
+        "kw_cook_used",
+        "scaleStepText",
+        "cookServMinus",
+        "cookServPlus",
+        "usechip.used",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
