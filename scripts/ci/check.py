@@ -834,6 +834,11 @@ def check_scan_flow() -> list[str]:
         ('id="actRemove"', "actRemove button missing"),
         ('id="scanMore"', "scanMore toggle missing"),
         ('id="sheetMore"', "sheetMore toggle missing"),
+        ('id="afterRes"', "after-panel result line missing"),
+        ('id="actAddPrimary"', "actAddPrimary wide add button missing"),
+        ("function barcodeName", "barcodeName display helper missing"),
+        ('id="after"', "after action bar missing"),
+        ('id="nextscan"', "nextscan quick rescan missing"),
     ]:
         if needle not in body:
             errors.append(f"www/scan.html: {why}")
