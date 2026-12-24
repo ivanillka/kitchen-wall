@@ -35,6 +35,11 @@
     alert:
       '<path d="M12 3.5 3.5 19h17L12 3.5z"/><path d="M12 9v4.5M12 16.5h.01"/>',
     home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    apps:
+      '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    map:
+      '<path d="M4 6l6-2 6 2 4-1.5v13l-6 2-6-2-6 2V4.5l4 1.5z"/><path d="M10 4v13M16 6v13"/>',
+    media: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>',
   };
 
   if (!document.getElementById("kwIcons")) {
