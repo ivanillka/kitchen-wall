@@ -1,0 +1,56 @@
+# Kitchen - duck living-room media when a cook timer rings
+#
+# Playing living-room TVs are lowered for the wall announce, then a scene snapshot restores their volumes.
+# Only players that are actually playing (state + volume_level) are snapshotted and ducked; paused/off stay untouched.
+
+automation:
+  - alias: "Cooking - duck media when timer rings"
+    id: kitchen_cook_timer_duck
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_timer_due
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state not in ['', 'unknown', 'unavailable', 'none']
+             and trigger.to_state.state != trigger.from_state.state }}
+      - condition: template
+        value_template: >-
+          {% set ns = namespace(out=[]) %}
+          {% for p in ['media_player.living_room_televizor', 'media_player.smart_tv_pro'] %}
+            {% if states(p) in ['playing', 'on'] and state_attr(p, 'volume_level') is not none %}
+              {% set ns.out = ns.out + [p] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.out | length > 0 }}
+    actions:
+      - variables:
+          duck_players: >-
+            {% set ns = namespace(out=[]) %}
+            {% for p in ['media_player.living_room_televizor', 'media_player.smart_tv_pro'] %}
+              {% if states(p) in ['playing', 'on'] and state_attr(p, 'volume_level') is not none %}
+                {% set ns.out = ns.out + [p] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.out }}
+      - action: scene.create
+        data:
+          scene_id: kitchen_timer_duck
+          snapshot_entities: "{{ duck_players }}"
+      - repeat:
+          for_each: "{{ duck_players }}"
+          sequence:
+            - action: media_player.volume_set
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                volume_level: 0.15
+              continue_on_error: true
+      - delay:
+          seconds: 12
+      - action: scene.turn_on
+        target:
+          entity_id: scene.kitchen_timer_duck
+        continue_on_error: true
+    mode: single
+    max_exceeded: silent
