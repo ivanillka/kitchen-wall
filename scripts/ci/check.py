@@ -1400,7 +1400,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-h"),
+        ("wall.html", "icons.js?v=2026-12-24-i"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1478,8 +1478,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-h"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-h")
+    if 'const WALL_VER = "2026-12-24-i"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-i")
     return errors
 
 
