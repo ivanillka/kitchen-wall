@@ -1242,6 +1242,29 @@ def check_cook_voice_extras() -> list[str]:
     return errors
 
 
+def check_cook_ambience() -> list[str]:
+    """Cook ambience: optional package warms kitchen Yeelight on cook start, off when session ends."""
+    errors: list[str] = []
+    pkg = PACKAGES / "kitchen_cook_ambience.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_cook_ambience.yaml: missing")
+        return errors
+    text = pkg.read_text(encoding="utf-8")
+    for needle in (
+        "kitchen_cook_ambience_on",
+        "kitchen_cook_ambience_off",
+        "kitchen_cook_light_auto",
+        "light.yeelight_color_0x5e28caf_fd",
+        "sensor.kitchen_cook_active",
+    ):
+        if needle not in text:
+            errors.append(f"packages/kitchen_cook_ambience.yaml: {needle} missing")
+    readme = ROOT / "README.md"
+    if readme.is_file() and "kitchen_cook_ambience.yaml" not in readme.read_text(encoding="utf-8"):
+        errors.append("README.md: kitchen_cook_ambience.yaml missing (package list)")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -1410,6 +1433,7 @@ CHECKS = [
     ("scan-flow", check_scan_flow),
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
+    ("cook-ambience", check_cook_ambience),
     ("cook-timers", check_cook_timers),
     ("cook-state", check_cook_state),
     ("cook-voice-cmds", check_cook_voice_cmds),
