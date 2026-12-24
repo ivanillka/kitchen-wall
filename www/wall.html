@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-t">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-t">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-t">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-y">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-y">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-y">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -321,6 +321,7 @@
   .k-rec .t{flex:1 1 auto; font-size:13.5px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .k-rec .m{flex:0 0 auto; font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums;}
   .k-rec .ch{flex:0 0 auto; font-size:14px; color:var(--dim); line-height:1;}
+  .k-rec .cook-go{flex:none; min-height:32px; padding:0 10px; font-size:12.5px; white-space:nowrap; text-decoration:none;}
   .k-rec:active{background:color-mix(in srgb, var(--accent) 8%, transparent);}
   .k-muted{flex:0 0 auto; font-size:12px; color:var(--dim); padding:6px 2px 0; cursor:pointer;}
   .k-shopadd{display:flex; gap:8px; margin-bottom:4px; flex:0 0 auto;}
@@ -1207,8 +1208,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-t"></script>
-<script src="fx.js?v=2026-12-23-t"></script>
+<script src="mascot.js?v=2026-12-23-y"></script>
+<script src="fx.js?v=2026-12-23-y"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2916,10 +2917,15 @@ function renderRecipes(){
     const row = el("div", "k-rec");
     row.appendChild(el("span", "t", esc(shortName(r.t))));
     row.appendChild(el("span", "m", esc(recipeMetaLine(r))));
-    row.appendChild(el("span", "ch", "›"));
     if (r.k) {
+      const go = el("a", "ui-btn sm cook-go", "🍳 Готовить");
+      go.href = "cook.html?cook=1#" + encodeURIComponent(r.k);
+      go.addEventListener("click", (ev) => { ev.stopPropagation(); });
+      row.appendChild(go);
       row.title = "Открыть рецепт";
       row.addEventListener("click", () => { location.href = "cook.html#" + encodeURIComponent(r.k); });
+    } else {
+      row.appendChild(el("span", "ch", "›"));
     }
     box.appendChild(row);
   });
@@ -4216,7 +4222,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-t";
+const WALL_VER = "2026-12-23-y";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
