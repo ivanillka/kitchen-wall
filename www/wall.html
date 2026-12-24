@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-y">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-y">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-y">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-e">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -81,6 +81,7 @@
     background:var(--bg2); color:var(--txt); font-size:17px; cursor:pointer;
   }
   .iconbtn:active{transform:scale(.96);}
+  .iconbtn.muted{opacity:.45}
 
   /* ---------- main ---------- */
   main{flex:1 1 auto; min-height:0; position:relative;}
@@ -328,7 +329,7 @@
   .k-shopadd input{flex:1; min-height:var(--tap-sm); min-width:0; padding:5px 9px; border-radius:9px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-size:var(--fs-md);}
   .k-foot{display:flex; align-items:center; gap:var(--sp-3); flex:0 0 auto; padding-top:6px; border-top:1px solid var(--line); min-width:0;}
   .k-foot .k-actions{display:flex; gap:8px; flex:0 0 auto; flex-wrap:wrap;}
-  .k-btn{display:inline-flex; align-items:center; justify-content:center; min-height:var(--tap); padding:0 14px; border-radius:10px; font:inherit; font-size:var(--fs-md); font-weight:650; cursor:pointer; text-decoration:none; white-space:nowrap;}
+  .k-btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:var(--tap); padding:0 14px; border-radius:10px; font:inherit; font-size:var(--fs-md); font-weight:650; cursor:pointer; text-decoration:none; white-space:nowrap;}
   .k-btn.solid{border:1px solid var(--accent-btn); background:var(--accent-btn); color:#fff;}
   .k-btn.outline{border:1px solid var(--line); background:var(--card); color:var(--txt);}
   .k-lamp{margin-left:auto; display:flex; align-items:center; gap:10px; min-width:0; flex:0 1 auto;}
@@ -802,13 +803,13 @@
       <span id="date">—</span>
     </div>
     <div class="pills">
-      <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер">⏱</button>
+      <button class="pill timeron" id="pillTimer" style="display:none" title="Активный таймер"></button>
       <span id="ksUserChip" class="pill user" hidden style="display:none"></span>
       <span class="pill voice" id="pillVoice" aria-live="polite" style="display:none"></span>
       <button type="button" class="pill door" id="pillDoor" style="display:none" title="Дверь холодильника открыта · что взял?">🚪 дверь открыта</button>
       <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
-      <button class="iconbtn" id="btnFx" title="Звук и вибрация" type="button">🔊</button>
+      <button class="iconbtn" id="btnFx" title="Звук и вибрация" type="button"></button>
       <button class="iconbtn" id="btnHelp" title="Что я умею">❓</button>
       <button class="iconbtn" id="btnMic" title="Голос: скажите вопрос (нажмите ещё раз, чтобы отправить)">🎤</button>
       <button class="iconbtn" id="btnAnnounce" title="Демо: объявление из холодильника">🔔</button>
@@ -874,12 +875,12 @@
       </div>
       <div class="k-foot">
         <div class="k-actions">
-          <a class="k-btn solid" href="cook.html">Поварёнок</a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-23-o">Сканер</a>
-          <button type="button" class="k-btn outline" id="btnKitchenTimers">Таймеры</button>
+          <a class="k-btn solid" href="cook.html"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-23-o"></a>
+          <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
         <div class="k-lamp">
-          <button type="button" class="k-lamp-pill" id="lampStripOpen">💡 Гостиная</button>
+          <button type="button" class="k-lamp-pill" id="lampStripOpen"></button>
           <span class="k-lamp-st" id="lampStripState">—</span>
           <span class="k-lamp-bar" aria-hidden="true"><i id="lampStripFill"></i></span>
         </div>
@@ -1113,13 +1114,13 @@
   </div>
 
   <nav id="nav">
-    <button data-scr="kitchen" class="on"><span class="e">🧊</span>Кухня</button>
-    <button data-scr="baby"><span class="e">👶</span>Малыш</button>
+    <button data-scr="kitchen" class="on"><span class="e"></span>Кухня</button>
+    <button data-scr="baby"><span class="e"></span>Малыш</button>
     <button data-scr="apps"><span class="e">🧩</span>Приложения</button>
     <button data-scr="map"><span class="e">🗺️</span>Карта</button>
     <button data-scr="storage"><span class="e">🗄️</span>Хранение</button>
     <button data-scr="media"><span class="e">🎵</span>Медиа</button>
-    <button data-scr="settings"><span class="e">⚙️</span>Настройки</button>
+    <button data-scr="settings"><span class="e"></span>Настройки</button>
   </nav>
 
   <div id="appview">
@@ -1208,8 +1209,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-y"></script>
-<script src="fx.js?v=2026-12-23-y"></script>
+<script src="mascot.js?v=2026-12-24-e"></script>
+<script src="fx.js?v=2026-12-24-e"></script>
+<script src="icons.js?v=2026-12-24-e"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2918,7 +2920,7 @@ function renderRecipes(){
     row.appendChild(el("span", "t", esc(shortName(r.t))));
     row.appendChild(el("span", "m", esc(recipeMetaLine(r))));
     if (r.k) {
-      const go = el("a", "ui-btn sm cook-go", "🍳 Готовить");
+      const go = el("a", "ui-btn sm cook-go", ic("pot", "sm") + " Готовить");
       go.href = "cook.html?cook=1#" + encodeURIComponent(r.k);
       go.addEventListener("click", (ev) => { ev.stopPropagation(); });
       row.appendChild(go);
@@ -3003,9 +3005,10 @@ function renderShopping(){
 }
 function fmtLeft(ms){ if (!isFinite(ms) || ms < 0) ms = 0; const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function timerLabel(t){
-  if (t.state !== "active") return "⏱ " + t.n + " · свободен";
-  if (t.ends) return "⏱ " + t.n + " · осталось " + fmtLeft(new Date(t.ends).getTime() - Date.now());
-  return "⏱ " + t.n + " · идёт";
+  const ti = ic("timer", "sm") + " ";
+  if (t.state !== "active") return ti + t.n + " · свободен";
+  if (t.ends) return ti + t.n + " · осталось " + fmtLeft(new Date(t.ends).getTime() - Date.now());
+  return ti + t.n + " · идёт";
 }
 function nextTimer(){
   const run = (SNAP.timers || []).filter(t => t.state === "active");
@@ -3018,13 +3021,13 @@ function updateHeaderTimer(){
   const t = nextTimer();
   if (!t) { pill.style.display = "none"; return; }
   pill.style.display = "";
-  pill.textContent = "⏱ " + (t.left != null && t.left > 0 ? fmtLeft(t.left) : (t.left != null ? "готово" : "идёт"));
+  pill.innerHTML = ic("timer", "sm") + " " + (t.left != null && t.left > 0 ? fmtLeft(t.left) : (t.left != null ? "готово" : "идёт"));
 }
 function renderIdleChips(){
   const c = $("#idle-chips"); c.innerHTML = "";
   if (lampOnNow()) {
     const ls = lampFmtState().replace(/^вкл · /, "");
-    c.appendChild(el("span", "idle-chip", "<span class='k'>💡 Гостиная</span>" + esc(ls)));
+    c.appendChild(el("span", "idle-chip", "<span class='k'>" + ic("lamp", "sm") + " Гостиная</span>" + esc(ls)));
   }
   const B0 = (typeof BABY !== "undefined") ? BABY : null;
   const f = SNAP.feeding || (B0 && B0.feeding) || {};
@@ -3476,10 +3479,10 @@ function renderCookBanner(){
     const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
     const clock = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
     const cookLink = 'cook.html?cook=1#' + encodeURIComponent(String(c.key || ""));
-    box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">🍳 <a href="' + cookLink + '" style="color:inherit;text-decoration:underline">' + dish + '</a>' +
+    box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">' + ic("pot", "sm") + ' <a href="' + cookLink + '" style="color:inherit;text-decoration:underline">' + dish + '</a>' +
       ' · <span id="cookBannerClock">' + clock + '</span></span><span class="cook-banner-btns">' +
-      '<button type="button" class="ui-btn primary cook-done-btn">✓ Готово</button>' +
-      '<button type="button" class="ui-btn ghost cook-cancel-btn" title="Отменить">✕</button></span></div>';
+      '<button type="button" class="ui-btn primary cook-done-btn">' + ic("check", "sm") + ' Готово</button>' +
+      '<button type="button" class="ui-btn ghost cook-cancel-btn" title="Отменить">' + ic("x", "sm") + '</button></span></div>';
     const doneBtn = box.querySelector(".cook-done-btn");
     const cancelBtn = box.querySelector(".cook-cancel-btn");
     if (doneBtn) doneBtn.onclick = () => cookBannerDone();
@@ -3523,7 +3526,7 @@ function cookTimerChipLabel(t, now){
   const left = cookTimerLeftMs(t, now);
   const m = Math.floor(left / 60000);
   const s = Math.floor((left % 60000) / 1000);
-  return "⏱ " + (t.label || "таймер") + " " + m + ":" + String(s).padStart(2, "0");
+  return ic("timer", "sm") + " " + esc(t.label || "таймер") + " " + m + ":" + String(s).padStart(2, "0");
 }
 function renderCookTimerRow(tickOnly){
   const row = $("#cookTimerRow");
@@ -3553,7 +3556,7 @@ function renderCookTimerRow(tickOnly){
     for (let i = 0; i < show.length; i++){
       const chip = row.children[i];
       const t = show[i];
-      if (chip && chip.classList.contains("ct-chip")) chip.textContent = cookTimerChipLabel(t, now);
+      if (chip && chip.classList.contains("ct-chip")) chip.innerHTML = cookTimerChipLabel(t, now);
     }
   } else {
     row.innerHTML = "";
@@ -3561,7 +3564,7 @@ function renderCookTimerRow(tickOnly){
       const a = document.createElement("button");
       a.type = "button";
       a.className = "ct-chip";
-      a.textContent = cookTimerChipLabel(t, now);
+      a.innerHTML = cookTimerChipLabel(t, now);
       const k = String(t.key || (due && due.key) || "");
       a.onclick = () => { location.href = "cook.html?cook=1#" + encodeURIComponent(k); };
       row.appendChild(a);
@@ -4108,15 +4111,35 @@ function syncFxBtn(){
   const b = $("#btnFx");
   if (!b || !window.FX) return;
   const on = FX.isOn();
-  b.textContent = on ? "🔊" : "🔇";
+  b.innerHTML = ic("speak");
+  b.classList.toggle("muted", !on);
   b.title = on ? "Звук и вибрация включены" : "Звук и вибрация выключены";
+}
+function initWallChromeIcons(){
+  const cookBtn = document.querySelector('a.k-btn.solid[href="cook.html"]');
+  if (cookBtn) cookBtn.innerHTML = ic("hat", "sm") + " Поварёнок";
+  const scanBtn = document.querySelector('a.k-btn.outline[href^="scan.html"]');
+  if (scanBtn) scanBtn.innerHTML = ic("scan", "sm") + " Сканер";
+  const tb = $("#btnKitchenTimers");
+  if (tb) tb.innerHTML = ic("timer", "sm") + " Таймеры";
+  const lamp = $("#lampStripOpen");
+  if (lamp) lamp.innerHTML = ic("lamp", "sm") + " Гостиная";
+  const navIco = { kitchen: ic("fridge", "sm"), baby: ic("baby", "sm"), settings: ic("gear", "sm") };
+  document.querySelectorAll("#nav button").forEach(b => {
+    const span = b.querySelector(".e");
+    const k = b.dataset.scr;
+    if (span && navIco[k]) span.innerHTML = navIco[k];
+  });
+  const pt = $("#pillTimer");
+  if (pt && !pt.innerHTML.trim()) pt.innerHTML = ic("timer", "sm");
+  syncFxBtn();
 }
 $("#btnFx").addEventListener("click", (e) => {
   e.stopPropagation();
   if (window.FX && FX.toggle) FX.toggle();
   syncFxBtn();
 });
-syncFxBtn();
+initWallChromeIcons();
 $("#btnHelp").addEventListener("click", () => show(current === "help" ? "kitchen" : "help"));
 $("#help-back").addEventListener("click", () => show("kitchen"));
 $("#scr-help").addEventListener("click", (e) => {
@@ -4195,8 +4218,9 @@ if (typeof HA !== "undefined" && HA.connect) {
 setInterval(() => {
   document.querySelectorAll(".tchip[data-end]").forEach(c => {
     const ms = new Date(c.dataset.end).getTime() - Date.now();
-    if (ms <= 0) { c.textContent = "⏱ " + c.dataset.n + " · готово"; c.classList.remove("run"); delete c.dataset.end; return; }
-    c.textContent = "⏱ " + c.dataset.n + " · осталось " + fmtLeft(ms);
+    const ti = ic("timer", "sm") + " ";
+    if (ms <= 0) { c.innerHTML = ti + c.dataset.n + " · готово"; c.classList.remove("run"); delete c.dataset.end; return; }
+    c.innerHTML = ti + c.dataset.n + " · осталось " + fmtLeft(ms);
   });
   updateHeaderTimer();
   mediaTick();
@@ -4222,7 +4246,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-y";
+const WALL_VER = "2026-12-24-e";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

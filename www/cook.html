@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-24-d">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-e">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-d">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-e">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -158,11 +158,11 @@
 
 <div id="cook">
   <div class="cook-top">
-    <button class="back" id="cookClose">✕</button>
+    <button class="back" id="cookClose" aria-label="Закрыть"></button>
     <img class="stepicon" id="cookIcon" hidden alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
     <div class="ttl" id="cookTitle"></div>
-    <button type="button" class="ui-iconbtn cook-vol" id="cookVoiceBtn" style="width:40px;height:40px" aria-label="Голос">🔊</button>
-    <button type="button" class="ui-iconbtn" id="cookRepeatBtn" style="width:40px;height:40px" aria-label="Повторить">🔁</button>
+    <button type="button" class="ui-iconbtn cook-vol" id="cookVoiceBtn" style="width:40px;height:40px" aria-label="Голос"></button>
+    <button type="button" class="ui-iconbtn" id="cookRepeatBtn" style="width:40px;height:40px" aria-label="Повторить"></button>
     <div class="stepnum" id="cookPos"></div>
   </div>
   <div class="prog"><i id="cookBar"></i></div>
@@ -176,8 +176,8 @@
           <span id="cookServVal">1 порц.</span>
           <button type="button" id="cookServPlus" aria-label="Больше порций">+</button>
         </div>
-        <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
-        <button type="button" class="ui-btn sm" id="cookReadyBtn" style="min-height:36px;align-self:flex-start">📷 Это готово?</button>
+        <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start"></button>
+        <button type="button" class="ui-btn sm" id="cookReadyBtn" style="min-height:36px;align-self:flex-start"></button>
         <div class="usebox" id="cookUse"></div>
         <div class="usebox" id="cookCw"></div>
         <div class="timers" id="cookTimers"></div>
@@ -187,9 +187,9 @@
     <div class="cook-flank" id="cookFlank"><img id="cookPhoto" class="cook-photo" hidden alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
   </div>
   <div class="cook-nav">
-    <button class="btn" id="prev">← Назад</button>
-    <button type="button" class="ui-btn ghost" id="cookCancelBtn" style="min-height:44px;font-size:14px;flex:0 0 auto;padding:0 14px">✕ Отменить</button>
-    <button class="btn primary" id="next">Дальше →</button>
+    <button class="btn" id="prev"></button>
+    <button type="button" class="ui-btn ghost" id="cookCancelBtn" style="min-height:44px;font-size:14px;flex:0 0 auto;padding:0 14px"></button>
+    <button class="btn primary" id="next"></button>
   </div>
 </div>
 
@@ -230,6 +230,7 @@
   </div>
 </div>
 
+<script src="icons.js?v=2026-12-24-e"></script>
 <script>
 const DATA_URL = '/local/kitchen/recipes.json';
 const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
@@ -269,8 +270,21 @@ function resolveRecipeId(id){
   return i >= 0 ? i : null;
 }
 
+function initCookChromeIcons(){
+  const set = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+  set('cookClose', ic('x'));
+  set('cookRepeatBtn', ic('repeat'));
+  set('cookSpeakBtn', ic('speak','sm') + ' Озвучить шаг');
+  cookVisionRestoreBtn();
+  set('cookCancelBtn', ic('x','sm') + ' Отменить');
+  set('prev', ic('left','sm') + ' Назад');
+  set('next', 'Дальше ' + ic('right','sm'));
+  updateCookVoiceBtn();
+}
+
 // ---------- load ----------
 async function boot(){
+  initCookChromeIcons();
   // instant paint from cache
   const cached = localStorage.getItem('recipes_v1');
   if(cached){
@@ -1090,7 +1104,7 @@ function cookVisionRestoreBtn(){
   const btn = document.getElementById('cookReadyBtn');
   if (!btn) return;
   btn.disabled = false;
-  btn.textContent = '📷 Это готово?';
+  btn.innerHTML = ic('camera','sm') + ' Это готово?';
   _cookVisionBusy = false;
 }
 async function cookReadinessCheck(){
@@ -1098,7 +1112,7 @@ async function cookReadinessCheck(){
   if (!document.getElementById('cook').classList.contains('on')) return;
   _cookVisionBusy = true;
   const btn = document.getElementById('cookReadyBtn');
-  if (btn){ btn.disabled = true; btn.textContent = '⏳ Смотрю…'; }
+  if (btn){ btn.disabled = true; btn.innerHTML = ic('timer','sm') + ' Смотрю…'; }
   const reqStart = Date.now();
   const key = cookRecipeKey();
   const step = cook.step;
@@ -1545,7 +1559,7 @@ function updateCookVoiceBtn(){
   const b = document.getElementById('cookVoiceBtn');
   if (!b) return;
   b.classList.toggle('muted', !cookVoiceOn());
-  b.textContent = cookVoiceOn() ? '🔊' : '🔇';
+  b.innerHTML = ic('speak');
 }
 function stepVoiceLine(idx){
   const r = R[state.id] || {};
@@ -1756,24 +1770,23 @@ function paintCookActiveTimers(){
     const paused = !!t.paused;
     chip.className = 'cook-tchip' + (alarm ? ' alarm' : ' run');
     const left = timerLeftSec(t, now);
-    let icon = alarm ? '⏰ ' : paused ? '⏸ ' : '⏱ ';
-    chip.textContent = icon + t.label + ' ' + (alarm ? '' : hms(left));
+    chip.innerHTML = ic('timer','sm') + ' ' + esc(t.label) + ' ' + (alarm ? '' : hms(left));
     chip.onclick = () => cookStepTo(t.step);
     const pauseBtn = document.createElement('button');
     pauseBtn.type = 'button'; pauseBtn.className = 'ui-btn sm';
-    pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.innerHTML = paused ? ic('play','sm') : ic('pause','sm');
     pauseBtn.onclick = ev => { ev.stopPropagation(); setTimerPaused(t.id, !paused); paintCook(); };
     chip.appendChild(pauseBtn);
     const minus = document.createElement('button');
-    minus.type = 'button'; minus.className = 'ui-btn sm'; minus.textContent = '−1 мин';
+    minus.type = 'button'; minus.className = 'ui-btn sm'; minus.innerHTML = ic('minus','sm') + '1 мин';
     minus.onclick = ev => { ev.stopPropagation(); bumpTimerMs(t.id, -60000); cookTick(); paintCook(); };
     chip.appendChild(minus);
     const plus = document.createElement('button');
-    plus.type = 'button'; plus.className = 'ui-btn sm'; plus.textContent = '+1 мин';
+    plus.type = 'button'; plus.className = 'ui-btn sm'; plus.innerHTML = ic('plus','sm') + '1 мин';
     plus.onclick = ev => { ev.stopPropagation(); bumpTimerMs(t.id, 60000); paintCook(); };
     chip.appendChild(plus);
     const x = document.createElement('button');
-    x.type = 'button'; x.className = 'ui-btn sm'; x.textContent = '✕';
+    x.type = 'button'; x.className = 'ui-btn sm'; x.innerHTML = ic('x','sm');
     x.onclick = ev => { ev.stopPropagation(); removeTimer(t.id); paintCook(); };
     chip.appendChild(x);
     box.appendChild(chip);
@@ -1838,7 +1851,7 @@ function paintCookUseChips(){
     const on = ticked.indexOf(x.idx) >= 0;
     const qty = esc(fmtQty(scaleQty(i[1]), i[2]));
     return '<button type="button" class="usechip' + (on ? ' used' : '') + '" data-idx="' + x.idx + '">' +
-      (on ? '✓ ' : '') + esc(i[0]) + ' ' + qty + '</button>';
+      (on ? ic('check','sm') + ' ' : '') + esc(i[0]) + ' ' + qty + '</button>';
   }).join('');
   box.querySelectorAll('.usechip').forEach(btn => {
     btn.onclick = ev => {
@@ -1855,7 +1868,7 @@ function paintCookCwChips(){
   const box = document.getElementById('cookCw');
   if (!box || !r) return;
   const names = recipeStepCw(r, cook.step);
-  box.innerHTML = names.map(n => '<span class="cwchip">🍳 ' + esc(n) + '</span>').join('');
+  box.innerHTML = names.map(n => '<span class="cwchip">' + ic('pot','sm') + ' ' + esc(n) + '</span>').join('');
 }
 
 function paintCook(){
@@ -1890,7 +1903,9 @@ function paintCook(){
 
   paintCookTimerUi();
   document.getElementById('prev').disabled = cook.step===0;
-  document.getElementById('next').textContent = (cook.step===st.length-1) ? 'Готово ✓' : 'Дальше →';
+  document.getElementById('prev').innerHTML = ic('left','sm') + ' Назад';
+  const nxt = document.getElementById('next');
+  nxt.innerHTML = (cook.step===st.length-1) ? ('Готово ' + ic('check','sm')) : ('Дальше ' + ic('right','sm'));
   fitCookText();
 }
 function playBeep(){
@@ -2052,8 +2067,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-24-d"></script>
-<script src="fx.js?v=2026-12-24-d"></script>
+<script src="mascot.js?v=2026-12-24-e"></script>
+<script src="fx.js?v=2026-12-24-e"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
