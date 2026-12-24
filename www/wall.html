@@ -3079,20 +3079,32 @@ async function loadStockAudit(){
   try{
     const j = await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
     if (!j || !Array.isArray(j.missing) || !j.missing.length) return;
+    const AUDIT_ACTIONABLE = ["name", "group", "days", "expiry"];
+    const auditActionable = m => (m.what || []).some(w => AUDIT_ACTIONABLE.indexOf(w) >= 0);
+    const actionable = j.missing.filter(auditActionable);
+    if (!actionable.length) return;
     const d = new Date();
     const dayKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     try { if (localStorage.getItem(AUDIT_NOTIFY_KEY) === dayKey) return; localStorage.setItem(AUDIT_NOTIFY_KEY, dayKey); } catch(e){}
-    const c = j.counts || {};
+    const tallies = { name: 0, group: 0, days: 0, expiry: 0 };
+    actionable.forEach(m => {
+      (m.what || []).forEach(w => {
+        if (w === "name") tallies.name++;
+        else if (w === "group") tallies.group++;
+        else if (w === "days") tallies.days++;
+        else if (w === "expiry") tallies.expiry++;
+      });
+    });
     const parts = [];
-    if (c.name) parts.push(c.name + " без имени");
-    if (c.group) parts.push(c.group + " без группы");
-    if (c.expiry) parts.push(c.expiry + " без срока");
-    else if (c.days) parts.push(c.days + " без срока хранения");
-    const text = parts.length ? parts.join(" · ") : (j.missing.length + " позиций ждут ввода");
+    if (tallies.name) parts.push(tallies.name + " без имени");
+    if (tallies.group) parts.push(tallies.group + " без группы");
+    if (tallies.expiry) parts.push(tallies.expiry + " без срока");
+    else if (tallies.days) parts.push(tallies.days + " без срока хранения");
+    const text = parts.length ? parts.join(" · ") : (actionable.length + " позиций ждут ввода");
     if (typeof Notice !== "undefined" && Notice.push){
       Notice.push({
         kind: "info", icon: "todo",
-        title: "Аудит склада: " + j.missing.length + " товаров без данных",
+        title: "Аудит склада: " + actionable.length + " товаров без данных",
         text: text,
         key: "stock-audit", ttl: 14000, journal: true,
         actions: [
