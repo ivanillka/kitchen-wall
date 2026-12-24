@@ -2854,6 +2854,28 @@ function recipeMetaLine(r){
   const steps = r.tt ? r.tt + " шага" : "";
   return [time, steps].filter(Boolean).join(" · ") || "—";
 }
+function recipeRowFromKey(k){
+  const cat = SNAP.recipeCatalog;
+  if (!cat || !k || !cat[k]) return null;
+  const r = cat[k];
+  const m = (SNAP.matchRecipes && SNAP.matchRecipes[k]) || {};
+  return {
+    k,
+    t: r.t || k,
+    p: m.p || 0,
+    h: m.h || 0,
+    tt: m.t || 0,
+    time: (r.tm && r.tm.total) || ""
+  };
+}
+function recipesShowList(menuKey){
+  const base = SNAP.recipes.slice(0, 5);
+  if (!menuKey) return base;
+  const menuRow = recipeRowFromKey(menuKey);
+  if (!menuRow) return base;
+  const rest = base.filter(x => x.k !== menuKey);
+  return [menuRow].concat(rest).slice(0, 5);
+}
 function stockOpenItem(it){
   const f = $("#storageFrame");
   if (f) f.src = "storage.html?q=" + encodeURIComponent(it.name);
@@ -2922,23 +2944,13 @@ function renderRecipes(){
   if (rc) rc.textContent = cnt + " рецептов";
   $("#kpi-rec").textContent = cnt;
   const more = $("#recipes-more");
-  if (!SNAP.recipes.length) {
+  const menuKey = menuTodayKey();
+  if (!SNAP.recipes.length && !(menuKey && recipeRowFromKey(menuKey))) {
     box.appendChild(el("div", "empty", "нет рецептов под то, что есть"));
     if (more) more.textContent = "";
     return;
   }
-  const menuKey = menuTodayKey();
-  let show = SNAP.recipes.slice(0, 5);
-  if (menuKey) {
-    const keys = new Set(show.map(x => x.k).filter(Boolean));
-    if (keys.has(menuKey)) {
-      const idx = show.findIndex(x => x.k === menuKey);
-      if (idx > 0) {
-        const picked = show[idx];
-        show = [picked].concat(show.slice(0, idx), show.slice(idx + 1));
-      }
-    }
-  }
+  const show = recipesShowList(menuKey);
   const rest = SNAP.recipes.length - show.length;
   show.forEach(r => {
     const row = el("div", "k-rec");
@@ -3339,6 +3351,8 @@ async function loadLive(){
     if (recipes && match.recipes){
       const title = {};
       recipes.forEach(r => { title[r.k] = r; });
+      SNAP.recipeCatalog = title;
+      SNAP.matchRecipes = match.recipes;
       const rows = Object.entries(match.recipes)
         .filter(([k, v]) => (v.p || 0) > 0)
         .sort((a, b) => (b[1].p || 0) - (a[1].p || 0) || (b[1].h || 0) - (a[1].h || 0))
