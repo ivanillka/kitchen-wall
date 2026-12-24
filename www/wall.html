@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-q">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-q">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-q">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-r">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-r">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-r">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -464,6 +464,76 @@
   @keyframes fridgeHintIn{ from{ opacity:0; transform:translateX(-50%) translateY(10px); } to{ opacity:1; transform:translateX(-50%) translateY(0); } }
   #fridgeHint button{min-height:40px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:13px; cursor:pointer;}
   #fridgeHint button.accent{border-color:rgba(76,125,255,.5); color:var(--blue);}
+  #noticeDeck{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:76px; width:min(560px, 92vw);
+    z-index:40; display:flex; flex-direction:column; gap:8px; pointer-events:none;
+  }
+  #noticeDeck.quiet .nt-bar{opacity:.45;}
+  #noticeDeck .nt{
+    pointer-events:auto; position:relative; display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:22px; border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 18px 40px rgba(0,0,0,.45); overflow:hidden;
+  }
+  #noticeDeck .nt-info{background:radial-gradient(120% 140% at 85% 15%, rgba(96,146,226,.40) 0%, rgba(24,27,32,.96) 72%);}
+  #noticeDeck .nt-warn{background:radial-gradient(120% 140% at 85% 15%, rgba(224,166,86,.40) 0%, rgba(24,27,32,.96) 72%);}
+  #noticeDeck .nt-alert{background:radial-gradient(120% 140% at 85% 15%, rgba(226,110,92,.40) 0%, rgba(24,27,32,.96) 72%);}
+  #noticeDeck .nt-ok{background:radial-gradient(120% 140% at 85% 15%, rgba(106,178,150,.40) 0%, rgba(24,27,32,.96) 72%);}
+  #noticeDeck .nt-ic{
+    flex:0 0 38px; width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.12); color:#fff;
+  }
+  #noticeDeck .nt-ic .ico{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.75;}
+  #noticeDeck .nt-tx{flex:1 1 auto; min-width:0;}
+  #noticeDeck .nt-t{font-size:14px; font-weight:650; color:#f3f4f6; line-height:1.25;}
+  #noticeDeck .nt-s{font-size:12.5px; color:rgba(255,255,255,.62); margin-top:2px; line-height:1.3;}
+  #noticeDeck .nt-acts{display:flex; flex-wrap:wrap; gap:6px; flex:0 0 auto;}
+  #noticeDeck .nt-btn{
+    height:36px; border-radius:999px; padding:0 14px; font-size:12.5px; font:inherit; cursor:pointer;
+    border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.08); color:#f3f4f6;
+  }
+  #noticeDeck .nt-btn.pri{background:#f3f4f6; color:#14171b; font-weight:650; border-color:transparent;}
+  #noticeDeck .nt-x{
+    flex:0 0 28px; width:28px; height:28px; border-radius:50%; border:0; padding:0; cursor:pointer;
+    background:rgba(255,255,255,.08); color:rgba(255,255,255,.55); font-size:14px; line-height:1;
+  }
+  #noticeDeck .nt-bar{
+    position:absolute; bottom:2px; left:12px; height:2px; border-radius:2px; background:rgba(255,255,255,.35);
+    width:0;
+  }
+  .iconbtn.announce-wrap{position:relative;}
+  #noticeCount{
+    position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:999px;
+    background:#f3f4f6; color:#14171b; font-size:10px; font-weight:700; line-height:16px; text-align:center;
+    pointer-events:none;
+  }
+  #noticeCount[hidden]{display:none !important;}
+  #noticeLog{
+    position:fixed; inset:0; z-index:84; display:flex; align-items:center; justify-content:center;
+    background:rgba(4,7,11,.62); pointer-events:none; opacity:0;
+  }
+  #noticeLog.on{pointer-events:auto; opacity:1; animation:noticeLogIn .28s ease-out;}
+  @keyframes noticeLogIn{ from{ opacity:0; } to{ opacity:1; } }
+  #noticeLog .notice-log-box{
+    width:min(520px, 92vw); max-height:72vh; display:flex; flex-direction:column; gap:10px;
+    background:#181b20; border:1px solid rgba(255,255,255,.1); border-radius:22px;
+    padding:16px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow:0 24px 48px rgba(0,0,0,.5);
+    transform:scale(.98); animation:noticeLogUp .3s ease-out forwards;
+  }
+  @keyframes noticeLogUp{ from{ transform:scale(.96); } to{ transform:scale(1); } }
+  #noticeLog .nl-head{display:flex; align-items:center; gap:8px; flex:0 0 auto;}
+  #noticeLog .nl-head h3{margin:0; font-size:17px; flex:1 1 auto;}
+  #noticeLog .nl-list{flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:6px;}
+  #noticeLog .nl-row{
+    display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:14px;
+    border:1px solid rgba(255,255,255,.06); background:rgba(255,255,255,.04);
+  }
+  #noticeLog .nl-row .nl-ic{flex:0 0 32px; width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.08);}
+  #noticeLog .nl-row .nl-body{flex:1 1 auto; min-width:0;}
+  #noticeLog .nl-row .nl-t{font-size:13.5px; font-weight:650;}
+  #noticeLog .nl-row .nl-s{font-size:12px; color:var(--mut); margin-top:2px;}
+  #noticeLog .nl-row .nl-meta{font-size:11px; color:var(--dim); flex:0 0 auto;}
+  #noticeLog .nl-acts{display:flex; flex-wrap:wrap; gap:8px; flex:0 0 auto;}
+  #noticeLog .nl-acts button{min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:13px; cursor:pointer;}
   .fridge-set{margin-top:8px; padding:12px 14px; border-radius:16px; border:1px solid var(--line); background:var(--card);}
   .fridge-set h3{margin:0 0 10px; font-size:16px;}
   .fridge-set .fr-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
@@ -1177,7 +1247,7 @@
       <button class="iconbtn" id="btnFx" title="Звук и вибрация" type="button"></button>
       <button class="iconbtn" id="btnHelp" title="Что я умею">❓</button>
       <button class="iconbtn" id="btnMic" title="Голос: скажите вопрос (нажмите ещё раз, чтобы отправить)">🎤</button>
-      <button class="iconbtn" id="btnAnnounce" title="Демо: объявление из холодильника">🔔</button>
+      <button class="iconbtn announce-wrap" id="btnAnnounce" title="Журнал уведомлений">🔔<span id="noticeCount" hidden>0</span></button>
       <button class="iconbtn" id="btnSleep" title="Спящий режим (часы)">☾</button>
     </div>
   </header>
@@ -1497,6 +1567,7 @@
     <button type="button" data-act="put" class="accent">＋ Положил</button>
     <button type="button" data-act="skip" aria-label="Закрыть">✕</button>
   </div>
+  <div id="noticeDeck" aria-live="polite"></div>
 
   <nav id="nav">
     <button data-scr="kitchen" class="on"><span class="e"></span>Кухня</button>
@@ -1535,6 +1606,21 @@
     </div>
   </div>
   <div id="toast"></div>
+
+  <div id="noticeLog" aria-hidden="true">
+    <div class="notice-log-box" role="dialog" aria-label="Журнал уведомлений">
+      <div class="nl-head">
+        <h3>Уведомления</h3>
+        <button type="button" class="ui-iconbtn" id="noticeLogClose" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="nl-list" id="noticeLogList"></div>
+      <div class="nl-acts">
+        <button type="button" id="noticeLogClear">Очистить</button>
+        <button type="button" id="noticeLogDemo">Демо: объявление</button>
+        <button type="button" id="noticeLogDone">Закрыть</button>
+      </div>
+    </div>
+  </div>
 
   <div id="cookReview" aria-hidden="true">
     <div class="ui-sheet" role="dialog" aria-label="Разобрать ингредиенты">
@@ -1596,9 +1682,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-q"></script>
-<script src="fx.js?v=2026-12-24-q"></script>
-<script src="icons.js?v=2026-12-24-q"></script>
+<script src="mascot.js?v=2026-12-24-r"></script>
+<script src="fx.js?v=2026-12-24-r"></script>
+<script src="icons.js?v=2026-12-24-r"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2417,12 +2503,33 @@ function hideFridgeHint(){
   const h = $("#fridgeHint"); if (!h) return;
   h.classList.remove("on");
   clearTimeout(_fridgeHintHideT);
+  if (typeof Notice !== "undefined" && Notice.hide) Notice.hide("fridgehint");
+}
+function fridgeHintTakeAction(){
+  hideFridgeHint();
+  fridgeHintRecord("took");
+  openTakeSheet();
+  if (window.FX && FX.tap) FX.tap();
+}
+function fridgeHintPutAction(){
+  hideFridgeHint();
+  fridgeHintRecord("put");
+  location.href = "scan.html?mode=put&loc=3";
+  if (window.FX && FX.tap) FX.tap();
 }
 function showFridgeHint(){
-  const h = $("#fridgeHint"); if (!h) return;
-  h.classList.add("on");
+  const h = $("#fridgeHint"); if (h) { h.classList.remove("on"); }
   clearTimeout(_fridgeHintHideT);
-  _fridgeHintHideT = setTimeout(hideFridgeHint, 12000);
+  if (typeof Notice !== "undefined" && Notice.push) {
+    Notice.push({
+      kind: "alert", icon: "fridge", title: "Дверь холодильника", text: "Взял или положил?",
+      key: "fridgehint", ttl: 12000, journal: true,
+      actions: [
+        { label: "− Взял", fn: fridgeHintTakeAction },
+        { label: "＋ Положил", primary: true, fn: fridgeHintPutAction },
+      ],
+    });
+  }
 }
 function fridgeHintRecord(kind){
   const s = fridgeHintStatsRead();
@@ -2482,11 +2589,9 @@ function fridgeHintInit(){
   h.querySelectorAll("button[data-act]").forEach(b => {
     b.addEventListener("click", () => {
       const act = b.dataset.act;
-      hideFridgeHint();
-      if (act === "take") { fridgeHintRecord("took"); openTakeSheet(); }
-      else if (act === "put") { fridgeHintRecord("put"); location.href = "scan.html?mode=put&loc=3"; }
-      else if (act === "skip") fridgeHintRecord("skipped");
-      if (window.FX && FX.tap) FX.tap();
+      if (act === "take") fridgeHintTakeAction();
+      else if (act === "put") fridgeHintPutAction();
+      else if (act === "skip") { hideFridgeHint(); fridgeHintRecord("skipped"); if (window.FX && FX.tap) FX.tap(); }
     });
   });
 }
@@ -2714,10 +2819,259 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let toastTimer = null;
+const NOTICES_KEY = "kw_notices";
+const NOTICES_SEEN_KEY = "kw_notices_seen";
+const Notice = (function(){
+  const q = [];
+  let cur = null, curEl = null, count = 1;
+  let endAt = 0, ttlMs = 9000, paused = false, pauseLeft = 0, pauseT = 0;
+  let barIv = null, hideT = null;
+
+  function deckEl(){ return $("#noticeDeck"); }
+  function blocked(){
+    const card = $("#card"); if (card && card.classList.contains("on")) return true;
+    const cz = $("#camZoom"); if (cz && cz.classList.contains("on")) return true;
+    return false;
+  }
+  function quietSync(){
+    const d = deckEl(); if (!d) return;
+    d.classList.toggle("quiet", !!(typeof SNAP !== "undefined" && SNAP.sleeping));
+  }
+  function noticesRead(){
+    try { const j = JSON.parse(localStorage.getItem(NOTICES_KEY) || "[]"); return Array.isArray(j) ? j : []; } catch(e){ return []; }
+  }
+  function noticesSave(list){
+    try { localStorage.setItem(NOTICES_KEY, JSON.stringify(list.slice(0, 20))); } catch(e){}
+  }
+  function journalAdd(o){
+    if (o.journal === false) return;
+    const acts = (o.actions || []).map(a => a.label).filter(Boolean);
+    const entry = {
+      at: Date.now(),
+      time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
+      kind: o.kind || "info", icon: o.icon || "", title: o.title || "", text: o.text || "", actions: acts,
+    };
+    const list = noticesRead();
+    list.unshift(entry);
+    noticesSave(list);
+    noticeBadgeSync();
+  }
+  function seenAt(){
+    try { return Number(localStorage.getItem(NOTICES_SEEN_KEY)) || 0; } catch(e){ return 0; }
+  }
+  function noticeBadgeSync(){
+    const b = $("#noticeCount"); if (!b) return;
+    const seen = seenAt();
+    const n = noticesRead().filter(x => (x.at || 0) > seen).length;
+    if (n > 0) { b.textContent = String(n > 99 ? "99+" : n); b.hidden = false; }
+    else b.hidden = true;
+  }
+  function barTick(){
+    if (!curEl || !cur) return;
+    if (blocked()) return;
+    const bar = curEl.querySelector(".nt-bar");
+    if (!bar) return;
+    if (paused) {
+      bar.style.width = (ttlMs > 0 ? (pauseLeft / ttlMs) * 100 : 0) + "%";
+      return;
+    }
+    const left = Math.max(0, endAt - Date.now());
+    bar.style.width = (ttlMs > 0 ? (left / ttlMs) * 100 : 0) + "%";
+    if (left <= 0) hide();
+  }
+  function stopTimers(){
+    clearTimeout(hideT); hideT = null;
+    if (barIv) { clearInterval(barIv); barIv = null; }
+  }
+  function scheduleHide(){
+    clearTimeout(hideT);
+    if (!cur) return;
+    const left = paused ? pauseLeft : Math.max(0, endAt - Date.now());
+    hideT = setTimeout(() => hide(), left);
+  }
+  function resetTimer(){
+    if (!cur) return;
+    ttlMs = cur.ttl || 9000;
+    endAt = Date.now() + ttlMs;
+    pauseLeft = ttlMs;
+    scheduleHide();
+  }
+  function renderCard(o, n){
+    const deck = deckEl(); if (!deck) return null;
+    const kind = o.kind || "info";
+    const el = document.createElement("div");
+    el.className = "nt nt-" + kind;
+    const icon = o.icon && typeof ic === "function" ? ic(o.icon) : "";
+    let title = esc(o.title || "");
+    if (n > 1) title += ' <span style="opacity:.75">×' + n + "</span>";
+    let html = '<div class="nt-ic">' + (icon || "ℹ") + '</div><div class="nt-tx"><div class="nt-t">' + title + "</div>";
+    if (o.text) html += '<div class="nt-s">' + esc(o.text) + "</div>";
+    html += '</div>';
+    const acts = o.actions || [];
+    if (acts.length) {
+      html += '<div class="nt-acts">';
+      acts.forEach((a, i) => {
+        html += '<button type="button" class="nt-btn' + (a.primary ? " pri" : "") + '" data-na="' + i + '">' + esc(a.label || "") + "</button>";
+      });
+      html += "</div>";
+    }
+    html += '<button type="button" class="nt-x" aria-label="Закрыть">✕</button><div class="nt-bar"></div>';
+    el.innerHTML = html;
+    deck.innerHTML = "";
+    deck.appendChild(el);
+    const body = el.querySelector(".nt-tx");
+    if (body) body.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      resetTimer();
+    });
+    el.querySelector(".nt-x").addEventListener("click", () => {
+      if (o.key === "fridgehint") fridgeHintRecord("skipped");
+      hide();
+      if (window.FX && FX.tap) FX.tap();
+    });
+    acts.forEach((a, i) => {
+      const btn = el.querySelector('[data-na="' + i + '"]');
+      if (!btn) return;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        try { if (typeof a.fn === "function") a.fn(); } catch(err){}
+        hide();
+      });
+    });
+    const holdPause = () => {
+      if (!cur || paused) return;
+      paused = true; pauseT = Date.now();
+      pauseLeft = Math.max(0, endAt - pauseT);
+      clearTimeout(hideT);
+    };
+    const holdResume = () => {
+      if (!cur || !paused) return;
+      paused = false;
+      endAt = Date.now() + pauseLeft;
+      scheduleHide();
+    };
+    el.addEventListener("pointerdown", holdPause);
+    el.addEventListener("pointerup", holdResume);
+    el.addEventListener("pointercancel", holdResume);
+    el.addEventListener("pointerleave", holdResume);
+    if (!barIv) barIv = setInterval(barTick, 100);
+    barTick();
+    return el;
+  }
+  function pump(){
+    quietSync();
+    if (cur || blocked()) return;
+    if (!q.length) return;
+    const o = q.shift();
+    cur = o; count = o._count || 1;
+    ttlMs = o.ttl || 9000;
+    endAt = Date.now() + ttlMs;
+    paused = false;
+    curEl = renderCard(o, count);
+    if (!o.silent && !(typeof SNAP !== "undefined" && SNAP.sleeping)) {
+      if (window.FX && FX.tap) FX.tap();
+    }
+    scheduleHide();
+  }
+  function push(o){
+    o = Object.assign({ kind: "info", ttl: 9000 }, o || {});
+    if (!o.title && !o.text) return;
+    journalAdd(o);
+    if (cur && o.key && cur.key === o.key) {
+      count = (cur._count || 1) + 1;
+      cur._count = count;
+      resetTimer();
+      const t = curEl && curEl.querySelector(".nt-t");
+      if (t) {
+        let title = esc(cur.title || "");
+        if (count > 1) title += ' <span style="opacity:.75">×' + count + "</span>";
+        t.innerHTML = title;
+      }
+      return;
+    }
+    if (o.key) {
+      const dup = q.findIndex(x => x.key === o.key);
+      if (dup >= 0) {
+        q[dup]._count = (q[dup]._count || 1) + 1;
+        return;
+      }
+    }
+    q.push(o);
+    pump();
+  }
+  function hide(key){
+    if (typeof key === "string" && key) {
+      if (!cur || cur.key !== key) {
+        for (let i = q.length - 1; i >= 0; i--) if (q[i].key === key) q.splice(i, 1);
+        return;
+      }
+    }
+    if (!cur) { pump(); return; }
+    stopTimers();
+    const deck = deckEl(); if (deck) deck.innerHTML = "";
+    cur = null; curEl = null; count = 1;
+    pump();
+  }
+  function clear(){
+    q.length = 0;
+    hide();
+  }
+  function tick(){ quietSync(); if (!cur && !blocked()) pump(); }
+  return { push: push, hide: hide, clear: clear, badgeSync: noticeBadgeSync, read: noticesRead, tick: tick };
+})();
+window.Notify = Notice;
+
+function noticeLogRender(){
+  const list = $("#noticeLogList"); if (!list) return;
+  const items = Notice.read();
+  if (!items.length) {
+    list.innerHTML = '<div class="nl-row"><div class="nl-body"><div class="nl-s">Пока пусто: сюда попадают карточки уведомлений.</div></div></div>';
+    return;
+  }
+  list.innerHTML = items.map(e => {
+    const icon = e.icon && typeof ic === "function" ? ic(e.icon, "sm") : "";
+    const acts = (e.actions || []).map(l => '<span class="pill" style="font-size:11px;padding:2px 8px">' + esc(l) + "</span>").join(" ");
+    return '<div class="nl-row"><div class="nl-ic">' + (icon || "·") + '</div><div class="nl-body"><div class="nl-t">' + esc(e.title || "") +
+      '</div>' + (e.text ? '<div class="nl-s">' + esc(e.text) + "</div>" : "") +
+      (acts ? '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + acts + "</div>" : "") +
+      '</div><div class="nl-meta">' + esc(e.time || "") + "</div></div>";
+  }).join("");
+}
+function noticeLogOpen(){
+  const sh = $("#noticeLog"); if (!sh) return;
+  try { localStorage.setItem(NOTICES_SEEN_KEY, String(Date.now())); } catch(e){}
+  Notice.badgeSync();
+  noticeLogRender();
+  sh.classList.add("on");
+  sh.setAttribute("aria-hidden", "false");
+}
+function noticeLogClose(){
+  const sh = $("#noticeLog"); if (!sh) return;
+  sh.classList.remove("on");
+  sh.setAttribute("aria-hidden", "true");
+}
+function demoFridgeAnnounce(){
+  const p = SNAP.phrase.split(/[.|]/).map(x => x.trim()).filter(Boolean);
+  announce(p[0] || SNAP.phrase, true);
+}
+function noticeInit(){
+  Notice.badgeSync();
+  $("#btnAnnounce").addEventListener("click", () => { if (window.FX && FX.tap) FX.tap(); noticeLogOpen(); });
+  const c1 = $("#noticeLogClose"), c2 = $("#noticeLogDone");
+  if (c1) c1.addEventListener("click", noticeLogClose);
+  if (c2) c2.addEventListener("click", noticeLogClose);
+  $("#noticeLogClear").addEventListener("click", () => {
+    try { localStorage.removeItem(NOTICES_KEY); } catch(e){}
+    Notice.badgeSync();
+    noticeLogRender();
+    if (window.FX && FX.tap) FX.tap();
+  });
+  $("#noticeLogDemo").addEventListener("click", () => { demoFridgeAnnounce(); if (window.FX && FX.tap) FX.tap(); });
+  $("#noticeLog").addEventListener("click", (e) => { if (e.target.id === "noticeLog") noticeLogClose(); });
+  setInterval(() => Notice.tick(), 300);
+}
 function toast(msg){
-  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2200);
+  Notice.push({ kind: "info", title: String(msg), ttl: 2600, silent: true, journal: false });
 }
 
 /* ---------- mascot companion (wall-only bubble / voice / cards) ---------- */
@@ -4718,7 +5072,6 @@ $("#scr-help").addEventListener("click", (e) => {
   askWall(row.dataset.q);
 });
 $("#btnMic").addEventListener("click", vcTap);
-$("#btnAnnounce").addEventListener("click", () => { const p = SNAP.phrase.split(/[.|]/).map(x=>x.trim()).filter(Boolean); announce(p[0] || SNAP.phrase, true); });
 $("#btnSleep").addEventListener("click", () => show(current === "idle" ? "kitchen" : "idle"));
 $("#ann-close").addEventListener("click", announceHide);
 const _annFbClose = $("#ann-fb-close");
@@ -4735,6 +5088,7 @@ $("#btnSleepGab").addEventListener("click", () => {
   renderBaby();
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_sleeping" });
   toast(SNAP.sleeping ? "Малыш спит — звук приглушён" : "Малыш не спит");
+  if (Notice.tick) Notice.tick();
 });
 let _noteTimer = null;
 $("#reaction-note").addEventListener("input", e => {
@@ -4771,6 +5125,7 @@ tplInit();
 takeInit();
 cookReviewInit();
 fridgeHintInit();
+noticeInit();
 show("kitchen");
 modePill();
 loadLive();
@@ -4815,7 +5170,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-q";
+const WALL_VER = "2026-12-24-r";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
