@@ -80,6 +80,22 @@ CAT_GROUP = [
 ]
 
 
+def resolve_product_group(name):
+    """Resolve Grocy product_group_id by name (case-insensitive); create if missing."""
+    name = (name or "").strip()
+    if not name:
+        return None, None
+    groups = api("objects/product_groups")
+    for g in groups:
+        if g["name"].strip().lower() == name.lower():
+            return g["name"], g["id"]
+    res = api("objects/product_groups", "POST", {"name": name})
+    gid = (res or {}).get("created_object_id")
+    if gid:
+        return name, int(gid)
+    return None, None
+
+
 def group_from_categories(cats):
     """guess a Grocy group from OFF categories_tags like 'en:dairies'"""
     t = " ".join(cats or []).lower()
@@ -218,6 +234,8 @@ def main():
     except Exception:
         location_id = 12
     expires = str(data.get("expires") or "").strip()
+    payload_group_name = str(data.get("group") or "").strip()
+    vision_group_name, vision_group_id = resolve_product_group(payload_group_name)
     unit_raw = str(data.get("unit") or "").strip().lower()
     UNIT_IDS = {"2": 2, "4": 4, "6": 6, "шт": 2, "piece": 2, "pcs": 2, "г": 4, "g": 4, "мл": 6, "ml": 6}
     unit_id = UNIT_IDS.get(unit_raw, 2)
@@ -258,11 +276,15 @@ def main():
             payload = {"name": name or barcode, "location_id": location_id,
                        "qu_id_stock": unit_id, "qu_id_purchase": unit_id,
                        "qu_id_consume": unit_id, "qu_id_price": unit_id}
+            if vision_group_id:
+                payload["product_group_id"] = vision_group_id
             res = api("objects/products", "POST", payload)
             pid = (res or {}).get("created_object_id")
             if not pid:
                 return write_result(False, error=f"create failed: {res}")
             prod = {"id": pid, "name": name or barcode}
+            if vision_group_id:
+                prod["product_group_id"] = vision_group_id
             created = True
         pid = prod["id"]
         if undo:
@@ -310,8 +332,18 @@ def main():
                 api(f"userfields/products/{pid}", "PUT", off)
             except Exception:
                 pass
+        out_group = vision_group_name
+        gid_out = vision_group_id or ch.get("product_group_id") or (prod or {}).get("product_group_id")
+        if not out_group and gid_out:
+            try:
+                for g in api("objects/product_groups"):
+                    if g["id"] == gid_out:
+                        out_group = g["name"]
+                        break
+            except Exception:
+                pass
         return write_result(True, product_id=pid, name=prod["name"], amount=amount,
-                            created=created, expires=expires or None, nut=len(off), group=ch.get("product_group_id"),
+                            created=created, expires=expires or None, nut=len(off), group=out_group or None,
                             unit_id=unit_id if created else None, plan=plan_zone)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")

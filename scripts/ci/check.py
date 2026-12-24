@@ -891,6 +891,33 @@ def check_shop_tags() -> list[str]:
     return errors
 
 
+def check_openclaw_vision() -> list[str]:
+    """Stock photo recognition: OpenClaw gateway primary, sheet fields, Grocy group on add."""
+    errors: list[str] = []
+    vis = SCRIPTS / "stock_vision.py"
+    if vis.is_file():
+        body = vis.read_text(encoding="utf-8")
+        for needle in ("openclaw_vision_url", "openclaw/eyes", '"group"', '"location"', '"days"'):
+            if needle not in body:
+                errors.append(f"scripts/stock_vision.py: {needle} missing (OpenClaw vision)")
+    else:
+        errors.append("scripts/stock_vision.py: missing")
+    scan = WWW / "scan.html"
+    if scan.is_file():
+        st = scan.read_text(encoding="utf-8")
+        if "visionGroup" not in st:
+            errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
+        for needle in ("Сканер v27", "v27 · решение"):
+            if needle not in st:
+                errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
+    add = SCRIPTS / "stock_add.py"
+    if add.is_file():
+        ab = add.read_text(encoding="utf-8")
+        if "resolve_product_group" not in ab or "objects/product_groups" not in ab:
+            errors.append("scripts/stock_add.py: product_groups handling missing (vision group)")
+    return errors
+
+
 def check_staples_batches() -> list[str]:
     """Bulk staples vs batch products: aggregated stock.json, scanner refill, redate add."""
     errors: list[str] = []
@@ -1690,6 +1717,7 @@ CHECKS = [
     ("unified-style", check_unified_style),
     ("fridge-quick-mark", check_fridge_quick_mark),
     ("scan-flow", check_scan_flow),
+    ("openclaw-vision", check_openclaw_vision),
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
     ("cook-ambience", check_cook_ambience),

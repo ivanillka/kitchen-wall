@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v26</title>
+<title>Сканер v27</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -139,7 +139,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v26 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v27 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -327,6 +327,7 @@ let qstep = 1, qmin = 0.5, qbulk = false;
 let lastSaved = null, closeTimer = null;
 const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
 let chosenLoc = 3;
+let visionGroup = '';
 let scanModeTake = false, scanModePut = false;
 let newUnit = 2;
 const UNAME = {2:'шт',4:'г',6:'мл'};
@@ -887,7 +888,7 @@ function applyDecisionCard(prod){
       $('heroRow').classList.add('single');
     }
   } else {
-    $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник — группа и срок подберутся сами';
+    $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник: группа и срок подберутся сами';
     setEditPanel(false);
     $('editSave').hidden = true;
     $('actAdd').hidden = false;
@@ -924,6 +925,7 @@ function applyTakeModeSheetUI(prod){
 
 async function openSheet(prod, nameOverride, code, off){
   touchActivity();
+  visionGroup = '';
   await Promise.all([loadStockNow(), loadHistoryNow()]);
   try{ window.scrollTo(0,0); }catch(e){}
   clearTimeout(closeTimer);
@@ -942,7 +944,7 @@ async function openSheet(prod, nameOverride, code, off){
   } else {
     $('sheetEmoji').textContent = '🆕';
     setSheetHead(null);
-    $('sheetFacts').textContent = 'Сохраню в справочник — группа и срок подберутся сами';
+    $('sheetFacts').textContent = 'Сохраню в справочник: группа и срок подберутся сами';
     $('nameWrap').hidden = false;
     $('unitWrap').hidden = false;
     newUnit = 2; // new products start as pieces; grams/ml are a tap away, OFF pack size is only a hint
@@ -1284,7 +1286,21 @@ function applyVisionExtras(v){
     renderUnitChips(); applyUnit(null); $('sqty').value = v.qty;
   }
   if (v.expires){ $('sexp').value = v.expires; updDueIn(); }
-  if (v.brand) $('sheetFacts').textContent = 'С фото: ' + v.brand + (v.expires ? ' · годен ' + fmtDue(v.expires) : '');
+  else if (v.days){ $('sexp').value = addDays(v.days); updDueIn(); }
+  if (v.group){ visionGroup = String(v.group).trim(); }
+  if (v.location){
+    const vn = String(v.location).trim();
+    for (const id of Object.keys(LOCS)){
+      if (LOCS[id] === vn){ chosenLoc = +id; setLoc(+id); renderLocQuick(); break; }
+    }
+  }
+  let facts = '';
+  if (v.brand) facts = 'С фото: ' + v.brand;
+  else if (!current) facts = 'Сохраню в справочник: группа и срок подберутся сами';
+  const expShown = v.expires || (v.days ? $('sexp').value : '');
+  if (facts && expShown) facts += ' · годен ' + fmtDue(expShown);
+  if (visionGroup) facts += (facts ? ' · ' : '') + 'группа: ' + visionGroup;
+  if (facts) $('sheetFacts').textContent = facts;
 }
 function sheetVisionMsg(text, kind){
   const snm = $('snameMsg');
@@ -1292,24 +1308,30 @@ function sheetVisionMsg(text, kind){
   snm.textContent = text || '';
   snm.className = 'sres' + (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : ''));
 }
+function visionStatusLine(nm){
+  let msg = 'Похоже на: ' + (nm || 'новый продукт') + ', проверьте название';
+  if (visionGroup) msg += ' · группа: ' + visionGroup;
+  return msg;
+}
 function applyVision(nm, keepCode, stayInSheet, v){
   nm = (nm || '').trim();
   const p = BY_NAME[nm.toLowerCase()];
   if (p){ $('status').textContent = 'Похоже на: ' + p.name; openSheet(p, null, keepCode); return; }
   if (stayInSheet){
     $('sname').value = nm;
-    const msg = 'Похоже на: ' + (nm || 'новый продукт') + ', проверьте название';
+    applyVisionExtras(v);
+    const msg = visionStatusLine(nm);
     $('status').textContent = msg;
     sheetVisionMsg(msg, 'ok');
     try{ $('sname').focus(); }catch(e){}
-    applyVisionExtras(v);
     return;
   }
   $('status').textContent = 'Похоже на: ' + (nm || 'новый продукт');
   openSheet(null, nm, keepCode);
   applyVisionExtras(v);
-  const msg2 = 'Похоже на: ' + (nm || 'новый продукт') + ', проверьте название';
+  const msg2 = visionStatusLine(nm);
   sheetVisionMsg(msg2, 'ok');
+  $('status').textContent = msg2;
   try{ $('sname').focus(); }catch(e){}
 }
 
@@ -1527,6 +1549,7 @@ $('actAddPrimary').onclick = () => doQuickAddStock();
 
 function closeSheet(opts){
   opts = opts || {};
+  visionGroup = '';
   $('stock').classList.remove('on');
   $('stock').classList.remove('sheet-more');
   if (!opts.keepAfter) $('after').hidden = true;
@@ -1574,7 +1597,10 @@ async function saveStock(openMode, opts){
   const url = openMode ? '/api/webhook/kitchen_open_faacefdf8f2e' : '/api/webhook/kitchen_stock_2065f8aed248';
   const payload = openMode
     ? {barcode: lastCode, name, amount}
-    : {barcode: lastCode, name, amount, location_id: chosenLoc, expires: exp, link_to: current ? String(current.id) : '', unit: current ? '' : String(newUnit)};
+    : {barcode: lastCode, name, amount, location_id: chosenLoc, expires: exp, link_to: current ? String(current.id) : '', unit: current ? '' : String(newUnit),
+       group: current ? undefined : (visionGroup || ''), note: current ? undefined : ''};
+  if (payload.group === undefined) delete payload.group;
+  if (payload.note === undefined) delete payload.note;
   try{
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false; return; }
