@@ -1260,6 +1260,7 @@ def check_cook_duck() -> list[str]:
         "volume_level: 0.15",
         "* 0.45",
         "scene.delete",
+        "entity_id: scene.kitchen_cook_duck",
         "sensor.kitchen_cook_timer_due",
         "sensor.kitchen_cook_active",
     ):

@@ -127,8 +127,8 @@ automation:
           entity_id: scene.kitchen_cook_duck
         continue_on_error: true
       - action: scene.delete
-        data:
-          scene_id: kitchen_cook_duck
+        target:
+          entity_id: scene.kitchen_cook_duck
         continue_on_error: true
     mode: single
     max_exceeded: silent
