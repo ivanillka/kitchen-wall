@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-r">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-s">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-r">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-r">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-s">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-s">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -77,6 +77,7 @@
   .cook-photo{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#0b0d10;border-radius:12px;border:1px solid var(--line)}
   .stepnum{color:var(--muted);font-size:15px}
   #cook .steptext{font-size:30px;line-height:1.3;font-weight:600}
+  .timer-inline{font:inherit;font-weight:700;padding:0 8px;margin:0 2px;border-radius:999px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;line-height:1.25;vertical-align:baseline;cursor:pointer}
   .steptext b{color:#fff}
   .usebox{display:flex;gap:8px;flex-wrap:wrap}
   .usebox:empty{display:none}
@@ -782,14 +783,61 @@ document.querySelectorAll('#clTags button').forEach(b => b.onclick = () => {
 });
 document.getElementById('clSave').onclick = () => saveCookLog(false);
 document.getElementById('clSkip').onclick = () => saveCookLog(true);
+const DUR_UNIT_RE = '(?:час(?:а|ов)?|ч\\.|hours?|мин(?:ута|уты|ут)?|мин\\.|minutes?|сек(?:унда|унды|унд)?|сек\\.|seconds?|sec)';
+function durNumPart(part){
+  return parseFloat(String(part).replace(',', '.'));
+}
+function durUnitMult(u){
+  const l = String(u).toLowerCase();
+  if (/час|ч\.|hour/.test(l)) return 3600;
+  if (/мин|min/.test(l)) return 60;
+  return 1;
+}
+const DUR_EDGE_BEFORE = '(?<![\\p{L}\\p{N}])';
+const DUR_EDGE_AFTER = '(?![\\p{L}\\p{N}])';
+function durationsIn(text){
+  const s = String(text || '');
+  const out = [];
+  const halfRe = new RegExp(DUR_EDGE_BEFORE + 'полчаса' + DUR_EDGE_AFTER, 'giu');
+  let m;
+  while ((m = halfRe.exec(s)) !== null){
+    out.push({ start: m.index, end: m.index + m[0].length, sec: 1800, raw: m[0] });
+  }
+  const re = new RegExp(DUR_EDGE_BEFORE + '(\\d+(?:,\\d+)?)(?:\\s*[-–]\\s*(\\d+(?:,\\d+)?))?\\s*(' + DUR_UNIT_RE + ')' + DUR_EDGE_AFTER, 'giu');
+  while ((m = re.exec(s)) !== null){
+    const n1 = durNumPart(m[1]);
+    const n2 = m[2] ? durNumPart(m[2]) : n1;
+    const n = Math.max(n1, n2);
+    const sec = Math.round(n * durUnitMult(m[3]));
+    out.push({ start: m.index, end: m.index + m[0].length, sec: sec, raw: m[0] });
+  }
+  out.sort((a, b) => a.start - b.start);
+  return out;
+}
 function dur(s){
-  // find first duration in a step: "20 минут", "1 час", "2-3 минуты", "30 сек", "5 min"
-  const re = /(\d+)(?:\s*[-–]\s*\d+)?\s*(час|ч\.|hour|hour[s]?|мин|минут|минуты|min|minute[s]?|сек|sec|second[s]?)/i;
-  const m = s.match(re);
-  if(!m) return null;
-  const n = parseInt(m[1],10), u = m[2].toLowerCase();
-  const mult = /час|hour|ч\./.test(u) ? 3600 : /мин|min/.test(u) ? 60 : 1;
-  return n*mult;
+  const d = durationsIn(s);
+  return d.length ? d[0].sec : null;
+}
+function inlineTimerLabel(text, matchStart){
+  const before = String(text || '').slice(0, matchStart).trim();
+  const words = before.split(/\s+/).filter(Boolean);
+  let label = words.slice(-3).join(' ').replace(/^[\s"'«»\u2014\-–]+|[\s"'«»\u2014\-–.,:;!?]+$/g, '');
+  if (!label) label = timerLabelFromText(text, cook.step);
+  if (label) label = label.charAt(0).toUpperCase() + label.slice(1);
+  return label;
+}
+function paintCookTextHtml(text){
+  const matches = durationsIn(text);
+  if (!matches.length) return esc(text);
+  let html = '';
+  let pos = 0;
+  matches.forEach(m => {
+    html += esc(text.slice(pos, m.start));
+    html += '<button type="button" class="timer-inline" data-sec="' + m.sec + '" data-start="' + m.start + '" data-raw="' + esc(m.raw) + '">' + esc(m.raw) + '</button>';
+    pos = m.end;
+  });
+  html += esc(text.slice(pos));
+  return html;
 }
 function hms(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 
@@ -882,12 +930,58 @@ function updateTimerEnds(id, endsAt){
   const i = list.findIndex(t => t.id === id);
   if (i >= 0){ list[i].endsAt = endsAt; saveTimers(list); }
 }
+function timerLeftSec(t, now){
+  if (t.paused && t.leftMs != null) return Math.max(0, Math.round(t.leftMs / 1000));
+  if (t.alarmUntil && t.alarmUntil > now) return 0;
+  return Math.max(0, Math.round((t.endsAt - now) / 1000));
+}
+function timerIsLive(t, now){
+  return t.paused || t.endsAt > now || (t.alarmUntil && t.alarmUntil > now);
+}
+function setTimerPaused(id, paused){
+  const list = loadTimers();
+  const i = list.findIndex(t => t.id === id);
+  if (i < 0) return;
+  const t = list[i];
+  if (paused){
+    if (t.paused) return;
+    list[i].paused = true;
+    list[i].leftMs = Math.max(0, t.endsAt - Date.now());
+  } else {
+    if (!t.paused) return;
+    list[i].endsAt = Date.now() + (t.leftMs || 0);
+    delete list[i].paused;
+    delete list[i].leftMs;
+  }
+  saveTimers(list);
+}
+function bumpTimerMs(id, deltaMs){
+  const list = loadTimers();
+  const i = list.findIndex(t => t.id === id);
+  if (i < 0) return;
+  const t = list[i];
+  const now = Date.now();
+  if (t.paused){
+    const newLeft = (t.leftMs || 0) + deltaMs;
+    if (newLeft <= 0){
+      delete list[i].paused;
+      delete list[i].leftMs;
+      list[i].endsAt = now;
+    } else list[i].leftMs = newLeft;
+  } else {
+    const newEnds = t.endsAt + deltaMs;
+    if (newEnds <= now) list[i].endsAt = now;
+    else list[i].endsAt = newEnds;
+  }
+  saveTimers(list);
+}
 function clearRecipeTimers(key){
   saveTimers(loadTimers().filter(t => t.key !== key));
 }
 function pruneTimers(){
   const now = Date.now();
   saveTimers(loadTimers().filter(t => {
+    if (t.paused) return true;
     if (t.alarmUntil && now > t.alarmUntil) return false;
     if (!t.alarmUntil && t.endsAt <= now) return false;
     return true;
@@ -898,17 +992,14 @@ function timersForRecipe(key){
 }
 function runningOtherTimersSummary(key, stepIdx){
   const now = Date.now();
-  const others = timersForRecipe(key).filter(t => t.step !== stepIdx && (t.endsAt > now || (t.alarmUntil && t.alarmUntil > now)));
+  const others = timersForRecipe(key).filter(t => t.step !== stepIdx && timerIsLive(t, now));
   if (!others.length) return '';
-  const parts = others.map(t => {
-    const left = t.alarmUntil ? 0 : Math.max(0, Math.round((t.endsAt - now) / 1000));
-    return t.label + ' ' + hms(left);
-  });
+  const parts = others.map(t => t.label + ' ' + hms(timerLeftSec(t, now)));
   return ' Ещё идёт таймер: ' + parts.join(', ') + '.';
 }
 function stepRunningTimer(key, step){
   const now = Date.now();
-  return timersForRecipe(key).find(t => t.step === step && (t.endsAt > now || (t.alarmUntil && t.alarmUntil > now)));
+  return timersForRecipe(key).find(t => t.step === step && timerIsLive(t, now));
 }
 function migrateLegacyTimers(){
   const leg = (cookSaved().timers || {});
@@ -997,6 +1088,7 @@ function cookTick(){
   let list = loadTimers();
   let timersDirty = false;
   timersForRecipe(key).forEach(t => {
+    if (t.paused) return;
     if (t.endsAt > now && !(t.alarmUntil && t.alarmUntil > now)) {
       const rem = Math.max(0, Math.round((t.endsAt - now) / 1000));
       const total = t.dur || 0;
@@ -1122,7 +1214,7 @@ function paintCookActiveTimers(){
   const box = document.getElementById('cookActiveTimers');
   if (!box) return;
   const now = Date.now();
-  const list = timersForRecipe(cookRecipeKey()).filter(t => t.endsAt > now || (t.alarmUntil && t.alarmUntil > now));
+  const list = timersForRecipe(cookRecipeKey()).filter(t => timerIsLive(t, now));
   if (!list.length){ box.hidden = true; box.innerHTML = ''; fitCookText(); return; }
   box.hidden = false;
   box.innerHTML = '';
@@ -1130,10 +1222,25 @@ function paintCookActiveTimers(){
     const chip = document.createElement('button');
     chip.type = 'button';
     const alarm = t.alarmUntil && t.alarmUntil > now;
+    const paused = !!t.paused;
     chip.className = 'cook-tchip' + (alarm ? ' alarm' : ' run');
-    const left = alarm ? 0 : Math.max(0, Math.round((t.endsAt - now) / 1000));
-    chip.textContent = (alarm ? '⏰ ' : '⏱ ') + t.label + ' ' + (alarm ? '' : hms(left));
+    const left = timerLeftSec(t, now);
+    let icon = alarm ? '⏰ ' : paused ? '⏸ ' : '⏱ ';
+    chip.textContent = icon + t.label + ' ' + (alarm ? '' : hms(left));
     chip.onclick = () => cookStepTo(t.step);
+    const pauseBtn = document.createElement('button');
+    pauseBtn.type = 'button'; pauseBtn.className = 'ui-btn sm';
+    pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.onclick = ev => { ev.stopPropagation(); setTimerPaused(t.id, !paused); paintCook(); };
+    chip.appendChild(pauseBtn);
+    const minus = document.createElement('button');
+    minus.type = 'button'; minus.className = 'ui-btn sm'; minus.textContent = '−1 мин';
+    minus.onclick = ev => { ev.stopPropagation(); bumpTimerMs(t.id, -60000); cookTick(); paintCook(); };
+    chip.appendChild(minus);
+    const plus = document.createElement('button');
+    plus.type = 'button'; plus.className = 'ui-btn sm'; plus.textContent = '+1 мин';
+    plus.onclick = ev => { ev.stopPropagation(); bumpTimerMs(t.id, 60000); paintCook(); };
+    chip.appendChild(plus);
     const x = document.createElement('button');
     x.type = 'button'; x.className = 'ui-btn sm'; x.textContent = '✕';
     x.onclick = ev => { ev.stopPropagation(); removeTimer(t.id); paintCook(); };
@@ -1143,12 +1250,12 @@ function paintCookActiveTimers(){
   fitCookText();
 }
 
-function startStepTimer(sec, text){
-  const label = timerLabelFromText(text, cook.step);
+function startStepTimer(sec, text, labelOverride){
+  const st = (R[state.id] && R[state.id].st) || [];
+  const stepText = text !== undefined ? text : (st[cook.step] || '');
+  const label = labelOverride || timerLabelFromText(stepText, cook.step);
   addTimer(cookRecipeKey(), cook.step, sec, label);
   sessTimer();
-  const r = R[state.id];
-  const st = (r && r.st) || [];
   if (cook.step < st.length - 1){
     cookSay('Таймер идёт. Можно переходить к шагу ' + (cook.step + 2) + '.');
   }
@@ -1157,52 +1264,8 @@ function startStepTimer(sec, text){
 
 function paintCookTimerUi(){
   paintCookActiveTimers();
-  const r = R[state.id];
-  if (!r) return;
-  const st = r.st.slice();
-  const text = st[cook.step] || '';
   const box = document.getElementById('cookTimers');
-  box.innerHTML = '';
-  const sec = dur(text);
-  if (!sec){ fitCookText(); return; }
-  const running = stepRunningTimer(cookRecipeKey(), cook.step);
-  const now = Date.now();
-  if (running){
-    const row = document.createElement('div');
-    row.style.display = 'flex'; row.style.gap = '8px'; row.style.flexWrap = 'wrap'; row.style.alignItems = 'center';
-    const chip = document.createElement('span');
-    const alarm = running.alarmUntil && running.alarmUntil > now;
-    chip.className = 'cook-tchip' + (alarm ? ' alarm' : ' run');
-    const left = alarm ? 0 : Math.max(0, Math.round((running.endsAt - now) / 1000));
-    chip.textContent = (alarm ? '⏰ ' : '⏱ ') + hms(left);
-    row.appendChild(chip);
-    const plus = document.createElement('button');
-    plus.type = 'button'; plus.className = 'ui-btn sm'; plus.textContent = '+1 мин';
-    plus.onclick = () => { updateTimerEnds(running.id, running.endsAt + 60000); paintCook(); };
-    row.appendChild(plus);
-    const x = document.createElement('button');
-    x.type = 'button'; x.className = 'ui-btn sm'; x.textContent = '✕';
-    x.onclick = () => { removeTimer(running.id); paintCook(); };
-    row.appendChild(x);
-    box.appendChild(row);
-    if (cook.step < st.length - 1){
-      const hint = document.createElement('div');
-      hint.className = 'timer-hint';
-      const hb = document.createElement('button');
-      hb.type = 'button'; hb.className = 'ui-btn';
-      hb.textContent = '→ Шаг ' + (cook.step + 2);
-      hb.onclick = () => cookStepTo(cook.step + 1);
-      hint.appendChild(hb);
-      box.appendChild(hint);
-    }
-    fitCookText();
-    return;
-  }
-  const b = document.createElement('button');
-  b.className = 'timer';
-  b.textContent = '⏱ ' + hms(sec);
-  b.onclick = () => startStepTimer(sec, text);
-  box.appendChild(b);
+  if (box) box.innerHTML = '';
   fitCookText();
 }
 
@@ -1215,7 +1278,7 @@ function paintCook(){
   document.getElementById('cookPos').textContent = `${cook.step+1} / ${st.length}`;
   document.getElementById('cookBar').style.width = ((cook.step)/(Math.max(1,st.length)))*100 + '%';
   const text = st[cook.step] || '';
-  document.getElementById('cookText').textContent = text;
+  document.getElementById('cookText').innerHTML = paintCookTextHtml(text);
   paintCookPhoto();
   const ic = document.getElementById('cookIcon');
   const an = actionIcon(text);
@@ -1281,6 +1344,17 @@ document.getElementById('cookVoiceBtn').onclick = ()=>{
 };
 document.getElementById('cookRepeatBtn').onclick = ()=> cookSpeakCurrentStep();
 document.getElementById('cookSpeakBtn').onclick = ()=> cookSpeakCurrentStep();
+document.getElementById('cookText').addEventListener('click', e=>{
+  const btn = e.target.closest('.timer-inline');
+  if (!btn) return;
+  e.preventDefault();
+  const sec = parseInt(btn.getAttribute('data-sec'), 10);
+  if (!sec) return;
+  const start = parseInt(btn.getAttribute('data-start'), 10) || 0;
+  const st = (R[state.id] && R[state.id].st) || [];
+  const stepText = st[cook.step] || '';
+  startStepTimer(sec, stepText, inlineTimerLabel(stepText, start));
+});
 document.getElementById('cookCancelBtn').onclick = ()=> cancelCookSession();
 window.addEventListener('resize', scheduleFitCookText);
 document.addEventListener('keydown', e=>{
@@ -1307,8 +1381,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-r"></script>
-<script src="fx.js?v=2026-12-23-r"></script>
+<script src="mascot.js?v=2026-12-23-s"></script>
+<script src="fx.js?v=2026-12-23-s"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
