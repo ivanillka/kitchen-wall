@@ -790,6 +790,11 @@ def check_cook_assistant() -> list[str]:
         "fitCookText",
         "cook-textbox",
         "cookFlank",
+        "durationsIn",
+        "timer-inline",
+        "inlineTimerLabel",
+        "−1 мин",
+        "paused",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
