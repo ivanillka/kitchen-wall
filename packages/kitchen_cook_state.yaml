@@ -2,7 +2,7 @@
 
 shell_command:
   kitchen_cook_state: >-
-    python3 /config/scripts/cook_state.py '{{ a1 }}' '{{ a2 }}' '{{ a3 }}' '{{ a4 }}' '{{ a5 }}'
+    python3 /config/scripts/cook_state.py '{{ a1 }}' '{{ a2 }}' '{{ a3 }}' '{{ a4 }}' '{{ a5 }}' '{{ a6 }}'
 
 command_line:
   - sensor:
@@ -23,6 +23,12 @@ command_line:
       command: "cat /config/www/kitchen/cook_state.json"
       value_template: "{{ value_json.dish | default('') if value_json.active else '' }}"
       scan_interval: 10
+  - sensor:
+      name: "Kitchen cook step use"
+      unique_id: kitchen_cook_step_use
+      command: "cat /config/www/kitchen/cook_state.json"
+      value_template: "{{ value_json.use | default('') if value_json.active else '' }}"
+      scan_interval: 10
 
 automation:
   - alias: "Kitchen - cook state webhook"
@@ -40,4 +46,5 @@ automation:
           a3: "{{ trigger.json.step | default(0) | int }}"
           a4: "{{ trigger.json.total | default(0) | int }}"
           a5: "{{ trigger.json.active | default(0) | int }}"
+          a6: "{{ (trigger.json.use | default('') | string).encode('utf-8') | base64_encode }}"
     mode: queued

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-24-a">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-b">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-a">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-a">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-b">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -975,6 +975,7 @@ const TIMERS_KEY = 'kw_cook_timers';
 const SPOKEN_KEY = 'kw_cook_spoken';
 const USED_KEY = 'kw_cook_used';
 let cookTickIv = null;
+let cookStepUseText = '';
 
 function publishCookState(active){
   try {
@@ -989,6 +990,7 @@ function publishCookState(active){
         step: cook.step,
         total: st.length,
         active: active ? 1 : 0,
+        use: cookStepUseText,
       }),
     }).catch(() => {});
   } catch (e) {}
@@ -1789,6 +1791,12 @@ function paintCook(){
   if(an && document.getElementById('cookPhoto').hidden){ ic.src = '/local/kitchen/icons/icon-' + an + '.jpg'; ic.hidden = false; }
   else if (document.getElementById('cookPhoto').hidden) { ic.hidden = true; }
 
+  const low = text.toLowerCase();
+  const used = r.i.map((ing, idx) => ({ ing, idx })).filter(x =>
+    x.ing[0].split(' ').some(w => w.length > 3 && low.includes(w.toLowerCase().replace(/[.,]/g, '')))
+  );
+  cookStepUseText = used.map(x => x.ing[0] + ' ' + fmtQty(scaleQty(x.ing[1]), x.ing[2])).join(', ');
+
   paintCookUseChips();
   paintCookCwChips();
   updateCookServUi();
@@ -1957,8 +1965,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-24-a"></script>
-<script src="fx.js?v=2026-12-24-a"></script>
+<script src="mascot.js?v=2026-12-24-b"></script>
+<script src="fx.js?v=2026-12-24-b"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
