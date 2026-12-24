@@ -32,6 +32,8 @@
     todo:
       '<path d="M4 7h16M4 12h16M4 17h10"/><path d="M16.5 17l2 2 3.5-4"/>',
     baby: '<circle cx="12" cy="12" r="8"/><path d="M9 11h.01M15 11h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+    alert:
+      '<path d="M12 3.5 3.5 19h17L12 3.5z"/><path d="M12 9v4.5M12 16.5h.01"/>',
     home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
   };
 
