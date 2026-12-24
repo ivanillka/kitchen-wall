@@ -1,0 +1,19 @@
+# Kitchen wall: mirror fridge door state to fridge.json for scan.html (from=fridge)
+
+shell_command:
+  kitchen_fridge_state: python3 /config/scripts/fridge_state.py '{{ state }}'
+
+automation:
+  - alias: "Kitchen wall: fridge door state file"
+    id: kitchen_wall_fridge_state_file
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.fridge_door_up
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: shell_command.kitchen_fridge_state
+        data:
+          state: "{{ states('binary_sensor.fridge_door_up') }}"
+        continue_on_error: true
+    mode: single
