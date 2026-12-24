@@ -4,30 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v25</title>
+<title>Сканер v26</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none !important}
-  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px max(40px, env(safe-area-inset-bottom));font-size:16px;overflow-x:hidden}
-  h1{font-size:20px;margin:0}
+  html,body{overflow:hidden;height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px 12px max(10px, env(safe-area-inset-bottom));font-size:16px;overflow-x:hidden}
+  h1{font-size:20px;margin:0 0 4px;line-height:1.2}
   .ver{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
-  .sub{color:var(--muted);font-size:13px;margin:4px 0 10px;min-height:18px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 4px;min-height:0;line-height:1.25}
+  #status{margin:0 0 6px;font-size:13px;line-height:1.25;min-height:18px;max-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .btn{display:block;width:100%;min-height:44px;padding:12px 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:17px;font-weight:600;margin:0;text-align:center}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .btn.big{padding:26px 16px;font-size:21px}
+  .btn.big{padding:18px 16px;font-size:19px;min-height:64px}
+  #live{margin-bottom:6px}
   .btn[disabled]{opacity:.42}
-  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
-  .row3 .btn{padding:12px 4px;font-size:14px;font-weight:500}
+  .row3{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 6px}
+  .row3 .btn{flex:1;min-height:44px;padding:10px 6px;font-size:13px;font-weight:600;width:auto}
   video,#preview{width:100%;border-radius:14px;background:#000;display:block;margin-top:10px;max-height:56vh;object-fit:contain}
   #cam{cursor:pointer}
   #cam.mirror{transform:scaleX(-1)}
-  .sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:22px 0 8px;font-weight:600}
-  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;font-size:12px;color:var(--fg);line-height:1.2}
-  .tile .e{font-size:26px;display:block;margin-bottom:2px}
+  .sec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:6px 0 4px;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .tiles > *:nth-child(n+11){display:none}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:11px;color:var(--fg);line-height:1.15;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .tile .e{font-size:22px;display:block;margin-bottom:1px}
   .tile:active{background:#16243a}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--fg)}
@@ -37,14 +41,16 @@
   .chip.okchip{border-color:#1e5c47;color:var(--ok)}
   .chip.sel{border-color:var(--accent);background:var(--accent-ts);color:var(--txt)}
   .simhint{font-size:13px;color:var(--blue);margin:-6px 0 10px}
-  .bagline{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
+  .bagline{margin:4px 0;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;line-height:1.2;max-height:24px;overflow:hidden}
+  #scanMore{display:block;width:100%;min-height:40px;margin:6px 0 0;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px}
+  body:not(.scan-more) #expWrap,body:not(.scan-more) #expiring,body:not(.scan-more) #refillWrap,body:not(.scan-more) #refill,body:not(.scan-more) #topWrap,body:not(.scan-more) #topused,body:not(.scan-more) #recentWrap,body:not(.scan-more) #recent{display:none !important}
   .bagline .bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .bagline .bchip{font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line)}
 
   /* bottom sheet */
   .stock{position:fixed;left:0;right:0;bottom:0;z-index:300;display:none;background:var(--card);
-    border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));
-    box-shadow:0 -16px 50px rgba(0,0,0,.65);max-height:94vh;overflow-y:auto}
+    border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));
+    box-shadow:0 -16px 50px rgba(0,0,0,.65);max-height:min(94vh,602px);overflow-y:auto}
   .stock.on{display:block}
   .cardHead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
   .cardHead .emoji{font-size:44px;line-height:1;flex:0 0 auto}
@@ -62,9 +68,12 @@
   .daterow input{flex:1}
   .duein{font-size:12px;color:var(--muted);white-space:nowrap}
   .datechips{margin-top:8px}
-  .heroRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .heroRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
   .heroRow.single{grid-template-columns:1fr}
-  .hero{padding:22px 12px!important;font-size:20px}
+  .hero{padding:12px 6px!important;font-size:15px;min-height:44px}
+  #actRemove{width:100%;min-height:44px;margin-top:8px;padding:12px;border-radius:var(--r-sm);border:1px solid #6b1e2b;background:rgba(107,30,43,.22);color:var(--fg);font-size:15px;font-weight:600}
+  #sheetMore{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:13px}
+  #stock:not(.sheet-more) #sheetExtra{display:none !important}
   .actionZone{margin-top:8px}
   .actionChips{margin-top:10px}
   .openToggle{margin-top:10px;width:100%;text-align:center;padding:10px 14px;border-radius:999px}
@@ -79,7 +88,7 @@
   .after .btn{padding:14px;font-size:15px}
   .sres{font-size:14px;margin-top:10px;min-height:20px;color:var(--muted);text-align:center}
   .sres.ok{color:var(--ok);font-weight:600} .sres.err{color:var(--bad)}
-  .manual{display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .manual{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:350;margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:calc(100vh - 120px);overflow-y:auto}
   .manual.on{display:block}
   .manual input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--fg);font-size:20px;letter-spacing:2px;font-family:ui-monospace,monospace}
   .manual button{margin-top:8px;width:100%;min-height:44px;padding:12px;border-radius:var(--r-sm);border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600}
@@ -106,7 +115,7 @@
   .mapchips .chip.sel{border-color:#38bdf8;color:#7dd3fc}
   .mapcancel{margin-top:10px;width:100%;max-width:min(96vw, 1060px);padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:16px}
   @media (max-width:900px){
-    .tiles{grid-template-columns:repeat(auto-fill, minmax(72px, 1fr))}
+    .tiles{grid-template-columns:repeat(5,1fr)}
     .btn{min-height:44px}
     .row3{grid-template-columns:1fr}
     h1{font-size:clamp(18px, 5vw, 20px)}
@@ -127,9 +136,9 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v25 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v26 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
-<div class="sub" id="status">Наведите камеру на штрихкод — или ткните продукт ниже.</div>
+<div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
 
 <button class="btn primary big" id="live">📷 Сканировать товар</button>
@@ -165,6 +174,7 @@
 
 <div class="sec">Без штрихкода</div>
 <div class="tiles" id="tiles"></div>
+<button type="button" id="scanMore">Ещё ▾</button>
 
 <div class="sec" id="recentWrap" hidden>Недавно</div>
 <div class="chips" id="recent" hidden></div>
@@ -234,17 +244,21 @@
   <div class="actionZone" id="actionZone">
     <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
     <div class="heroRow" id="heroRow">
-      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 −1</button>
+      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавить</button>
       <button class="btn hero" id="actOpen" type="button" hidden>📂 Открыл</button>
-      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавить 1 шт</button>
+      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 −1</button>
     </div>
-    <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
-    <div class="chips actionChips" id="actionChips">
-      <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
-      <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
-      <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
-      <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
-      <button class="chip" id="actEditDate" type="button" hidden>✏ Изменить дату</button>
+    <button class="btn" id="actRemove" type="button" hidden>Убрать</button>
+    <button type="button" id="sheetMore">Ещё…</button>
+    <div id="sheetExtra">
+      <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
+      <div class="chips actionChips" id="actionChips">
+        <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
+        <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
+        <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
+        <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
+        <button class="chip" id="actEditDate" type="button" hidden>✏ Изменить дату</button>
+      </div>
     </div>
   </div>
   <div hidden aria-hidden="true">
@@ -735,7 +749,7 @@ function applyDecisionCard(prod){
   const st = stockOf(prod);
   const inStock = prod && st && st.a > 0;
   const bulk = prod && productKind(prod) === "bulk";
-  const ids = ['actEat','actOpen','actAdd','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock'];
+  const ids = ['actEat','actOpen','actAdd','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock'];
   ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('heroRow').classList.remove('single');
   $('locbtn').hidden = false;
@@ -771,8 +785,10 @@ function applyDecisionCard(prod){
       $('actRecount').hidden = false;
       $('actMore').hidden = false;
     }
+    if (!scanModeTake) $('actRemove').hidden = false;
     if (scanModeTake){
       $('actOpen').hidden = true;
+      $('actRemove').hidden = true;
       $('actEdit').hidden = true;
       $('actRecount').hidden = true;
       $('actMore').hidden = true;
@@ -1031,7 +1047,13 @@ async function lookup(code){
 }
 
 // ---------- live camera ----------
-let scanFacing = (localStorage.getItem('kw_scan_cam') === 'environment') ? 'environment' : 'user';
+let scanFacing = (() => {
+  try{
+    const v = localStorage.getItem('kw_cam_facing') || localStorage.getItem('kw_scan_cam');
+    if (v === 'user' || v === 'environment') return v;
+  }catch(e){}
+  return 'environment';
+})();
 let zxReader = null;
 function setCamSub(text){
   const el = $('camSub');
@@ -1077,7 +1099,9 @@ async function startLive(){
     loopOn = true;
     setLiveUi(true);
     $('live').textContent = '⏹ Остановить';
-    $('status').textContent = 'Наведите на штрихкод… (' + camLabel() + ' камера · тап по видео переворачивает)';
+    $('status').textContent = scanFacing === 'environment'
+      ? 'Наведите на штрихкод (камера сзади · тап по видео переворачивает)'
+      : 'Наведите на штрихкод (' + camLabel() + ' камера · тап по видео переворачивает)';
     $('manual').classList.remove('on');
     if (hasBD){
       detector = detector || new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','qr_code','itf']});
@@ -1107,7 +1131,7 @@ async function startLive(){
 }
 function flipCam(){
   scanFacing = scanFacing === 'user' ? 'environment' : 'user';
-  try{ localStorage.setItem('kw_scan_cam', scanFacing); }catch(e){}
+  try{ localStorage.setItem('kw_cam_facing', scanFacing); localStorage.setItem('kw_scan_cam', scanFacing); }catch(e){}
   if (loopOn) stopLive();
   startLive();
 }
@@ -1237,7 +1261,7 @@ $('vpfile').onchange = async (ev) => {
       await new Promise(r => setTimeout(r, 700));
       try{
         const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && new Date(j.ts).getTime() >= started - 3000){ v = j; break; }
+        if (j && j.ts && tsMs(j) >= started - 3000){ v = j; break; }
       }catch(e){}
     }
     if (!v || !v.ok){ $('status').textContent = 'Не удалось распознать — впишите название вручную.'; if (!stayInSheet) openSheet(null, '', keepCode); return; }
@@ -1285,6 +1309,21 @@ function zxHints(hard){
 }
 
 // ---------- save / undo ----------
+function tsMs(j){ const s = String(j && j.ts || ""); if (!s) return 0; return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + "Z"); }
+async function pollLastAdd(started, pred, slackMs){
+  slackMs = slackMs == null ? 1500 : slackMs;
+  await new Promise(w => setTimeout(w, 200));
+  for (let i = 0; i < 25; i++){
+    await new Promise(w => setTimeout(w, 350));
+    try{
+      const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+      if (j && j.ts && tsMs(j) >= started - slackMs && pred(j)) return j;
+    }catch(e){}
+  }
+  return null;
+}
+$('scanMore').onclick = () => document.body.classList.toggle('scan-more');
+$('sheetMore').onclick = () => $('stock').classList.toggle('sheet-more');
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
 $('actAdd').onclick = () => {
@@ -1309,6 +1348,51 @@ $('actEat').onclick = () => {
   const amt = (current && productKind(current) === "bulk") ? bulkStep(current) : 1;
   doConsume(amt);
 };
+let removeConfirmTimer = null;
+function resetRemoveConfirm(){
+  const el = $('actRemove');
+  if (!el) return;
+  if (removeConfirmTimer){ clearTimeout(removeConfirmTimer); removeConfirmTimer = null; }
+  el.textContent = 'Убрать';
+  el.removeAttribute('data-armed');
+}
+$('actRemove').onclick = () => {
+  if (!$('actRemove').getAttribute('data-armed')){
+    $('actRemove').setAttribute('data-armed', '1');
+    $('actRemove').textContent = 'Точно убрать?';
+    if (removeConfirmTimer) clearTimeout(removeConfirmTimer);
+    removeConfirmTimer = setTimeout(resetRemoveConfirm, 2500);
+    return;
+  }
+  resetRemoveConfirm();
+  doRemoveFromStock();
+};
+async function doRemoveFromStock(){
+  if (!current) return;
+  touchActivity();
+  clearTimeout(closeTimer);
+  const res = $('sres');
+  res.className = 'sres';
+  res.textContent = 'Убираю из запаса…';
+  $('actRemove').disabled = true;
+  const started = Date.now();
+  try{
+    const r = await fetch('/api/webhook/kitchen_inventory_aaf6ee7f08c2', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({barcode: lastCode, name: current.name, amount: 0})});
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('actRemove').disabled = false; return; }
+    const out = await pollLastAdd(started, j => j.action === 'inventory');
+    $('actRemove').disabled = false;
+    if (!out || !out.ok){ res.textContent = 'Ошибка: ' + ((out && out.error) || 'нет ответа'); res.className = 'sres err'; return; }
+    await loadStockNow();
+    loadExpiring();
+    res.textContent = '✓ ' + (out.name || current.name) + ' убрано из запаса';
+    res.className = 'sres ok';
+    vibrate(40);
+    if (window.FX && FX.done) FX.done();
+    applyDecisionCard(current);
+    closeTimer = setTimeout(closeSheet, 9000);
+  }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; $('actRemove').disabled = false; }
+}
 $('actRefill').onclick = () => { touchActivity(); doBulkRefill(); };
 $('actEdit').onclick = () => { touchActivity(); setEditPanel(!sheetEditOpen); };
 $('actRecount').onclick = () => { touchActivity(); setEditPanel(true, 'recount'); try{ $('sqty').focus(); }catch(e){} };
@@ -1324,7 +1408,7 @@ $('actMore').onclick = async () => {
   await saveStock(false, {stayOpen: true});
 };
 
-function closeSheet(){ $('stock').classList.remove('on'); $('after').hidden = true; $('sadd').disabled = false; clearScanDraft(); sheetEditOpen = false; }
+function closeSheet(){ $('stock').classList.remove('on'); $('stock').classList.remove('sheet-more'); $('after').hidden = true; $('sadd').disabled = false; clearScanDraft(); sheetEditOpen = false; resetRemoveConfirm(); }
 function currentName(){ return current ? current.name : (($('sname').value || '').trim()); }
 
 async function saveStock(openMode, opts){
@@ -1352,14 +1436,7 @@ async function saveStock(openMode, opts){
   try{
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false; return; }
-    let out = null;
-    for (let i = 0; i < 20; i++){
-      await new Promise(w => setTimeout(w, 500));
-      try{
-        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && new Date(j.ts).getTime() >= started - 1500 && (openMode ? j.action === 'open' : (j.action !== 'undo' && j.action !== 'open'))){ out = j; break; }
-      }catch(e){}
-    }
+    const out = await pollLastAdd(started, j => openMode ? j.action === 'open' : (j.action !== 'undo' && j.action !== 'open'));
     if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
     if (out.ok){
       if (!openMode && current && productKind(current) === "batch") setLastAmt(current, amount);
@@ -1422,14 +1499,7 @@ $('undo').onclick = async () => {
     const r = await fetch('/api/webhook/kitchen_stock_2065f8aed248', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({barcode: p.barcode, name: p.name, amount: -Math.abs(p.amount), location_id: p.loc || chosenLoc, expires: p.expires, link_to: String(p.pid || '')})});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; return; }
-    let out = null;
-    for (let i = 0; i < 20; i++){
-      await new Promise(w => setTimeout(w, 500));
-      try{
-        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && j.action === 'undo' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
-      }catch(e){}
-    }
+    const out = await pollLastAdd(started, j => j.action === 'undo');
     if (!out){ res.textContent = 'Отмена отправлена, но ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){ res.textContent = '↩ ' + out.name + ' — отменено'; res.className = 'sres ok'; undoStack.pop(); lastSaved = undoStack[undoStack.length - 1] || null; bag.pop(); renderBag(); saveScanState(); loadExpiring(); await loadStockNow(); if (current) applyDecisionCard(current); if (!undoStack.length) $('after').hidden = true; setTimeout(closeSheet, 900); }
     else { res.textContent = 'Ошибка отмены: ' + (out.error || '?'); res.className = 'sres err'; }
@@ -1438,14 +1508,7 @@ $('undo').onclick = async () => {
 function fmtDue(s){ if(!s) return ''; const m = String(s).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'.'+m[2] : s; }
 
 async function pollRedate(started){
-  for (let i = 0; i < 20; i++){
-    await new Promise(w => setTimeout(w, 500));
-    try{
-      const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-      if (j && j.ts && j.action === 'redate' && new Date(j.ts).getTime() >= started - 1500) return j;
-    }catch(e){}
-  }
-  return null;
+  return pollLastAdd(started, j => j.action === 'redate');
 }
 async function doBulkRedate(date, addAmount, okPrefix){
   if (!current) return;
@@ -1492,14 +1555,7 @@ async function doConsume(amt){
   try{
     const r = await fetch('/api/webhook/kitchen_consume_c082cf02bfd9', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, amount: amt})});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('actEat').disabled = false; return; }
-    let out = null;
-    for (let i = 0; i < 20; i++){
-      await new Promise(w => setTimeout(w, 500));
-      try{
-        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && j.action === 'consume' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
-      }catch(e){}
-    }
+    const out = await pollLastAdd(started, j => j.action === 'consume');
     $('actEat').disabled = false;
     if (!out){ res.textContent = 'Ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
@@ -1532,14 +1588,7 @@ $('editSave').onclick = async () => {
       const started = Date.now();
       const r = await fetch('/api/webhook/kitchen_inventory_aaf6ee7f08c2', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, amount: qty})});
       if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('editSave').disabled = false; return; }
-      let out = null;
-      for (let i = 0; i < 20; i++){
-        await new Promise(w => setTimeout(w, 500));
-        try{
-          const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-          if (j && j.ts && j.action === 'inventory' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
-        }catch(e){}
-      }
+      const out = await pollLastAdd(started, j => j.action === 'inventory');
       if (!out || !out.ok){ res.textContent = 'Ошибка пересчёта: ' + ((out && out.error) || '?'); res.className = 'sres err'; $('editSave').disabled = false; return; }
       did = true;
     }
@@ -1547,14 +1596,7 @@ $('editSave').onclick = async () => {
       const started2 = Date.now();
       const r2 = await fetch('/api/webhook/kitchen_redate_9b3f6c2a71d4', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, date: exp})});
       if (!r2.ok){ res.textContent = 'Webhook: ' + r2.status; res.className = 'sres err'; $('editSave').disabled = false; return; }
-      let out2 = null;
-      for (let i = 0; i < 20; i++){
-        await new Promise(w => setTimeout(w, 500));
-        try{
-          const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-          if (j && j.ts && j.action === 'redate' && new Date(j.ts).getTime() >= started2 - 1500){ out2 = j; break; }
-        }catch(e){}
-      }
+      const out2 = await pollLastAdd(started2, j => j.action === 'redate');
       if (!out2 || !out2.ok){ res.textContent = 'Ошибка даты: ' + ((out2 && out2.error) || '?'); res.className = 'sres err'; $('editSave').disabled = false; return; }
       did = true;
     }
@@ -1583,14 +1625,7 @@ $('sinv').onclick = async () => {
   try{
     const r = await fetch('/api/webhook/kitchen_inventory_aaf6ee7f08c2', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode: lastCode, name: current.name, amount: amt})});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('sinv').disabled = false; return; }
-    let out = null;
-    for (let i = 0; i < 20; i++){
-      await new Promise(w => setTimeout(w, 500));
-      try{
-        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && j.action === 'inventory' && new Date(j.ts).getTime() >= started - 1500){ out = j; break; }
-      }catch(e){}
-    }
+    const out = await pollLastAdd(started, j => j.action === 'inventory');
     $('sinv').disabled = false;
     if (!out){ res.textContent = 'Пересчёт отправлен, но ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
