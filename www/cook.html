@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-t">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-u">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-t">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-t">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-u">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-u">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -617,7 +617,24 @@ function actionIcon(text){
 }
 
 // ---------- cooking mode ----------
-let cook = { step:0, woke:null };
+let cook = { step:0 };
+let wakeLock = null;
+async function cookWakeLockOn(){
+  try{
+    if (navigator.wakeLock && document.visibilityState === 'visible' && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  }catch(e){}
+}
+function cookWakeLockOff(){
+  try{
+    if (wakeLock){ wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.getElementById('cook').classList.contains('on') && document.visibilityState === 'visible') cookWakeLockOn();
+});
 // memory: the cooking phase, its timers and the servings scale survive a reload or a jump to another
 // page (the wall can open the scanner on fridge-door scenarios while someone is cooking).
 const CS_KEY = 'kw_cook_state';
@@ -673,6 +690,7 @@ function enoughTime(){
   return el >= need;
 }
 function finishCook(){
+  cookWakeLockOff();
   const dish = (R[state.id] || {}).t || '';
   cookSay('Готово. ' + dish);
   clearCookSpoken(cookRecipeKey());
@@ -1208,7 +1226,7 @@ function startCook(){
   startCookTick();
   startCookHaPoll();
   requestCookImages();
-  if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(w=>cook.woke=w).catch(()=>{}); }
+  cookWakeLockOn();
   try{
     const dish = (R[state.id] || {}).t || '';
     fetch(COOK_WH_START, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1232,9 +1250,10 @@ function endCook(){
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
   stopCookHaPoll();
-  if(cook.woke){ try{cook.woke.release();}catch(e){} cook.woke=null; }
+  cookWakeLockOff();
 }
 function cancelCookSession(){
+  cookWakeLockOff();
   const rk = cookRecipeKey();
   try{
     fetch(COOK_WH_CANCEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
@@ -1396,6 +1415,7 @@ function go(screen, id){
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
   stopCookHaPoll();
+  cookWakeLockOff();
   document.getElementById('back').hidden = (screen==='list');
   document.getElementById('title').textContent = screen==='list' ? 'Кухня' : (screen==='log' ? 'Журнал готовки' : '');
   if(screen==='list'){ renderList(); }
@@ -1464,8 +1484,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-t"></script>
-<script src="fx.js?v=2026-12-23-t"></script>
+<script src="mascot.js?v=2026-12-23-u"></script>
+<script src="fx.js?v=2026-12-23-u"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
