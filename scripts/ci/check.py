@@ -478,6 +478,80 @@ def check_recipes_sync() -> list[str]:
         for needle in needles:
             if needle not in body:
                 errors.append(f"{name}: {needle} missing")
+    errors.extend(_check_cooklang_annotations())
+    return errors
+
+
+def _check_cooklang_annotations() -> list[str]:
+    """Optional inline step annotations: parser output + cook.html wiring."""
+    errors: list[str] = []
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-23-z"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import obsidian_recipes as orp  # type: ignore
+    except ImportError as exc:
+        return [f"scripts/obsidian_recipes.py: import failed: {exc}"]
+    annotated = """---
+servings: 2
+tags: [recipe]
+---
+# Annot test
+
+## Ингредиенты
+- мука – 100 г
+
+## Приготовление
+==Соус==
+1. Тушить ~соус{10%мин} на медленном огне на #сковорода{}
+"""
+    plain = """---
+servings: 2
+tags: [recipe]
+---
+# Plain test
+
+## Ингредиенты
+- соль – 1 ч. л.
+
+## Приготовление
+1. Довести воду до кипения и посолить
+"""
+
+    def _parse(note: str) -> dict:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
+            fh.write(note)
+            path = pathlib.Path(fh.name)
+        try:
+            r = orp.parse_recipe_file(path)
+        finally:
+            path.unlink(missing_ok=True)
+        if not r:
+            raise ValueError("parse returned None")
+        return r
+
+    try:
+        r = _parse(annotated)
+        if r.get("st") != ["Тушить на медленном огне"]:
+            errors.append(f"cooklang: st text wrong: {r.get('st')!r}")
+        stm = r.get("stm")
+        if not stm or stm[0] != [{"n": "соус", "s": 600}]:
+            errors.append(f"cooklang: stm wrong: {stm!r}")
+        if r.get("cw") != [["сковорода"]]:
+            errors.append(f"cooklang: cw wrong: {r.get('cw')!r}")
+        if r.get("sec") != ["Соус"]:
+            errors.append(f"cooklang: sec wrong: {r.get('sec')!r}")
+        p = _parse(plain)
+        for key in ("stm", "cw", "sec"):
+            if key in p:
+                errors.append(f"cooklang: plain recipe must not have {key!r}")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"cooklang: parser test failed: {exc}")
+    finally:
+        if str(SCRIPTS) in sys.path:
+            sys.path.remove(str(SCRIPTS))
     return errors
 
 
