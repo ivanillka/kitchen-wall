@@ -1487,7 +1487,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-q"),
+        ("wall.html", "icons.js?v=2026-12-24-r"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1565,8 +1565,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-q"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-q")
+    if 'const WALL_VER = "2026-12-24-r"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-r")
     for needle in ('id="mascotToggle"', "kw_mascot_hidden", "mascot-off"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (mascot toggle)")
@@ -1586,6 +1586,26 @@ def check_dashboard_redesign() -> list[str]:
     for needle in ('id="camZoom"', 'id="camZoomImg"', "cam-zoom", "camZoomImg", "setInterval(refreshCamZoomImg"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (camera zoom)")
+    return errors
+
+
+def check_notice_deck() -> list[str]:
+    """Calm notice deck, journal, and toast/fridge-hint rewires."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in (
+        'id="noticeDeck"',
+        "const Notice",
+        'id="noticeLog"',
+        "kw_notices",
+        'id="noticeCount"',
+        "nt-btn",
+        'id="fridgeHint"',
+        "window.Notify",
+        "kw_notices_seen",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (notice deck)")
     return errors
 
 
@@ -1649,6 +1669,7 @@ CHECKS = [
     ("recipes-sync", check_recipes_sync),
     ("week-menu", check_week_menu),
     ("dashboard-redesign", check_dashboard_redesign),
+    ("notice-deck", check_notice_deck),
     ("menu-sensors", check_menu_sensors),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
