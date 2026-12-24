@@ -1,0 +1,28 @@
+# Kitchen - daily stock audit + manual product fix from scanner audit card
+shell_command:
+  kitchen_stock_audit: python3 /config/scripts/stock_audit.py
+  kitchen_product_fix: >-
+    python3 /config/scripts/stock_fix.py '{{ payload }}'
+
+automation:
+  - alias: "Kitchen - daily stock audit"
+    id: kitchen_stock_audit_daily
+    triggers:
+      - trigger: time
+        at: "04:30:00"
+    actions:
+      - action: shell_command.kitchen_stock_audit
+    mode: single
+
+  - alias: "Kitchen - fix product from audit"
+    id: kitchen_product_fix_webhook
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_product_fix_87c2e4b6f1d9
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_product_fix
+        data:
+          payload: "{{ trigger.json | to_json }}"
+    mode: queued
