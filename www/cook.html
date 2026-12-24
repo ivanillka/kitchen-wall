@@ -938,10 +938,21 @@ function unpublishTimersForRecipe(key){
   } catch(e){}
 }
 function timerIdAgeMs(id){
-  const m = String(id || '').match(/^([a-z0-9]+)/i);
-  if (!m) return Infinity;
-  const t = parseInt(m[1], 36);
-  return isNaN(t) ? Infinity : Date.now() - t;
+  const s = String(id || '');
+  if (!s) return Infinity;
+  function ageMs(part){
+    const t = parseInt(part, 36);
+    if (isNaN(t) || t <= 0 || t > Date.now() + 60000) return null;
+    const age = Date.now() - t;
+    return age >= 0 ? age : null;
+  }
+  let age = ageMs(s);
+  if (age != null) return age;
+  if (s.length > 4){
+    age = ageMs(s.slice(0, -4));
+    if (age != null) return age;
+  }
+  return Infinity;
 }
 let cookHaPollIv = null;
 function syncCookTimersFromHa(){
