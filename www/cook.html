@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-w">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-x">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-w">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-w">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-x">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-x">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -81,7 +81,12 @@
   .steptext b{color:#fff}
   .usebox{display:flex;gap:8px;flex-wrap:wrap}
   .usebox:empty{display:none}
-  .usechip{padding:8px 12px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:14.5px}
+  .usechip{padding:8px 12px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:14.5px;text-align:left}
+  .usechip.used{opacity:.55;text-decoration:line-through;border-color:var(--ok)}
+  .cook-serv{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;min-height:32px;align-self:flex-start}
+  .cook-serv[hidden]{display:none}
+  .cook-serv button{padding:6px 10px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:18px;line-height:1;min-width:32px;min-height:32px}
+  .cook-serv #cookServVal{font-size:14px;color:#bfe9ff;white-space:nowrap}
   .cook-actimers{display:flex;gap:8px;flex-wrap:wrap;margin:0 18px 4px;flex:0 0 auto}
   .cook-actimers[hidden]{display:none}
   .cook-tchip{padding:8px 12px;border-radius:999px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
@@ -160,6 +165,11 @@
     <div class="cook-left">
       <div class="cook-textbox"><div class="steptext" id="cookText"></div></div>
       <div class="cook-tools">
+        <div class="cook-serv" id="cookServ" hidden>
+          <button type="button" id="cookServMinus" aria-label="Меньше порций">−</button>
+          <span id="cookServVal">1 порц.</span>
+          <button type="button" id="cookServPlus" aria-label="Больше порций">+</button>
+        </div>
         <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
         <div class="usebox" id="cookUse"></div>
         <div class="timers" id="cookTimers"></div>
@@ -410,6 +420,38 @@ function scaleQty(q){
   if(m[4]) return f(m[1])+'+'+f(m[4]);
   return m[2] ? f(m[1])+'–'+f(m[2]) : f(m[1]);
 }
+const FOOD_UNIT_RE = '(?:кг|мл|ст\\.\\s*л\\.|ст\\.л\\.|ч\\.\\s*л\\.|ч\\.л\\.|зубчик(?:а|ов)?|стакан(?:а|ов)?|щепотк(?:а|и)|ломтик(?:а|ов)?|банк(?:а|и)|упаковк(?:а|и)|г|л|шт|пучок|пучка|кусок|куска)';
+function ruScaledUnitForm(n, unit){
+  const v = parseFloat(String(n).replace(',', '.'));
+  if (!isFinite(v)) return unit;
+  const abs = Math.abs(v);
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+  const one = mod10 === 1 && (mod100 < 11 || mod100 > 14);
+  const few = mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14);
+  const u = String(unit).toLowerCase();
+  const tri = (s1, s2, s3) => one ? s1 : few ? s2 : s3;
+  if (/^стакан/.test(u)) return tri('стакан', 'стакана', 'стаканов');
+  if (/^зубчик/.test(u)) return tri('зубчик', 'зубчика', 'зубчиков');
+  if (/^щепотк/.test(u)) return tri('щепотка', 'щепотки', 'щепоток');
+  if (/^ломтик/.test(u)) return tri('ломтик', 'ломтика', 'ломтиков');
+  if (/^банк/.test(u)) return tri('банка', 'банки', 'банок');
+  return unit;
+}
+function scaleStepText(text){
+  if (state.servings === 1) return String(text || '');
+  const k = state.servings;
+  const f = n => { const v = parseFloat(String(n).replace(',', '.')) * k; return (Math.round(v * 100) / 100).toString(); };
+  const re = new RegExp('(\\d+(?:[.,]\\d+)?)(\\s*)(' + FOOD_UNIT_RE + ')(?![а-яa-z])', 'giu');
+  return String(text || '').replace(re, (all, num, sp, unit) => {
+    const scaled = f(num);
+    return scaled + sp + ruScaledUnitForm(scaled, unit);
+  });
+}
+function recipeHasScalableQty(r){
+  if (!r || !r.i || !r.i.length) return false;
+  return r.i.some(i => i[1] && /^(\d+(?:[.,]\d+)?)/.test(String(i[1])));
+}
 
 function renderRecipe(){
   const r = R[state.id];
@@ -515,7 +557,7 @@ function renderRecipe(){
   };
   const saveServ = ()=>{ cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; }); };
   document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; saveServ(); renderRecipe();} };
-  document.getElementById('splus').onclick = ()=>{ state.servings++; saveServ(); renderRecipe(); };
+  document.getElementById('splus').onclick = ()=>{ if(state.servings>=12) return; state.servings++; saveServ(); renderRecipe(); };
   document.getElementById('startCook').onclick = ()=>startCook();
   const lpb = document.getElementById('cookLogPhotoBtn');
   if (lpb) lpb.onclick = () => document.getElementById('cookLogPhotoInp').click();
@@ -693,6 +735,7 @@ function finishCook(){
   cookWakeLockOff();
   const dish = (R[state.id] || {}).t || '';
   cookSay('Готово. ' + dish);
+  clearCookUsed(cookRecipeKey());
   clearCookSpoken(cookRecipeKey());
   clearCookResume();
   clearRecipeTimers(cookRecipeKey());
@@ -866,6 +909,7 @@ const COOK_SAY_WH = '/api/webhook/kitchen_cookvoice_4a7c9e2b8d31';
 const COOK_IMG_WH = '/api/webhook/kitchen_cookimg_7e2b5d1a9c46';
 const TIMERS_KEY = 'kw_cook_timers';
 const SPOKEN_KEY = 'kw_cook_spoken';
+const USED_KEY = 'kw_cook_used';
 let cookTickIv = null;
 
 function cookSpokenList(key){
@@ -895,6 +939,32 @@ function clearCookSpoken(key){
 }
 function isCookSpoken(key, idx){
   return cookSpokenList(key).indexOf(idx) >= 0;
+}
+function cookUsedList(key){
+  try {
+    const all = JSON.parse(localStorage.getItem(USED_KEY) || '{}');
+    const list = all[key];
+    return Array.isArray(list) ? list : [];
+  } catch(e){ return []; }
+}
+function saveCookUsedAll(all){
+  try { localStorage.setItem(USED_KEY, JSON.stringify(all)); } catch(e){}
+}
+function toggleCookUsed(key, idx){
+  try {
+    const all = JSON.parse(localStorage.getItem(USED_KEY) || '{}');
+    const list = Array.isArray(all[key]) ? all[key].slice() : [];
+    const i = list.indexOf(idx);
+    if (i >= 0) list.splice(i, 1); else list.push(idx);
+    all[key] = list;
+    saveCookUsedAll(all);
+  } catch(e){}
+}
+function clearCookUsed(key){
+  try {
+    const all = JSON.parse(localStorage.getItem(USED_KEY) || '{}');
+    if (all[key]){ delete all[key]; saveCookUsedAll(all); }
+  } catch(e){}
 }
 
 function cookRecipeKey(){
@@ -1269,6 +1339,10 @@ function stopCookTick(){
 function startCook(){
   migrateLegacyTimers();
   pruneTimers();
+  if (state._servFor !== state.id){
+    state._servFor = state.id;
+    state.servings = ((cookSaved().serv || {})[state.id]) || 1;
+  }
   const total = ((R[state.id] || {}).st || []).length;
   const savedStep = savedCookStep();
   cook.step = Math.min(Math.max(0, savedStep), Math.max(0, total - 1));
@@ -1314,6 +1388,7 @@ function cancelCookSession(){
     fetch(COOK_WH_CANCEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
   }catch(e){}
   clearRecipeTimers(rk);
+  clearCookUsed(rk);
   clearCookSpoken(rk);
   cookSave(s => {
     if (s.steps){ delete s.steps[rk]; delete s.steps[state.id]; }
@@ -1425,6 +1500,55 @@ function paintCookTimerUi(){
   fitCookText();
 }
 
+function updateCookServUi(){
+  const wrap = document.getElementById('cookServ');
+  const r = R[state.id];
+  if (!wrap) return;
+  wrap.hidden = !recipeHasScalableQty(r);
+  const val = document.getElementById('cookServVal');
+  if (val) val.textContent = state.servings + ' порц.';
+}
+
+function repaintCookScaled(){
+  const r = R[state.id];
+  if (!r) return;
+  const st = r.st || [];
+  const text = st[cook.step] || '';
+  const shown = scaleStepText(text);
+  document.getElementById('cookText').innerHTML = paintCookTextHtml(shown);
+  paintCookUseChips();
+  scheduleFitCookText();
+}
+
+function paintCookUseChips(){
+  const r = R[state.id];
+  if (!r) return;
+  const text = ((r.st || [])[cook.step]) || '';
+  const low = text.toLowerCase();
+  const key = cookRecipeKey();
+  const ticked = cookUsedList(key);
+  const used = r.i.map((ing, idx) => ({ ing, idx })).filter(x =>
+    x.ing[0].split(' ').some(w => w.length > 3 && low.includes(w.toLowerCase().replace(/[.,]/g, '')))
+  );
+  const box = document.getElementById('cookUse');
+  if (!box) return;
+  box.innerHTML = used.map(x => {
+    const i = x.ing;
+    const on = ticked.indexOf(x.idx) >= 0;
+    const qty = esc(fmtQty(scaleQty(i[1]), i[2]));
+    return '<button type="button" class="usechip' + (on ? ' used' : '') + '" data-idx="' + x.idx + '">' +
+      (on ? '✓ ' : '') + esc(i[0]) + ' ' + qty + '</button>';
+  }).join('');
+  box.querySelectorAll('.usechip').forEach(btn => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      toggleCookUsed(key, parseInt(btn.getAttribute('data-idx'), 10));
+      paintCookUseChips();
+      scheduleFitCookText();
+    };
+  });
+}
+
 function paintCook(){
   const r = R[state.id]; const st = r.st.slice();
   cookSave(s => { s.steps = s.steps || {}; s.steps[cookRecipeKey()] = cook.step; });
@@ -1434,16 +1558,16 @@ function paintCook(){
   document.getElementById('cookPos').textContent = `${cook.step+1} / ${st.length}`;
   document.getElementById('cookBar').style.width = ((cook.step)/(Math.max(1,st.length)))*100 + '%';
   const text = st[cook.step] || '';
-  document.getElementById('cookText').innerHTML = paintCookTextHtml(text);
+  const shown = scaleStepText(text);
+  document.getElementById('cookText').innerHTML = paintCookTextHtml(shown);
   paintCookPhoto();
   const ic = document.getElementById('cookIcon');
   const an = actionIcon(text);
   if(an && document.getElementById('cookPhoto').hidden){ ic.src = '/local/kitchen/icons/icon-' + an + '.jpg'; ic.hidden = false; }
   else if (document.getElementById('cookPhoto').hidden) { ic.hidden = true; }
 
-  const low = text.toLowerCase();
-  const used = r.i.filter(i => i[0].split(' ').some(w => w.length>3 && low.includes(w.toLowerCase().replace(/[.,]/g,''))));
-  document.getElementById('cookUse').innerHTML = used.map(i=>`<span class="usechip">${esc(i[0])} ${esc(fmtQty(scaleQty(i[1]), i[2]))}</span>`).join('');
+  paintCookUseChips();
+  updateCookServUi();
 
   paintCookTimerUi();
   document.getElementById('prev').disabled = cook.step===0;
@@ -1511,8 +1635,25 @@ document.getElementById('cookText').addEventListener('click', e=>{
   const start = parseInt(btn.getAttribute('data-start'), 10) || 0;
   const st = (R[state.id] && R[state.id].st) || [];
   const stepText = st[cook.step] || '';
-  startStepTimer(sec, stepText, inlineTimerLabel(stepText, start));
+  const shown = scaleStepText(stepText);
+  startStepTimer(sec, stepText, inlineTimerLabel(shown, start));
 });
+document.getElementById('cookServMinus').onclick = ev => {
+  ev.stopPropagation();
+  if (state.servings <= 1) return;
+  state.servings--;
+  cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; });
+  updateCookServUi();
+  repaintCookScaled();
+};
+document.getElementById('cookServPlus').onclick = ev => {
+  ev.stopPropagation();
+  if (state.servings >= 12) return;
+  state.servings++;
+  cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; });
+  updateCookServUi();
+  repaintCookScaled();
+};
 document.getElementById('cookCancelBtn').onclick = ()=> cancelCookSession();
 let cookTouch = null;
 const COOK_GESTURE_SKIP = 'button, a, input, .cook-nav, .cook-tools, .cook-top';
@@ -1588,8 +1729,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-w"></script>
-<script src="fx.js?v=2026-12-23-w"></script>
+<script src="mascot.js?v=2026-12-23-x"></script>
+<script src="fx.js?v=2026-12-23-x"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
