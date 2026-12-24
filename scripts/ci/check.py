@@ -1400,12 +1400,30 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-e"),
+        ("wall.html", "icons.js?v=2026-12-24-g"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
         if ver not in text:
             errors.append(f"www/{name}: {ver} missing")
+    return errors
+
+
+def check_week_menu() -> list[str]:
+    """Weekly menu generator + wall badge for today's planned dinner."""
+    errors: list[str] = []
+    script = ROOT / "scripts" / "week_menu.py"
+    if not script.is_file():
+        errors.append("scripts/week_menu.py: missing")
+    else:
+        body = script.read_text(encoding="utf-8")
+        for needle in ("week_menu.json", "Меню на неделю.md"):
+            if needle not in body:
+                errors.append(f"scripts/week_menu.py: {needle} missing")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("week_menu.json", "menu-badge", "todayIso"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (week menu)")
     return errors
 
 
@@ -1467,6 +1485,7 @@ CHECKS = [
     ("ux-kit", check_ux_kit),
     ("storage-plan", check_storage_plan),
     ("recipes-sync", check_recipes_sync),
+    ("week-menu", check_week_menu),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
     ("cook-log", check_cook_log),

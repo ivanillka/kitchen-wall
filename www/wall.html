@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-e">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-e">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-e">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-g">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-g">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-g">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -323,6 +323,7 @@
   .k-rec .m{flex:0 0 auto; font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums;}
   .k-rec .ch{flex:0 0 auto; font-size:14px; color:var(--dim); line-height:1;}
   .k-rec .cook-go{flex:none; min-height:32px; padding:0 10px; font-size:12.5px; white-space:nowrap; text-decoration:none;}
+  .k-rec .menu-badge{flex:none; white-space:nowrap; font-size:11px; padding:2px 8px; border-radius:999px; background:#12324a; color:#c9ecff; border:1px solid #1d4f70;}
   .k-rec:active{background:color-mix(in srgb, var(--accent) 8%, transparent);}
   .k-muted{flex:0 0 auto; font-size:12px; color:var(--dim); padding:6px 2px 0; cursor:pointer;}
   .k-shopadd{display:flex; gap:8px; margin-bottom:4px; flex:0 0 auto;}
@@ -1209,9 +1210,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-e"></script>
-<script src="fx.js?v=2026-12-24-e"></script>
-<script src="icons.js?v=2026-12-24-e"></script>
+<script src="mascot.js?v=2026-12-24-g"></script>
+<script src="fx.js?v=2026-12-24-g"></script>
+<script src="icons.js?v=2026-12-24-g"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1225,6 +1226,7 @@
    When served from HA, loadLive() replaces stock/recipes from JSON.
    ============================================================ */
 let BABY = null;
+let WEEK_MENU = null;
 const SNAP = {
   live: false,
   products: [],
@@ -2852,6 +2854,28 @@ function recipeMetaLine(r){
   const steps = r.tt ? r.tt + " шага" : "";
   return [time, steps].filter(Boolean).join(" · ") || "—";
 }
+function recipeRowFromKey(k){
+  const cat = SNAP.recipeCatalog;
+  if (!cat || !k || !cat[k]) return null;
+  const r = cat[k];
+  const m = (SNAP.matchRecipes && SNAP.matchRecipes[k]) || {};
+  return {
+    k,
+    t: r.t || k,
+    p: m.p || 0,
+    h: m.h || 0,
+    tt: m.t || 0,
+    time: (r.tm && r.tm.total) || ""
+  };
+}
+function recipesShowList(menuKey){
+  const base = SNAP.recipes.slice(0, 5);
+  if (!menuKey) return base;
+  const menuRow = recipeRowFromKey(menuKey);
+  if (!menuRow) return base;
+  const rest = base.filter(x => x.k !== menuKey);
+  return [menuRow].concat(rest).slice(0, 5);
+}
 function stockOpenItem(it){
   const f = $("#storageFrame");
   if (f) f.src = "storage.html?q=" + encodeURIComponent(it.name);
@@ -2901,6 +2925,18 @@ function renderStock(){
 function shortName(t){
   return String(t || "").replace(/\s*[\(\[].*?[\)\]]/g, "").replace(/\s*[—–-]\s*по[\s\u2011-].*$/i, "").replace(/\s*—.*$/, "").trim() || String(t || "");
 }
+function todayIso(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+function menuTodayKey(){
+  if (!WEEK_MENU || !Array.isArray(WEEK_MENU.days)) return "";
+  const row = WEEK_MENU.days.find(x => x && x.date === todayIso());
+  return row && row.k ? String(row.k) : "";
+}
 function renderRecipes(){
   const box = $("#recipes-list"); box.innerHTML = "";
   const rc = $("#recipes-count");
@@ -2908,16 +2944,18 @@ function renderRecipes(){
   if (rc) rc.textContent = cnt + " рецептов";
   $("#kpi-rec").textContent = cnt;
   const more = $("#recipes-more");
-  if (!SNAP.recipes.length) {
+  const menuKey = menuTodayKey();
+  if (!SNAP.recipes.length && !(menuKey && recipeRowFromKey(menuKey))) {
     box.appendChild(el("div", "empty", "нет рецептов под то, что есть"));
     if (more) more.textContent = "";
     return;
   }
-  const show = SNAP.recipes.slice(0, 5);
+  const show = recipesShowList(menuKey);
   const rest = SNAP.recipes.length - show.length;
   show.forEach(r => {
     const row = el("div", "k-rec");
     row.appendChild(el("span", "t", esc(shortName(r.t))));
+    if (menuKey && r.k === menuKey) row.appendChild(el("span", "menu-badge", "сегодня по меню"));
     row.appendChild(el("span", "m", esc(recipeMetaLine(r))));
     if (r.k) {
       const go = el("a", "ui-btn sm cook-go", ic("pot", "sm") + " Готовить");
@@ -3297,13 +3335,15 @@ function announce(text, up){
 async function loadLive(){
   if (!/^https?:$/.test(location.protocol)) return;
   try {
-    const [stock, match, recipes, products, shopMeta] = await Promise.all([
+    const [stock, match, recipes, products, shopMeta, weekMenu] = await Promise.all([
       fetch("stock.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("match.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("recipes.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
       fetch("products.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null),
-      fetch("/local/kitchen/shopping_meta.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null)
+      fetch("/local/kitchen/shopping_meta.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null),
+      fetch("/local/kitchen/week_menu.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null)
     ]);
+    WEEK_MENU = weekMenu;
     if (shopMeta) { SNAP.shopMeta = shopMeta; shopMetaEnsure(); }
     if (!stock || !match) return;
     SNAP.stock = stock;
@@ -3311,6 +3351,8 @@ async function loadLive(){
     if (recipes && match.recipes){
       const title = {};
       recipes.forEach(r => { title[r.k] = r; });
+      SNAP.recipeCatalog = title;
+      SNAP.matchRecipes = match.recipes;
       const rows = Object.entries(match.recipes)
         .filter(([k, v]) => (v.p || 0) > 0)
         .sort((a, b) => (b[1].p || 0) - (a[1].p || 0) || (b[1].h || 0) - (a[1].h || 0))
@@ -4246,7 +4288,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-e";
+const WALL_VER = "2026-12-24-g";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
