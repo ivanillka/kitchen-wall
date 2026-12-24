@@ -793,15 +793,17 @@ function durUnitMult(u){
   if (/мин|min/.test(l)) return 60;
   return 1;
 }
+const DUR_EDGE_BEFORE = '(?<![\\p{L}\\p{N}])';
+const DUR_EDGE_AFTER = '(?![\\p{L}\\p{N}])';
 function durationsIn(text){
   const s = String(text || '');
   const out = [];
-  const halfRe = /\bполчаса\b/gi;
+  const halfRe = new RegExp(DUR_EDGE_BEFORE + 'полчаса' + DUR_EDGE_AFTER, 'giu');
   let m;
   while ((m = halfRe.exec(s)) !== null){
     out.push({ start: m.index, end: m.index + m[0].length, sec: 1800, raw: m[0] });
   }
-  const re = new RegExp('(\\d+(?:,\\d+)?)(?:\\s*[-–]\\s*(\\d+(?:,\\d+)?))?\\s*(' + DUR_UNIT_RE + ')\\b', 'gi');
+  const re = new RegExp(DUR_EDGE_BEFORE + '(\\d+(?:,\\d+)?)(?:\\s*[-–]\\s*(\\d+(?:,\\d+)?))?\\s*(' + DUR_UNIT_RE + ')' + DUR_EDGE_AFTER, 'giu');
   while ((m = re.exec(s)) !== null){
     const n1 = durNumPart(m[1]);
     const n2 = m[2] ? durNumPart(m[2]) : n1;
@@ -819,7 +821,7 @@ function dur(s){
 function inlineTimerLabel(text, matchStart){
   const before = String(text || '').slice(0, matchStart).trim();
   const words = before.split(/\s+/).filter(Boolean);
-  let label = words.slice(-3).join(' ').replace(/^[\s"'«»\-–]+|[\s"'«»\-–.,:;]+$/g, '');
+  let label = words.slice(-3).join(' ').replace(/^[\s"'«»\u2014\-–]+|[\s"'«»\u2014\-–.,:;!?]+$/g, '');
   if (!label) label = timerLabelFromText(text, cook.step);
   if (label) label = label.charAt(0).toUpperCase() + label.slice(1);
   return label;
@@ -831,7 +833,7 @@ function paintCookTextHtml(text){
   let pos = 0;
   matches.forEach(m => {
     html += esc(text.slice(pos, m.start));
-    html += '<button type="button" class="timer-inline" data-sec="' + m.sec + '" data-start="' + m.start + '">' + esc(m.raw) + '</button>';
+    html += '<button type="button" class="timer-inline" data-sec="' + m.sec + '" data-start="' + m.start + '" data-raw="' + esc(m.raw) + '">' + esc(m.raw) + '</button>';
     pos = m.end;
   });
   html += esc(text.slice(pos));
