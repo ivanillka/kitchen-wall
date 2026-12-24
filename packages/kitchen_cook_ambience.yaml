@@ -1,0 +1,54 @@
+# Kitchen — cook ambience (Yeelight)
+#
+# Cooking starts: warm kitchen light at 75 % / 3500 K only when it was off. Session ends: light off again,
+# but only if this helper turned it on (input_boolean.kitchen_cook_light_auto) — a light already on stays untouched.
+
+input_boolean:
+  kitchen_cook_light_auto:
+    name: Kitchen light turned on by cook ambience
+    icon: mdi:stove
+
+automation:
+  - alias: "Cooking — warm kitchen light on start"
+    id: kitchen_cook_ambience_on
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_active
+        to: cooking
+    conditions:
+      - condition: state
+        entity_id: light.yeelight_color_0x5e28caf_fd
+        state: "off"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.yeelight_color_0x5e28caf_fd
+        data:
+          brightness_pct: 75
+          color_temp_kelvin: 3500
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.kitchen_cook_light_auto
+    mode: single
+
+  - alias: "Cooking — kitchen light off when finished"
+    id: kitchen_cook_ambience_off
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_active
+        from:
+          - cooking
+          - review
+        to: idle
+    conditions:
+      - condition: state
+        entity_id: input_boolean.kitchen_cook_light_auto
+        state: "on"
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.yeelight_color_0x5e28caf_fd
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.kitchen_cook_light_auto
+    mode: single
