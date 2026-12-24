@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-x">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-y">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-x">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-x">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-y">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-y">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -733,6 +733,7 @@ function enoughTime(){
 }
 function finishCook(){
   cookWakeLockOff();
+  publishCookState(false);
   const dish = (R[state.id] || {}).t || '';
   cookSay('Готово. ' + dish);
   clearCookUsed(cookRecipeKey());
@@ -903,6 +904,7 @@ function paintCookTextHtml(text){
 function hms(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 
 const COOK_WH_START = '/api/webhook/kitchen_cookstart_3e9a5c7b1d24';
+const COOK_STATE_WH = '/api/webhook/kitchen_cookstate_c7d1f4a8e2b9';
 const COOK_TIMER_WH = '/api/webhook/kitchen_cooktimer_8f3c2a9d51b7';
 const COOK_WH_CANCEL = '/api/webhook/kitchen_cookcancel_6b2f4e8a9c10';
 const COOK_SAY_WH = '/api/webhook/kitchen_cookvoice_4a7c9e2b8d31';
@@ -911,6 +913,24 @@ const TIMERS_KEY = 'kw_cook_timers';
 const SPOKEN_KEY = 'kw_cook_spoken';
 const USED_KEY = 'kw_cook_used';
 let cookTickIv = null;
+
+function publishCookState(active){
+  try {
+    const r = R[state.id] || {};
+    const st = r.st || [];
+    fetch(COOK_STATE_WH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        key: cookRecipeKey(),
+        dish: r.t || '',
+        step: cook.step,
+        total: st.length,
+        active: active ? 1 : 0,
+      }),
+    }).catch(() => {});
+  } catch (e) {}
+}
 
 function cookSpokenList(key){
   try {
@@ -1290,6 +1310,7 @@ function cookStepTo(i, opts){
   cook.step = next;
   paintCook();
   if (changed && !silent) speakStepOnce(next);
+  if (changed) publishCookState(true);
 }
 function onTimerFinished(t){
   const list = loadTimers();
@@ -1373,6 +1394,7 @@ function startCook(){
   }
   saveCookResume();
   paintCook();
+  publishCookState(true);
 }
 function endCook(){
   document.getElementById('cook').classList.remove('on');
@@ -1384,6 +1406,7 @@ function endCook(){
 function cancelCookSession(){
   cookWakeLockOff();
   const rk = cookRecipeKey();
+  publishCookState(false);
   try{
     fetch(COOK_WH_CANCEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
   }catch(e){}
@@ -1729,8 +1752,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-x"></script>
-<script src="fx.js?v=2026-12-23-x"></script>
+<script src="mascot.js?v=2026-12-23-y"></script>
+<script src="fx.js?v=2026-12-23-y"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
