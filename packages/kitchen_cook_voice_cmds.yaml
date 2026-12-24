@@ -3,8 +3,18 @@
 shell_command:
   kitchen_cook_cmd: >-
     python3 /config/scripts/cook_cmd.py '{{ cmd }}'
+  kitchen_cook_query: >-
+    python3 /config/scripts/cook_query.py '{{ op }}' '{{ q }}' '{{ qid }}'
   kitchen_ks_cmd: >-
     python3 /config/scripts/ks_cmd.py '{{ cmd }}'
+
+command_line:
+  - sensor:
+      name: "Kitchen cook query answer"
+      unique_id: kitchen_cook_query_answer
+      command: "cat /config/www/kitchen/cook_query.json"
+      value_template: "{{ value_json.qid | default('') }}~{{ value_json.answer | default('') }}"
+      scan_interval: 1
 
 automation:
   - alias: "Voice: cook next step"
@@ -118,7 +128,28 @@ automation:
         data:
           cmd: >-
             find_step {{ trigger.slots.what | default('') | string | replace("'", "") }}
-      - set_conversation_response: "Ищу."
+      - variables:
+          qid: "{{ range(100000, 999999) | random }}"
+      - action: shell_command.kitchen_cook_query
+        data:
+          op: find_step
+          q: "{{ (trigger.slots.what | default('') | string).encode('utf-8') | base64_encode }}"
+          qid: "{{ qid }}"
+      - wait_template: "{{ states('sensor.kitchen_cook_query_answer').startswith(qid ~ '~') }}"
+        timeout: "00:00:06"
+        continue_on_timeout: true
+      - set_conversation_response: " "
+      - action: assist_satellite.announce
+        target:
+          entity_id: assist_satellite.kitchen_wall_assist_satellite
+        data:
+          message: >-
+            {% set st = states('sensor.kitchen_cook_query_answer') %}
+            {% if st.startswith(qid ~ '~') %}
+            {{ st.split('~', 1)[1] }}
+            {% else %}
+            Не смог найти ответ, попробуй ещё раз.
+            {% endif %}
 
   - alias: "Voice: cook how much"
     id: kitchen_cook_voice_amount
@@ -136,7 +167,28 @@ automation:
         data:
           cmd: >-
             amount {{ trigger.slots.what | default('') | string | replace("'", "") }}
-      - set_conversation_response: "Смотрю."
+      - variables:
+          qid: "{{ range(100000, 999999) | random }}"
+      - action: shell_command.kitchen_cook_query
+        data:
+          op: amount
+          q: "{{ (trigger.slots.what | default('') | string).encode('utf-8') | base64_encode }}"
+          qid: "{{ qid }}"
+      - wait_template: "{{ states('sensor.kitchen_cook_query_answer').startswith(qid ~ '~') }}"
+        timeout: "00:00:06"
+        continue_on_timeout: true
+      - set_conversation_response: " "
+      - action: assist_satellite.announce
+        target:
+          entity_id: assist_satellite.kitchen_wall_assist_satellite
+        data:
+          message: >-
+            {% set st = states('sensor.kitchen_cook_query_answer') %}
+            {% if st.startswith(qid ~ '~') %}
+            {{ st.split('~', 1)[1] }}
+            {% else %}
+            Не смог найти ответ, попробуй ещё раз.
+            {% endif %}
 
   - alias: "Voice: cook time left"
     id: kitchen_cook_voice_time_left
