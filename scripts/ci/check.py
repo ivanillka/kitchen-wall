@@ -34,6 +34,7 @@ RUNTIME_FILES = {
     "kitchen.json", "products.json", "stock.json", "match.json", "stats.json", "recipes.json",
     "map.json", "vision.json", "baby.json", "last_add.json", "recipe_find.json", "version.json",
     "wall_card.json", "announce.json", "wall-token.txt", "scan_history.json",
+    "audit.json", "product_fix.json",
 }
 
 # Never in a public repo. Placeholders documented in README stay allowed.
@@ -907,7 +908,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v27", "v27 · решение"):
+        for needle in ("Сканер v28", "v28 · решение"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
     add = SCRIPTS / "stock_add.py"
@@ -1522,7 +1523,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-r"),
+        ("wall.html", "icons.js?v=2026-12-24-s"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1600,8 +1601,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-r"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-r")
+    if 'const WALL_VER = "2026-12-24-s"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-s")
     for needle in ('id="mascotToggle"', "kw_mascot_hidden", "mascot-off"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (mascot toggle)")
@@ -1641,6 +1642,39 @@ def check_notice_deck() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (notice deck)")
+    return errors
+
+
+def check_stock_audit() -> list[str]:
+    """Daily stock audit script, HA package, wall notice, scanner review card."""
+    errors: list[str] = []
+    audit_py = SCRIPTS / "stock_audit.py"
+    if not audit_py.is_file():
+        errors.append("scripts/stock_audit.py missing")
+    else:
+        text = audit_py.read_text(encoding="utf-8")
+        for needle in ("audit.json", "product_groups", "--dry-run"):
+            if needle not in text:
+                errors.append(f"scripts/stock_audit.py: {needle} missing")
+    fix_py = SCRIPTS / "stock_fix.py"
+    if not fix_py.is_file():
+        errors.append("scripts/stock_fix.py missing")
+    pkg = PACKAGES / "kitchen_audit.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_audit.yaml missing")
+    else:
+        ptext = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_stock_audit_daily", "kitchen_product_fix_87c2e4b6f1d9"):
+            if needle not in ptext:
+                errors.append(f"packages/kitchen_audit.yaml: {needle} missing")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("audit.json", "kw_audit_notified"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (stock audit notice)")
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    for needle in ("audit=1", "auditCard", "product_fix.json"):
+        if needle not in scan:
+            errors.append(f"www/scan.html: {needle} missing (audit review card)")
     return errors
 
 
@@ -1731,6 +1765,7 @@ CHECKS = [
     ("cook-assistant", check_cook_assistant),
     ("scale-step-text", check_scale_step_text),
     ("staples-batches", check_staples_batches),
+    ("stock-audit", check_stock_audit),
 ]
 
 
