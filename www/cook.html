@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-n">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-r">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-n">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-r">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-r">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -62,20 +62,26 @@
   .missing{color:#ffb3c1}
   .stockbanner{margin:10px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#141d2e;color:var(--muted);font-size:14px}
   /* cooking mode */
-  #cook{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+  #cook{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column;overflow:hidden}
   #cook.on{display:flex}
-  .cook-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .cook-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
   .cook-top .ttl{flex:1;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .prog{height:4px;background:var(--line)}
+  .prog{height:4px;background:var(--line);flex:0 0 auto}
   .prog > i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
-  .cook-body{flex:1;overflow-y:auto;padding:22px 18px 10px;display:flex;flex-direction:column;gap:16px}
+  .cook-main{flex:1;min-height:0;display:flex;gap:14px;padding:12px 16px 8px}
+  .cook-left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .cook-textbox{flex:1 1 auto;min-height:0;overflow:hidden}
+  .cook-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+  .cook-flank{flex:0 0 34%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .cook-flank.off{display:none}
+  .cook-photo{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#0b0d10;border-radius:12px;border:1px solid var(--line)}
   .stepnum{color:var(--muted);font-size:15px}
-  .steptext{font-size:26px;line-height:1.42;font-weight:500}
+  #cook .steptext{font-size:30px;line-height:1.3;font-weight:600}
   .steptext b{color:#fff}
   .usebox{display:flex;gap:8px;flex-wrap:wrap}
+  .usebox:empty{display:none}
   .usechip{padding:8px 12px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:14.5px}
-  .cook-photo{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;object-fit:contain;margin:0 auto;background:#0b0d10;border-radius:12px;border:1px solid var(--line)}
-  .cook-actimers{display:flex;gap:8px;flex-wrap:wrap;margin:0 18px 4px}
+  .cook-actimers{display:flex;gap:8px;flex-wrap:wrap;margin:0 18px 4px;flex:0 0 auto}
   .cook-actimers[hidden]{display:none}
   .cook-tchip{padding:8px 12px;border-radius:999px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
   .cook-tchip.run{border-color:var(--warn);color:#ffe6a3}
@@ -83,13 +89,14 @@
   .cook-tchip .ui-btn.sm{min-width:40px;min-height:40px;width:40px;height:40px;padding:0;font-size:14px}
   .cook-vol.muted{opacity:.45}
   .timers{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .timers:empty{display:none}
   .timer{padding:14px 18px;border-radius:14px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
   .timer.run{border-color:var(--warn);color:#ffe6a3}
   .timer.done{border-color:var(--ok);color:#bff5dd}
   .timer-hint{margin-top:4px}
   .timer-hint .ui-btn{min-height:40px;padding:8px 14px;font-size:15px}
-  .cook-nav{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);background:rgba(11,18,32,.96)}
-  .cook-nav .btn{flex:1;padding:20px;font-size:18px}
+  .cook-nav{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line);background:rgba(11,18,32,.96);align-items:center;flex:0 0 auto}
+  .cook-nav .btn{flex:1;padding:16px;font-size:18px;min-height:48px}
   /* cooking session log sheet */
   #cooklog{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,16,.72)}
   #cooklog[hidden]{display:none}
@@ -117,7 +124,6 @@
   .badge{font-size:12px;color:var(--muted);margin-left:8px}
   .serv{display:flex;align-items:center;gap:10px;margin-top:6px}
   .serv button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
-  @media (min-width:700px){ .steptext{font-size:30px} }
   @media (max-width:900px){
     .wrap{padding:12px}
     .row .t{font-size:clamp(16px, 4.5vw, 18px)}
@@ -148,20 +154,22 @@
     <div class="stepnum" id="cookPos"></div>
   </div>
   <div class="prog"><i id="cookBar"></i></div>
-  <img id="cookPhoto" class="cook-photo" hidden alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
   <div class="cook-actimers" id="cookActiveTimers" hidden></div>
-  <div class="cook-body">
-    <div class="steptext" id="cookText"></div>
-    <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
-    <div class="usebox" id="cookUse"></div>
-    <div class="timers" id="cookTimers"></div>
-  </div>
-  <div class="cook-cancel-row" style="padding:0 14px 6px;text-align:center">
-    <button type="button" class="ui-btn ghost" id="cookCancelBtn" style="min-height:40px;font-size:14px">✕ Отменить готовку</button>
+  <div class="cook-main">
+    <div class="cook-left">
+      <div class="cook-textbox"><div class="steptext" id="cookText"></div></div>
+      <div class="cook-tools">
+        <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
+        <div class="usebox" id="cookUse"></div>
+        <div class="timers" id="cookTimers"></div>
+      </div>
+    </div>
+    <div class="cook-flank" id="cookFlank"><img id="cookPhoto" class="cook-photo" hidden alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
   </div>
   <div class="cook-nav">
-    <button class="btn" id="prev">Назад</button>
-    <button class="btn primary" id="next">Дальше</button>
+    <button class="btn" id="prev">← Назад</button>
+    <button type="button" class="ui-btn ghost" id="cookCancelBtn" style="min-height:44px;font-size:14px;flex:0 0 auto;padding:0 14px">✕ Отменить</button>
+    <button class="btn primary" id="next">Дальше →</button>
   </div>
 </div>
 
@@ -1066,15 +1074,41 @@ function cancelCookSession(){
   endCook();
 }
 
+function fitCookText(){
+  const el = document.getElementById('cookText');
+  const box = el && el.parentElement;
+  const main = document.querySelector('.cook-main');
+  const flank = document.getElementById('cookFlank');
+  const photo = document.getElementById('cookPhoto');
+  if (!el || !box || !main) return;
+  const hasPhoto = photo && !photo.hidden;
+  const maxPass = hasPhoto ? 2 : 1;
+  for (let pass = 0; pass < maxPass; pass++){
+    if (flank) flank.classList.toggle('off', !hasPhoto || pass === 1);
+    let fs = 30;
+    el.style.fontSize = fs + 'px';
+    let guard = 0;
+    while (el.scrollHeight > box.clientHeight && fs > 16 && guard++ < 40){ fs -= 1; el.style.fontSize = fs + 'px'; }
+    if (fs >= 22 || pass === maxPass - 1) break;
+  }
+}
+let fitCookTextT;
+function scheduleFitCookText(){
+  clearTimeout(fitCookTextT);
+  fitCookTextT = setTimeout(fitCookText, 80);
+}
+
 function paintCookPhoto(){
   const im = document.getElementById('cookPhoto');
+  const flank = document.getElementById('cookFlank');
   if (!im) return;
   im.hidden = true;
+  if (flank) flank.classList.remove('off');
   im.removeAttribute('src');
   const rk = cookRecipeKey();
   const src = '/local/kitchen/cook_steps/' + rk + '/' + cook.step + '.jpg?v=' + Date.now();
-  im.onload = () => { im.hidden = false; document.getElementById('cookIcon').hidden = true; };
-  im.onerror = () => { im.hidden = true; };
+  im.onload = () => { im.hidden = false; if (flank) flank.classList.remove('off'); document.getElementById('cookIcon').hidden = true; fitCookText(); };
+  im.onerror = () => { im.hidden = true; if (flank) flank.classList.add('off'); fitCookText(); };
   im.src = src;
   const r = R[state.id];
   const st = (r && r.st) || [];
@@ -1089,7 +1123,7 @@ function paintCookActiveTimers(){
   if (!box) return;
   const now = Date.now();
   const list = timersForRecipe(cookRecipeKey()).filter(t => t.endsAt > now || (t.alarmUntil && t.alarmUntil > now));
-  if (!list.length){ box.hidden = true; box.innerHTML = ''; return; }
+  if (!list.length){ box.hidden = true; box.innerHTML = ''; fitCookText(); return; }
   box.hidden = false;
   box.innerHTML = '';
   list.forEach(t => {
@@ -1106,6 +1140,7 @@ function paintCookActiveTimers(){
     chip.appendChild(x);
     box.appendChild(chip);
   });
+  fitCookText();
 }
 
 function startStepTimer(sec, text){
@@ -1129,7 +1164,7 @@ function paintCookTimerUi(){
   const box = document.getElementById('cookTimers');
   box.innerHTML = '';
   const sec = dur(text);
-  if (!sec) return;
+  if (!sec){ fitCookText(); return; }
   const running = stepRunningTimer(cookRecipeKey(), cook.step);
   const now = Date.now();
   if (running){
@@ -1160,6 +1195,7 @@ function paintCookTimerUi(){
       hint.appendChild(hb);
       box.appendChild(hint);
     }
+    fitCookText();
     return;
   }
   const b = document.createElement('button');
@@ -1167,6 +1203,7 @@ function paintCookTimerUi(){
   b.textContent = '⏱ ' + hms(sec);
   b.onclick = () => startStepTimer(sec, text);
   box.appendChild(b);
+  fitCookText();
 }
 
 function paintCook(){
@@ -1191,7 +1228,8 @@ function paintCook(){
 
   paintCookTimerUi();
   document.getElementById('prev').disabled = cook.step===0;
-  document.getElementById('next').textContent = (cook.step===st.length-1) ? 'Готово ✓' : 'Дальше';
+  document.getElementById('next').textContent = (cook.step===st.length-1) ? 'Готово ✓' : 'Дальше →';
+  fitCookText();
 }
 function playBeep(){
   try{
@@ -1244,6 +1282,7 @@ document.getElementById('cookVoiceBtn').onclick = ()=>{
 document.getElementById('cookRepeatBtn').onclick = ()=> cookSpeakCurrentStep();
 document.getElementById('cookSpeakBtn').onclick = ()=> cookSpeakCurrentStep();
 document.getElementById('cookCancelBtn').onclick = ()=> cancelCookSession();
+window.addEventListener('resize', scheduleFitCookText);
 document.addEventListener('keydown', e=>{
   if(!document.getElementById('cooklog').hidden) return;
   if(!document.getElementById('cook').classList.contains('on')) return;
@@ -1268,8 +1307,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-n"></script>
-<script src="fx.js?v=2026-12-23-n"></script>
+<script src="mascot.js?v=2026-12-23-r"></script>
+<script src="fx.js?v=2026-12-23-r"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
