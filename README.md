@@ -25,6 +25,7 @@ The wall UI is tuned for a **1007×602 CSS px** touch tablet (compact density sc
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
 | `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
 | `scripts/obsidian_recipes.py`, `sync_recipes.py` | Sync the Obsidian recipe notes (`03-Knowledge/Food/Recipes/*.md`) into `recipes.json`: parse → merge (existing keys/entries stay, new titles appended) → upload → rebuild `match.json` (`build_kitchen_match`). Run every 10 min from cron; `--dry-run` shows what would change |
+| `scripts/week_menu.py` | Weekly dinner menu (run weekly, e.g. cron `0 8 * * 0 cd ~/kitchen-wall && /usr/bin/python3 scripts/week_menu.py`): picks 7 dinners avoiding repeats within 14 days, writes the Obsidian note `03-Knowledge/Food/Меню на неделю.md`, uploads `/config/www/kitchen/week_menu.json`; the wall shows today's planned dish first in «Готовить сегодня» with a «сегодня по меню» badge |
 
 - Chrome icons: `www/icons.js` (stroke SVG sprite + `ic()` helper) on `wall.html` and `cook.html`; emoji in recipe/content stays as-is; bump the cache `?v=` when you deploy.
 
