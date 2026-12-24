@@ -4,7 +4,7 @@
 Called by HA shell_command kitchen_shopping_meta:
   shopping_meta.py set <uid> <by> <recipe>
   shopping_meta.py del <uid> <by> <recipe>   # by/recipe ignored
-  shopping_meta.py prune <uid> [<uid> ...]
+  shopping_meta.py prune <live_uids_csv>
   shopping_meta.py text <item_text> <by> <recipe>
 """
 from __future__ import annotations
@@ -83,13 +83,12 @@ def del_uid(uid: str) -> dict:
     return with_meta(mut)
 
 
-def prune_uids(uids: list[str]) -> dict:
+def prune_uids(live: set[str]) -> dict:
     def mut(data):
-        n = 0
-        for u in uids:
-            if u and data["by_uid"].pop(u, None) is not None:
-                n += 1
-        return {"ok": True, "op": "prune", "removed": n}
+        stale = [k for k in list(data["by_uid"]) if k not in live]
+        for k in stale:
+            data["by_uid"].pop(k, None)
+        return {"ok": True, "op": "prune", "removed": len(stale)}
 
     return with_meta(mut)
 
@@ -117,7 +116,9 @@ def main() -> int:
     elif op == "del":
         res = del_uid(sys.argv[2] if len(sys.argv) > 2 else "")
     elif op == "prune":
-        res = prune_uids([a for a in sys.argv[2:] if a])
+        raw = sys.argv[2] if len(sys.argv) > 2 else ""
+        live = {a.strip() for a in raw.split(",") if a.strip()}
+        res = prune_uids(live)
     elif op == "text":
         res = set_text(
             sys.argv[2] if len(sys.argv) > 2 else "",

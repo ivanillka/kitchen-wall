@@ -466,7 +466,7 @@ def check_recipes_sync() -> list[str]:
     """Obsidian recipe sync: parser + sync tool exist and keep their key contracts."""
     errors: list[str] = []
     for name, needles in (
-        ("scripts/obsidian_recipes.py", ("def parse_dir", "def parse_recipe_file", "def merge_keys", "title_key")),
+        ("scripts/obsidian_recipes.py", ("def parse_dir", "def parse_recipe_file", "def merge_keys", "title_key", "Технические")),
         ("scripts/sync_recipes.py", ("def merge", "def upload_b64", "build_kitchen_match", "recipes.json")),
     ):
         path = ROOT / name
@@ -688,9 +688,11 @@ def check_scan_flow() -> list[str]:
 def check_shop_tags() -> list[str]:
     """Shopping list sidecar tags: scripts, package webhooks, wall + cook hooks."""
     errors: list[str] = []
-    for rel in ("scripts/shopping_meta.py",):
-        if not (ROOT / rel).is_file():
-            errors.append(f"{rel}: missing")
+    meta_py = ROOT / "scripts/shopping_meta.py"
+    if not meta_py.is_file():
+        errors.append("scripts/shopping_meta.py: missing")
+    elif "prune" not in meta_py.read_text(encoding="utf-8"):
+        errors.append("scripts/shopping_meta.py: prune op missing")
     pkg = PACKAGES / "kitchen_shopping.yaml"
     if not pkg.is_file():
         errors.append("packages/kitchen_shopping.yaml: missing")
@@ -700,7 +702,7 @@ def check_shop_tags() -> list[str]:
             if needle not in text:
                 errors.append(f"packages/kitchen_shopping.yaml: {needle} missing")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
-    for needle in ("shopping_meta.json", "shopTag", "kitchen_shopping_meta_2f6d8a41c3b7"):
+    for needle in ("shopping_meta.json", "shopTag", "kitchen_shopping_meta_2f6d8a41c3b7", "_allRecipes"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (shop-tags)")
     cook = (WWW / "cook.html").read_text(encoding="utf-8")

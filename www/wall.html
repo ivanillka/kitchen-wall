@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-l">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-l">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-l">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-m">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -870,7 +870,7 @@
       <div class="k-foot">
         <div class="k-actions">
           <a class="k-btn solid" href="cook.html">Поварёнок</a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-23-l">Сканер</a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-23-m">Сканер</a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers">Таймеры</button>
         </div>
         <div class="k-lamp">
@@ -1203,8 +1203,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-l"></script>
-<script src="fx.js?v=2026-12-23-l"></script>
+<script src="mascot.js?v=2026-12-23-m"></script>
+<script src="fx.js?v=2026-12-23-m"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1261,7 +1261,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-l", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-m", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -2166,6 +2166,18 @@ function shopExtrasVisible(on) {
   box.hidden = !show;
   box.classList.toggle("on", show);
 }
+function ensureAllRecipes() {
+  if (window._allRecipes) return Promise.resolve(window._allRecipes);
+  return fetch("/local/kitchen/recipes.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : []).then(arr => {
+    const titles = (arr || []).map(x => x && x.t).filter(Boolean);
+    titles.sort((a, b) => a.localeCompare(b, "ru"));
+    window._allRecipes = titles;
+    return window._allRecipes;
+  }).catch(() => {
+    window._allRecipes = [];
+    return window._allRecipes;
+  });
+}
 function renderShopExtras() {
   const whoRow = $("#shopWhoRow");
   const sel = $("#shopRecipe");
@@ -2184,17 +2196,28 @@ function renderShopExtras() {
   });
   if (sel) {
     const cur = sel.value;
-    while (sel.options.length > 1) sel.remove(1);
-    (SNAP.recipes || []).forEach(r => {
-      if (!r || !r.t) return;
-      const o = document.createElement("option");
-      o.value = r.t;
-      o.textContent = r.t;
-      sel.appendChild(o);
+    ensureAllRecipes().then(titles => {
+      while (sel.options.length > 1) sel.remove(1);
+      titles.forEach(t => {
+        const o = document.createElement("option");
+        o.value = t;
+        o.textContent = t;
+        sel.appendChild(o);
+      });
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+      else sel.value = "";
     });
-    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
-    else sel.value = "";
   }
+}
+function maybePruneShopMeta() {
+  shopMetaEnsure();
+  if (!HA.connected || !SNAP.shopping.length) return;
+  const live = new Set(SNAP.shopping.map(s => s.uid).filter(Boolean));
+  const byUid = SNAP.shopMeta.by_uid || {};
+  const stale = Object.keys(byUid).some(k => !live.has(k));
+  if (!stale) return;
+  shopMetaPost({ op: "prune", uid: [...live].join(",") });
+  Object.keys(byUid).forEach(k => { if (!live.has(k)) delete byUid[k]; });
 }
 function refreshShopping() {
   if (!HA.connected) return Promise.resolve();
@@ -2205,6 +2228,7 @@ function refreshShopping() {
       if (!items) return;
       SNAP.shopping = items.map(i => ({ t: i.summary, done: i.status === "completed", uid: i.uid, due: i.due || null }));
       renderShopping();
+      maybePruneShopMeta();
     })
   );
 }
@@ -4108,7 +4132,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-l";
+const WALL_VER = "2026-12-23-m";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
