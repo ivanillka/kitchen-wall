@@ -787,6 +787,9 @@ def check_cook_assistant() -> list[str]:
         "speakStepOnce",
         "cookSpeakBtn",
         "Через минуту закончится таймер",
+        "fitCookText",
+        "cook-textbox",
+        "cookFlank",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
