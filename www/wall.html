@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-h">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-h">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-h">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-i">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-i">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-i">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1260,9 +1260,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-h"></script>
-<script src="fx.js?v=2026-12-24-h"></script>
-<script src="icons.js?v=2026-12-24-h"></script>
+<script src="mascot.js?v=2026-12-24-i"></script>
+<script src="fx.js?v=2026-12-24-i"></script>
+<script src="icons.js?v=2026-12-24-i"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3274,7 +3274,7 @@ function renderBaby(){
       const row = el("div", "bcal-row");
       const amt = String(x.amt || "").split("(")[0].trim();
       const dt = calDateFromDm(x.d);
-      let isToday = !!x.today;
+      let isToday = false;
       if (dt && !isToday) {
         const d0 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
         isToday = d0.getTime() === today0.getTime();
@@ -4388,7 +4388,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-h";
+const WALL_VER = "2026-12-24-i";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
