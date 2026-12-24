@@ -1417,7 +1417,14 @@ def check_week_menu() -> list[str]:
         errors.append("scripts/week_menu.py: missing")
     else:
         body = script.read_text(encoding="utf-8")
-        for needle in ("week_menu.json", "Меню на неделю.md"):
+        for needle in (
+            "week_menu.json",
+            "Меню на неделю.md",
+            "baby",
+            "Baby Meal Calendar",
+            "title_tokens",
+            "Детское меню",
+        ):
             if needle not in body:
                 errors.append(f"scripts/week_menu.py: {needle} missing")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
