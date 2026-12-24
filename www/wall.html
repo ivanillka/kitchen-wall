@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-i">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-i">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-i">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-j">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-j">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-j">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -601,7 +601,8 @@
   .bcal-row .amt{flex:none; font-size:11.5px; color:var(--mut);}
   .bcal-row.today{background:#12233a; border:1px solid #1d4f70; border-radius:11px; padding:0 10px; height:44px; margin:0 -2px;}
   .bcal-row.past{display:none;}
-  #gab-cal:not(.expanded) .bcal-row:nth-of-type(n+4){display:none;}
+  #gab-cal:not(.expanded) .bcal-row.today{display:none;}
+  #gab-cal:not(.expanded) .bcal-row.f4{display:none;}
   #gab-cal.expanded .bcal-row.past{display:flex;}
   .b-kv-row{padding:5px 0; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:2px;}
   .b-kv-row:first-child{border-top:0; padding-top:0;}
@@ -1260,9 +1261,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-i"></script>
-<script src="fx.js?v=2026-12-24-i"></script>
-<script src="icons.js?v=2026-12-24-i"></script>
+<script src="mascot.js?v=2026-12-24-j"></script>
+<script src="fx.js?v=2026-12-24-j"></script>
+<script src="icons.js?v=2026-12-24-j"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3270,19 +3271,22 @@ function renderBaby(){
       if (mon < now.getMonth() - 6) dt = new Date(y + 1, mon, day);
       return dt;
     }
+    let futureIdx = 0;
     dd.forEach(x => {
       const row = el("div", "bcal-row");
       const amt = String(x.amt || "").split("(")[0].trim();
       const dt = calDateFromDm(x.d);
       let isToday = false;
-      if (dt && !isToday) {
+      if (dt) {
         const d0 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
         isToday = d0.getTime() === today0.getTime();
-      }
-      if (isToday) row.classList.add("today");
-      else if (dt) {
-        const d0 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-        if (d0 < today0) row.classList.add("past");
+        if (isToday) row.classList.add("today");
+        else if (d0 < today0) row.classList.add("past");
+        else {
+          row.classList.add("future");
+          if (futureIdx >= 3) row.classList.add("f4");
+          futureIdx += 1;
+        }
       }
       row.appendChild(el("span", "day", esc((x.wd || "") + " " + (x.d || ""))));
       const dishTxt = esc(x.dish) + (x.allergen ? " ⚠️" : "") + (x.trip ? " ✈️" : "");
@@ -4388,7 +4392,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-i";
+const WALL_VER = "2026-12-24-j";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
