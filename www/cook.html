@@ -420,13 +420,33 @@ function scaleQty(q){
   if(m[4]) return f(m[1])+'+'+f(m[4]);
   return m[2] ? f(m[1])+'–'+f(m[2]) : f(m[1]);
 }
-const FOOD_UNIT_RE = '(?:г|кг|мл|л|шт|ст\\.\\s*л\\.|ст\\.л\\.|ч\\.\\s*л\\.|ч\\.л\\.|зубчик(?:а|ов)?|стакан(?:а)?|щепотк(?:а|и)|пучок|пучка|ломтик(?:а)?|кусок|куска|банк(?:а|и))';
+const FOOD_UNIT_RE = '(?:кг|мл|ст\\.\\s*л\\.|ст\\.л\\.|ч\\.\\s*л\\.|ч\\.л\\.|зубчик(?:а|ов)?|стакан(?:а|ов)?|щепотк(?:а|и)|ломтик(?:а|ов)?|банк(?:а|и)|упаковк(?:а|и)|г|л|шт|пучок|пучка|кусок|куска)';
+function ruScaledUnitForm(n, unit){
+  const v = parseFloat(String(n).replace(',', '.'));
+  if (!isFinite(v)) return unit;
+  const abs = Math.abs(v);
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+  const one = mod10 === 1 && (mod100 < 11 || mod100 > 14);
+  const few = mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14);
+  const u = String(unit).toLowerCase();
+  const tri = (s1, s2, s3) => one ? s1 : few ? s2 : s3;
+  if (/^стакан/.test(u)) return tri('стакан', 'стакана', 'стаканов');
+  if (/^зубчик/.test(u)) return tri('зубчик', 'зубчика', 'зубчиков');
+  if (/^щепотк/.test(u)) return tri('щепотка', 'щепотки', 'щепоток');
+  if (/^ломтик/.test(u)) return tri('ломтик', 'ломтика', 'ломтиков');
+  if (/^банк/.test(u)) return tri('банка', 'банки', 'банок');
+  return unit;
+}
 function scaleStepText(text){
   if (state.servings === 1) return String(text || '');
   const k = state.servings;
   const f = n => { const v = parseFloat(String(n).replace(',', '.')) * k; return (Math.round(v * 100) / 100).toString(); };
-  const re = new RegExp('(\\d+(?:[.,]\\d+)?)(\\s*)(' + FOOD_UNIT_RE + ')', 'giu');
-  return String(text || '').replace(re, (all, num, sp, unit) => f(num) + sp + unit);
+  const re = new RegExp('(\\d+(?:[.,]\\d+)?)(\\s*)(' + FOOD_UNIT_RE + ')(?![а-яa-z])', 'giu');
+  return String(text || '').replace(re, (all, num, sp, unit) => {
+    const scaled = f(num);
+    return scaled + sp + ruScaledUnitForm(scaled, unit);
+  });
 }
 function recipeHasScalableQty(r){
   if (!r || !r.i || !r.i.length) return false;
@@ -537,7 +557,7 @@ function renderRecipe(){
   };
   const saveServ = ()=>{ cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; }); };
   document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; saveServ(); renderRecipe();} };
-  document.getElementById('splus').onclick = ()=>{ state.servings++; saveServ(); renderRecipe(); };
+  document.getElementById('splus').onclick = ()=>{ if(state.servings>=12) return; state.servings++; saveServ(); renderRecipe(); };
   document.getElementById('startCook').onclick = ()=>startCook();
   const lpb = document.getElementById('cookLogPhotoBtn');
   if (lpb) lpb.onclick = () => document.getElementById('cookLogPhotoInp').click();
