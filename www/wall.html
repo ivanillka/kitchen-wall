@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-r">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-r">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-r">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-s">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-s">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-s">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1682,9 +1682,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-r"></script>
-<script src="fx.js?v=2026-12-24-r"></script>
-<script src="icons.js?v=2026-12-24-r"></script>
+<script src="mascot.js?v=2026-12-24-s"></script>
+<script src="fx.js?v=2026-12-24-s"></script>
+<script src="icons.js?v=2026-12-24-s"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3072,6 +3072,36 @@ function noticeInit(){
 }
 function toast(msg){
   Notice.push({ kind: "info", title: String(msg), ttl: 2600, silent: true, journal: false });
+}
+const AUDIT_NOTIFY_KEY = "kw_audit_notified";
+async function loadStockAudit(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try{
+    const j = await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j || !Array.isArray(j.missing) || !j.missing.length) return;
+    const d = new Date();
+    const dayKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    try { if (localStorage.getItem(AUDIT_NOTIFY_KEY) === dayKey) return; localStorage.setItem(AUDIT_NOTIFY_KEY, dayKey); } catch(e){}
+    const c = j.counts || {};
+    const parts = [];
+    if (c.name) parts.push(c.name + " без имени");
+    if (c.group) parts.push(c.group + " без группы");
+    if (c.expiry) parts.push(c.expiry + " без срока");
+    else if (c.days) parts.push(c.days + " без срока хранения");
+    const text = parts.length ? parts.join(" · ") : (j.missing.length + " позиций ждут ввода");
+    if (typeof Notice !== "undefined" && Notice.push){
+      Notice.push({
+        kind: "info", icon: "todo",
+        title: "Аудит склада: " + j.missing.length + " товаров без данных",
+        text: text,
+        key: "stock-audit", ttl: 14000, journal: true,
+        actions: [
+          { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
+          { label: "Позже", fn: () => {} }
+        ]
+      });
+    }
+  }catch(e){}
 }
 
 /* ---------- mascot companion (wall-only bubble / voice / cards) ---------- */
@@ -5129,6 +5159,8 @@ noticeInit();
 show("kitchen");
 modePill();
 loadLive();
+loadStockAudit();
+setInterval(loadStockAudit, 900000);
 loadCooking();
 setInterval(loadCooking, 15000);
 loadBaby();
@@ -5170,7 +5202,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-r";
+const WALL_VER = "2026-12-24-s";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
