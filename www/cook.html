@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-24-b">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-c">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-c">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-c">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -1251,6 +1251,22 @@ let cookHaPollIv = null;
 const COOK_CMD_FILE = '/local/kitchen/cook_cmd.json';
 let cookCmdSeen = 0;
 let cookCmdPollIv = null;
+function ruStem(w){
+  let s = String(w || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, '');
+  if (s.length <= 4) return s;
+  const ends = ['иями','ями','ами','ого','его','ому','ему','ыми','ими','ией','иях','овать','евать','ения','ания','ться','ется','ится','ять','ать','ить','еть','ут','ют','ат','ят','ом','ем','ой','ей','ую','юю','ая','яя','ое','ее','ы','и','а','я','о','е','у','ю','ь'];
+  for (let i = 0; i < ends.length; i++){
+    const e = ends[i];
+    if (s.length > e.length + 1 && s.endsWith(e)){
+      s = s.slice(0, -e.length);
+      break;
+    }
+  }
+  return s;
+}
+function ruTokens(s){
+  return String(s || '').split(/[^\p{L}\p{N}]+/u).map(ruStem).filter(t => t.length >= 2);
+}
 function applyCookCmd(cmd){
   cmd = String(cmd || '').trim();
   if (!cmd) return;
@@ -1285,6 +1301,77 @@ function applyCookCmd(cmd){
     if (isNaN(N) || N <= 0) return;
     const stepText = st[cook.step] || '';
     startStepTimer(Math.max(1, Math.round(N * 60)), stepText);
+    return;
+  }
+  let m = cmd.match(/^find_step\s+(.+)$/i);
+  if (m){
+    const query = m[1].trim();
+    const qTokens = ruTokens(query);
+    let bestIdx = -1, bestScore = 0;
+    for (let i = 0; i < st.length; i++){
+      const hTok = ruTokens(st[i]);
+      let score = 0;
+      for (let qi = 0; qi < qTokens.length; qi++){
+        const qt = qTokens[qi];
+        for (let hi = 0; hi < hTok.length; hi++){
+          if (hTok[hi].startsWith(qt) || qt.startsWith(hTok[hi])){ score++; break; }
+        }
+      }
+      if (score > bestScore){
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx >= 0){
+      cookStepTo(bestIdx, {silent: true});
+      let short = String(st[bestIdx] || '').trim();
+      if (short.length > 90) short = short.slice(0, 90);
+      const msg = 'Шаг ' + (bestIdx + 1) + ': ' + short;
+      cookVisionShow(msg);
+      cookSay('Шаг ' + (bestIdx + 1) + '. ' + short);
+    } else {
+      const nf = 'Не нашёл шаг про ' + query;
+      cookSay(nf);
+      cookVisionShow(nf);
+    }
+    return;
+  }
+  m = cmd.match(/^amount\s+(.+)$/i);
+  if (m){
+    const query = m[1].trim();
+    const qTokens = ruTokens(query);
+    const rows = (r && r.i) || [];
+    let bestRow = null, bestScore = 0;
+    for (let ri = 0; ri < rows.length; ri++){
+      const row = rows[ri];
+      if (!row || !row[0]) continue;
+      const hTok = ruTokens(row[0]);
+      let score = 0;
+      for (let qi = 0; qi < qTokens.length; qi++){
+        const qt = qTokens[qi];
+        for (let hi = 0; hi < hTok.length; hi++){
+          if (hTok[hi].startsWith(qt) || qt.startsWith(hTok[hi])){ score++; break; }
+        }
+      }
+      if (score > bestScore){
+        bestScore = score;
+        bestRow = row;
+      }
+    }
+    if (bestRow){
+      const name = String(bestRow[0]);
+      const qty = bestRow[1];
+      const unit = bestRow[2];
+      const answer = qty ? fmtQty(scaleQty(qty), unit) : 'без количества';
+      let text = name + ': ' + answer;
+      if (state.servings > 1) text += ' (для ' + state.servings + ' порц.)';
+      cookVisionShow('🧂 ' + text);
+      cookSay(name + ': ' + answer);
+    } else {
+      const nf = 'В рецепте нет ' + query;
+      cookSay(nf);
+      cookVisionShow(nf);
+    }
   }
 }
 function cookCmdApply(){
@@ -1965,8 +2052,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-24-b"></script>
-<script src="fx.js?v=2026-12-24-b"></script>
+<script src="mascot.js?v=2026-12-24-c"></script>
+<script src="fx.js?v=2026-12-24-c"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

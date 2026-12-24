@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-b"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-c"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
@@ -1117,9 +1117,90 @@ def check_cook_voice_cmds() -> list[str]:
     pkg = PACKAGES / "kitchen_cook_voice_cmds.yaml"
     if pkg.is_file():
         text = pkg.read_text(encoding="utf-8")
-        for needle in ("kitchen_cook_voice_next", "set_conversation_response"):
+        for needle in (
+            "kitchen_cook_voice_next",
+            "kitchen_cook_voice_go_step",
+            "kitchen_cook_voice_amount",
+            "find_step",
+            "amount",
+            "set_conversation_response",
+        ):
             if needle not in text:
                 errors.append(f"packages/kitchen_cook_voice_cmds.yaml: {needle} missing")
+    cmd_py = SCRIPTS / "cook_cmd.py"
+    if cmd_py.is_file():
+        cpt = cmd_py.read_text(encoding="utf-8")
+        for needle in ("find_step", "amount"):
+            if needle not in cpt:
+                errors.append(f"scripts/cook_cmd.py: {needle} missing")
+    for needle in ("ruStem", "ruTokens", "find_step", "amount"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook voice cmds)")
+    return errors
+
+
+def check_cook_ru_match() -> list[str]:
+    """Russian stem/token helpers for cook voice find_step / amount."""
+    errors: list[str] = []
+    cook_path = WWW / "cook.html"
+    cook = cook_path.read_text(encoding="utf-8")
+    start = cook.find("function ruStem")
+    end = cook.find("function applyCookCmd", start)
+    if start < 0 or end < 0:
+        errors.append("www/cook.html: could not extract ruStem/ruTokens block")
+        return errors
+    snippet = cook[start:end]
+    node = shutil.which("node")
+    if not node:
+        return errors
+    js = (
+        snippet
+        + """
+function prefixMatchScore(qTokens, hayTokens){
+  let matched = 0;
+  for (const qt of qTokens){
+    for (const ht of hayTokens){
+      if (ht.startsWith(qt) || qt.startsWith(ht)){ matched++; break; }
+    }
+  }
+  return matched;
+}
+function findStepIdx(st, query){
+  const qTokens = ruTokens(query);
+  let best = -1, bestScore = 0;
+  for (let i = 0; i < st.length; i++){
+    const score = prefixMatchScore(qTokens, ruTokens(st[i]));
+    if (score > bestScore){ bestScore = score; best = i; }
+  }
+  return bestScore > 0 ? best : -1;
+}
+function matchIngredient(rows, query){
+  const qTokens = ruTokens(query);
+  let best = null, bestScore = 0;
+  for (const row of rows){
+    if (!row || !row[0]) continue;
+    const score = prefixMatchScore(qTokens, ruTokens(row[0]));
+    if (score > bestScore){ bestScore = score; best = row; }
+  }
+  return bestScore > 0 ? best : null;
+}
+function assert(cond, msg){ if(!cond) throw new Error(msg); }
+const st = ['Добавить яйца и размешать', 'Нарезать лук'];
+assert(findStepIdx(st, 'где добавляю яйца') === 0, 'find step eggs');
+assert(findStepIdx(st, 'лук нарезать') === 1, 'find step onion');
+assert(matchIngredient([['сахар','2','tbsp',0]], 'сахара')[0] === 'сахар', 'amount sugar');
+"""
+    )
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+        fh.write(js)
+        tmp = fh.name
+    try:
+        res = sh(node, tmp)
+        if res.returncode != 0:
+            msg = (res.stderr or res.stdout or "cook ru match test failed").strip().splitlines()
+            errors.append(f"cookRuMatch: {msg[-1] if msg else 'failed'}")
+    finally:
+        os.unlink(tmp)
     return errors
 
 
@@ -1309,6 +1390,7 @@ CHECKS = [
     ("cook-timers", check_cook_timers),
     ("cook-state", check_cook_state),
     ("cook-voice-cmds", check_cook_voice_cmds),
+    ("cook-ru-match", check_cook_ru_match),
     ("cook-voice-extras", check_cook_voice_extras),
     ("cook-vision", check_cook_vision),
     ("cook-assistant", check_cook_assistant),

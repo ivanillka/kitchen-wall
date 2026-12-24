@@ -6,7 +6,8 @@ Writes /config/www/kitchen/cook_cmd.json atomically (tmp + os.replace):
 
 Usage: cook_cmd.py <cmd>
 
-Commands: next, prev, repeat, cancel_timer, timer <N> (N may be a Russian word).
+Commands: next, prev, repeat, cancel_timer, check_ready, timer <N> (N may be a Russian word),
+find_step <query>, amount <query> (free-text, max 80 chars).
 Empty or invalid input: exit 0, write nothing.
 """
 from __future__ import annotations
@@ -64,6 +65,15 @@ def normalize_cmd(raw: str) -> str | None:
     low = cmd.lower()
     if low in SIMPLE:
         return low
+    m = re.match(r"^(find_step|amount)\s+(.+)$", low, re.I)
+    if m:
+        prefix = m.group(1).lower()
+        arg = " ".join(m.group(2).split())
+        arg = arg.strip("\"'")
+        arg = arg[:80]
+        if arg:
+            return f"{prefix} {arg}"
+        return None
     m = re.match(r"^timer\s+(.+)$", low, re.I)
     if not m:
         return None
