@@ -94,6 +94,8 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
    cp scripts/*  /config/scripts/
    ```
 
+   `scripts/fridge_state.py` and `packages/kitchen_wall_scan.yaml` go with those copies; `fridge.json` is written on every fridge door state change (nothing to mkdir or seed).
+
 2. Add the secrets the packages expect (`/config/secrets.yaml`):
 
    ```yaml

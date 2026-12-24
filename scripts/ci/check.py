@@ -489,8 +489,11 @@ def check_state_memory() -> list[str]:
             errors.append(f"www/wall.html: {needle} missing")
     if "if (on && !_fridgeDoorOn) fridgeTipShow();" in wall:
         errors.append("www/wall.html: local fridge tip on door open is back (duplicates the HA announcement)")
+    for needle in ("fridgeAutoScan", "scan.html?from=fridge"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (fridge auto-scan)")
     for name, needles in (
-        ("scan.html", ("kw_scan_state", "kw_scan_draft", "function restoreScanState")),
+        ("scan.html", ("kw_scan_state", "kw_scan_draft", "function restoreScanState", "fridgeStrip", "fridge.json")),
         ("cook.html", ("kw_cook_state", "function cookSaved", "s.steps")),
         ("recount.html", ("kw_recount_draft", "function applyRecountDraft")),
     ):
@@ -507,6 +510,10 @@ def check_state_memory() -> list[str]:
             errors.append("packages/kitchen_fridge_queue.yaml: fridge_last_phrase guard missing")
         if "'key': 'hungry:'" not in qb:
             errors.append("packages/kitchen_fridge_queue.yaml: many-opens candidate missing")
+    if not (SCRIPTS / "fridge_state.py").is_file():
+        errors.append("scripts/fridge_state.py: missing")
+    if not (PACKAGES / "kitchen_wall_scan.yaml").is_file():
+        errors.append("packages/kitchen_wall_scan.yaml: missing")
     return errors
 
 
