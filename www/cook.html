@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-v">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-w">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-v">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-v">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-w">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-w">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -1514,6 +1514,55 @@ document.getElementById('cookText').addEventListener('click', e=>{
   startStepTimer(sec, stepText, inlineTimerLabel(stepText, start));
 });
 document.getElementById('cookCancelBtn').onclick = ()=> cancelCookSession();
+let cookTouch = null;
+const COOK_GESTURE_SKIP = 'button, a, input, .cook-nav, .cook-tools, .cook-top';
+function cookGestureSkipTarget(el){
+  return el && el.closest && el.closest(COOK_GESTURE_SKIP);
+}
+function cookSilenceRingingTimers(){
+  const now = Date.now();
+  const key = cookRecipeKey();
+  const ringing = timersForRecipe(key).filter(t => t.alarmUntil && t.alarmUntil > now);
+  if (!ringing.length) return;
+  ringing.forEach(t => {
+    unpublishTimer(t.id);
+    removeTimer(t.id);
+  });
+  paintCook();
+}
+function cookSwipeEnd(x0, y0, x1, y1){
+  const cookEl = document.getElementById('cook');
+  if (!cookEl.classList.contains('on')) return;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+  if (adx < 12 && ady < 12){
+    cookSilenceRingingTimers();
+    return;
+  }
+  if (adx >= 60 && adx > ady * 1.5){
+    if (dx < 0) cookStepTo(cook.step + 1);
+    else if (dx > 0) cookStepTo(cook.step - 1);
+  }
+}
+(function bindCookGestures(){
+  const cookEl = document.getElementById('cook');
+  cookEl.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    if (cookGestureSkipTarget(e.target)) return;
+    const t = e.touches[0];
+    cookTouch = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  cookEl.addEventListener('touchend', e => {
+    if (!cookTouch) return;
+    const t = e.changedTouches[0];
+    if (!t){ cookTouch = null; return; }
+    cookSwipeEnd(cookTouch.x, cookTouch.y, t.clientX, t.clientY);
+    cookTouch = null;
+  }, { passive: true });
+  cookEl.addEventListener('touchcancel', () => { cookTouch = null; }, { passive: true });
+})();
 window.addEventListener('resize', scheduleFitCookText);
 document.addEventListener('keydown', e=>{
   if(!document.getElementById('cooklog').hidden) return;
@@ -1539,8 +1588,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-v"></script>
-<script src="fx.js?v=2026-12-23-v"></script>
+<script src="mascot.js?v=2026-12-23-w"></script>
+<script src="fx.js?v=2026-12-23-w"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
