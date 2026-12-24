@@ -828,9 +828,18 @@ def check_scan_flow() -> list[str]:
         ("camUi", "fullscreen cam overlay missing"),
         ("setLiveUi", "setLiveUi() missing"),
         ("body.live", "body.live fullscreen CSS missing"),
+        ("scan-more", "scan-more secondary panel toggle missing"),
+        ("tsMs(", "tsMs() UTC timestamp helper missing"),
+        ("kw_cam_facing", "kw_cam_facing localStorage key missing"),
+        ('id="actRemove"', "actRemove button missing"),
+        ('id="scanMore"', "scanMore toggle missing"),
+        ('id="sheetMore"', "sheetMore toggle missing"),
     ]:
         if needle not in body:
             errors.append(f"www/scan.html: {why}")
+    if "return 'environment'" not in body.replace('"', "'"):
+        if '|| "environment"' not in body and "|| 'environment'" not in body:
+            errors.append("www/scan.html: default camera facing must be environment (rear)")
     if not (SCRIPTS / "stock_redate.py").is_file():
         errors.append("scripts/stock_redate.py: missing")
     else:
