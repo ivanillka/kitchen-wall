@@ -25,6 +25,20 @@ The wall UI is tuned for a **1007×602 CSS px** touch tablet (compact density sc
 | `packages/voice_source_tracker.yaml` | Remembers which satellite spoke last (so the wall only obeys voice from the wall, not from another room) |
 | `scripts/*.py` | Helper scripts run by HA `shell_command`: Grocy stock ops, vision (OpenRouter), recipe search, stock match builder, answer card writer (not committed: `wall_card.json` is runtime data) |
 | `scripts/obsidian_recipes.py`, `sync_recipes.py` | Sync the Obsidian recipe notes (`03-Knowledge/Food/Recipes/*.md`) into `recipes.json`: parse → merge (existing keys/entries stay, new titles appended) → upload → rebuild `match.json` (`build_kitchen_match`). Run every 10 min from cron; `--dry-run` shows what would change |
+
+### Cooklang-like annotations (optional)
+
+In the method section of a recipe note you can add inline markers (plain notes without them parse exactly as
+before). They are stripped from step text and land in `recipes.json` only when used (`stm`, `cw`, `sec`:
+prep/cook/total stays in the existing `tm` object):
+
+- **Timers**: `~{10%мин}` (anonymous) or `~соус{10%мин}` (named timer **соус**). Units: `мин`/`минуты`/`min`,
+  `сек`/`sec`, `час`/`ч`/`hour`. Parsed into `stm` (one list of `{"n","s"}` per step); `cook.html` shows an
+  inline timer chip and uses the name as the timer label when set.
+- **Cookware**: `#сковорода`, `#сковорода{}`, or `#сковорода большая{}` → `cw` (lists per step); shown as
+  dim 🍳 chips in the cook overlay (not scaled, not tappable).
+- **Sections**: a line `==Соус==` (any number of `=` around the title) starts a new method section → `sec`
+  per step; caption in cooking mode and a muted heading in the recipe step list.
 | `scripts/scan_history.py` | Build median shelf / life / open-day stats from Grocy `stock_log` into `scan_history.json` for the scanner. Run every 10 min from laptop cron, e.g. `python3 scripts/scan_history.py --grocy URL --key-file PATH --ssh ha` (optional `--out` for a local copy) |
 | `scripts/cook_log.py`, `sync_cook_log.py` + `packages/kitchen_cook_log.yaml` | Cooking journal: `cook.html` posts the end-of-session entry (steps passed + enough time) to a webhook; HA upserts it in `/config/www/kitchen/cook_log.jsonl` and stores the photo in `cook_photos/`; the laptop sync renders `03-Knowledge/Food/Cooking log.md` in the vault |
 | `scripts/cooking.py` + `packages/kitchen_cooking.yaml` | Cooking mode state in `cooking.json`: `cook.html` signals start/cancel; the wall banner shows an active cook timer and, after done/journal, a one-time **ingredient review** sheet (`#cookReview`) to consume/inventory/open matched stock |
