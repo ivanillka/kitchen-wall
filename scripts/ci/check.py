@@ -1253,9 +1253,15 @@ def check_cook_duck() -> list[str]:
     for needle in (
         "kitchen_cook_timer_duck",
         "kitchen_timer_duck",
+        "kitchen_cook_media_duck_on",
+        "kitchen_cook_media_duck_off",
+        "kitchen_cook_duck",
         "duck_players",
         "volume_level: 0.15",
+        "* 0.45",
+        "scene.delete",
         "sensor.kitchen_cook_timer_due",
+        "sensor.kitchen_cook_active",
     ):
         if needle not in text:
             errors.append(f"packages/kitchen_cook_duck.yaml: {needle} missing")

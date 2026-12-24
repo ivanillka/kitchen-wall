@@ -59,3 +59,76 @@ automation:
         continue_on_error: true
     mode: single
     max_exceeded: silent
+
+  - alias: "Cooking - duck background media during cooking"
+    id: kitchen_cook_media_duck_on
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_active
+        to: cooking
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set ns = namespace(n=0) %}
+          {% for s in states.media_player %}
+            {% if s.state in ['playing', 'on']
+                  and s.attributes.get('volume_level') is not none
+                  and (((s.attributes.get('supported_features', 0) | int(0)) // 4) % 2 == 1) %}
+              {% set ns.n = ns.n + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.n > 0 }}
+    actions:
+      - variables:
+          duck_players: >-
+            {% set ns = namespace(out=[]) %}
+            {% for s in states.media_player %}
+              {% if s.state in ['playing', 'on']
+                    and s.attributes.get('volume_level') is not none
+                    and (((s.attributes.get('supported_features', 0) | int(0)) // 4) % 2 == 1) %}
+                {% set ns.out = ns.out + [s.entity_id] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.out }}
+      - action: scene.create
+        data:
+          scene_id: kitchen_cook_duck
+          snapshot_entities: "{{ duck_players }}"
+      - repeat:
+          for_each: "{{ duck_players }}"
+          sequence:
+            - action: media_player.volume_set
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                volume_level: >-
+                  {{ [((state_attr(repeat.item, 'volume_level') | float(0.4)) * 0.45) | round(2), 0.05] | max }}
+              continue_on_error: true
+    mode: single
+    max_exceeded: silent
+
+  - alias: "Cooking - restore background media after cooking"
+    id: kitchen_cook_media_duck_off
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_active
+        from: cooking
+        to: idle
+      - trigger: state
+        entity_id: sensor.kitchen_cook_active
+        from: review
+        to: idle
+    conditions:
+      - condition: template
+        value_template: "{{ states('scene.kitchen_cook_duck') not in ['unknown', 'unavailable'] }}"
+    actions:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.kitchen_cook_duck
+        continue_on_error: true
+      - action: scene.delete
+        data:
+          scene_id: kitchen_cook_duck
+        continue_on_error: true
+    mode: single
+    max_exceeded: silent
