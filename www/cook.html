@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-z">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-a">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-z">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-z">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-a">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-a">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -76,6 +76,8 @@
   .cook-left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:10px}
   .cook-textbox{flex:1 1 auto;min-height:0;overflow:hidden}
   .cook-tools{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+  #cookVision{flex:none;display:none;font-size:14px;line-height:1.35;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--txt)}
+  #cookVision.err{color:var(--bad)}
   .cook-flank{flex:0 0 34%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .cook-flank.off{display:none}
   .cook-photo{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#0b0d10;border-radius:12px;border:1px solid var(--line)}
@@ -175,9 +177,11 @@
           <button type="button" id="cookServPlus" aria-label="Больше порций">+</button>
         </div>
         <button type="button" class="ui-btn sm" id="cookSpeakBtn" style="min-height:36px;align-self:flex-start">🔊 Озвучить шаг</button>
+        <button type="button" class="ui-btn sm" id="cookReadyBtn" style="min-height:36px;align-self:flex-start">📷 Это готово?</button>
         <div class="usebox" id="cookUse"></div>
         <div class="usebox" id="cookCw"></div>
         <div class="timers" id="cookTimers"></div>
+        <div id="cookVision" hidden></div>
       </div>
     </div>
     <div class="cook-flank" id="cookFlank"><img id="cookPhoto" class="cook-photo" hidden alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
@@ -965,6 +969,8 @@ const COOK_TIMER_WH = '/api/webhook/kitchen_cooktimer_8f3c2a9d51b7';
 const COOK_WH_CANCEL = '/api/webhook/kitchen_cookcancel_6b2f4e8a9c10';
 const COOK_SAY_WH = '/api/webhook/kitchen_cookvoice_4a7c9e2b8d31';
 const COOK_IMG_WH = '/api/webhook/kitchen_cookimg_7e2b5d1a9c46';
+const COOK_VISION_WH = '/api/webhook/kitchen_cookready_5a9d2f7c4e18';
+const COOK_VISION_FILE = '/local/kitchen/cook_vision.json';
 const TIMERS_KEY = 'kw_cook_timers';
 const SPOKEN_KEY = 'kw_cook_spoken';
 const USED_KEY = 'kw_cook_used';
@@ -1055,6 +1061,127 @@ function cookSay(text){
       body: JSON.stringify({ text: String(text).slice(0, 400) }) }).catch(() => {});
   } catch(e){}
 }
+let _cookVisionBusy = false;
+let _cookVisionHideT = null;
+function cookVisionShow(text, isErr){
+  const el = document.getElementById('cookVision');
+  if (!el) return;
+  clearTimeout(_cookVisionHideT);
+  el.textContent = String(text || '').slice(0, 220);
+  el.classList.toggle('err', !!isErr);
+  el.hidden = false;
+  el.style.display = 'block';
+  _cookVisionHideT = setTimeout(() => cookVisionHide(), 25000);
+  fitCookText();
+}
+function cookVisionHide(){
+  const el = document.getElementById('cookVision');
+  if (!el) return;
+  clearTimeout(_cookVisionHideT);
+  el.hidden = true;
+  el.style.display = 'none';
+  el.textContent = '';
+  el.classList.remove('err');
+  fitCookText();
+}
+function cookVisionRestoreBtn(){
+  const btn = document.getElementById('cookReadyBtn');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.textContent = '📷 Это готово?';
+  _cookVisionBusy = false;
+}
+async function cookReadinessCheck(){
+  if (_cookVisionBusy) return;
+  if (!document.getElementById('cook').classList.contains('on')) return;
+  _cookVisionBusy = true;
+  const btn = document.getElementById('cookReadyBtn');
+  if (btn){ btn.disabled = true; btn.textContent = '⏳ Смотрю…'; }
+  const reqStart = Date.now();
+  const key = cookRecipeKey();
+  const step = cook.step;
+  const r = R[state.id] || {};
+  const dish = r.t || '';
+  const stepText = ((r.st || [])[step]) || '';
+  let stream = null;
+  let video = null;
+  try {
+    const tryConstraints = [
+      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } },
+      { video: { facingMode: { ideal: 'user' } } },
+      { video: true },
+    ];
+    let lastErr = null;
+    for (const c of tryConstraints){
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(c);
+        if (stream) break;
+      } catch(e){ lastErr = e; }
+    }
+    if (!stream){
+      const name = (lastErr && lastErr.name) ? lastErr.name : 'Error';
+      cookVisionShow('Камера недоступна: ' + name, true);
+      cookVisionRestoreBtn();
+      return;
+    }
+    video = document.createElement('video');
+    video.setAttribute('playsinline', '');
+    video.muted = true;
+    video.srcObject = stream;
+    await video.play();
+    await new Promise(r => setTimeout(r, 350));
+    const w = 640;
+    const h = Math.max(1, Math.round((video.videoHeight || 480) * w / Math.max(1, video.videoWidth || 640)));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+    const b64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    stream.getTracks().forEach(t => { try { t.stop(); } catch(e){} });
+    stream = null;
+    video.srcObject = null;
+    await fetch(COOK_VISION_WH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, step, dish, text: stepText, img: b64 }),
+    }).catch(() => {});
+    const deadline = reqStart + 45000;
+    const poll = () => new Promise((resolve, reject) => {
+      const tick = () => {
+        if (Date.now() > deadline) return reject(new Error('timeout'));
+        fetch(COOK_VISION_FILE + '?ts=' + Date.now(), { cache: 'no-store' })
+          .then(res => res.ok ? res.json() : null)
+          .then(j => {
+            if (j && j.ts > reqStart && String(j.key || '') === String(key) && Number(j.step) === Number(step)){
+              return resolve(j);
+            }
+            setTimeout(tick, 1500);
+          })
+          .catch(() => setTimeout(tick, 1500));
+      };
+      tick();
+    });
+    const result = await poll();
+    if (result.ok && result.answer){
+      cookVisionShow(result.answer, false);
+      cookSay(result.answer);
+    } else {
+      cookVisionShow(result.error || 'Не удалось проверить', true);
+    }
+  } catch(e){
+    if (String(e && e.message) === 'timeout'){
+      cookVisionShow('Модель не ответила, попробуй ещё раз', true);
+    } else {
+      cookVisionShow('Ошибка камеры или сети', true);
+    }
+  } finally {
+    if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch(e){} });
+    if (video) video.srcObject = null;
+    cookVisionRestoreBtn();
+  }
+}
 function stepSpeech(stepText, idx, total){
   let text = String(stepText || '').trim();
   text = text.replace(/^(?:шаг|step)\s*\d+\s*[:.)-]\s*/i, '').trim();
@@ -1137,6 +1264,10 @@ function applyCookCmd(cmd){
   }
   if (cmd === 'repeat'){
     cookSpeakCurrentStep();
+    return;
+  }
+  if (cmd === 'check_ready'){
+    cookReadinessCheck();
     return;
   }
   if (cmd === 'cancel_timer'){
@@ -1364,6 +1495,7 @@ function cookStepTo(i, opts){
   const silent = opts && opts.silent;
   const changed = next !== cook.step;
   cook.step = next;
+  if (changed) cookVisionHide();
   paintCook();
   if (changed && !silent) speakStepOnce(next);
   if (changed) publishCookState(true);
@@ -1718,6 +1850,7 @@ document.getElementById('cookVoiceBtn').onclick = ()=>{
 };
 document.getElementById('cookRepeatBtn').onclick = ()=> cookSpeakCurrentStep();
 document.getElementById('cookSpeakBtn').onclick = ()=> cookSpeakCurrentStep();
+document.getElementById('cookReadyBtn').onclick = ()=> cookReadinessCheck();
 document.getElementById('cookText').addEventListener('click', e=>{
   const btn = e.target.closest('.timer-inline');
   if (!btn) return;
@@ -1824,8 +1957,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-z"></script>
-<script src="fx.js?v=2026-12-23-z"></script>
+<script src="mascot.js?v=2026-12-24-a"></script>
+<script src="fx.js?v=2026-12-24-a"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
