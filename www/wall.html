@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-p">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-p">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-p">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-q">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-q">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-q">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -126,6 +126,21 @@
   .tpl-hint{font-size:11.5px; color:var(--dim); margin:0; flex:0 0 auto; line-height:1.3;}
   #scr-settings .tpl-per{flex:1 1 auto; min-height:0; max-height:28vh; overflow:auto;}
   #scr-settings .fridge-set{flex:0 0 auto; margin-top:0; padding:10px 12px;}
+  #scr-settings .mascot-set{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    height:56px; min-height:56px; padding:0 14px; border-radius:17px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.07);
+  }
+  #scr-settings .mascot-set .ms-t{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  #scr-settings .mascot-set .ms-t b{font-size:var(--fs-sm); font-weight:600; letter-spacing:-0.01em;}
+  #scr-settings .mascot-set .ms-t span{font-size:11.5px; color:var(--dim); line-height:1.25;}
+  #scr-settings .mascot-set .ms-sw{
+    flex:0 0 auto; min-width:52px; height:34px; padding:0 14px; border-radius:999px;
+    border:0; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
+    background:rgba(255,255,255,.07); color:var(--mut);
+  }
+  #scr-settings .mascot-set .ms-sw.on{background:#f3f4f6; color:#111827;}
+  body.mascot-off #mascot, body.mascot-off #m-bubble{display:none !important;}
   .tpl-reset{margin-left:auto; min-height:40px; padding:7px 12px; border-radius:11px; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:inherit; font-size:12.5px; cursor:pointer;}
 
   /* ---------- MEDIA: old-school synth dashboard ---------- */
@@ -1416,6 +1431,10 @@
 
     <!-- ================= SETTINGS / TEMPLATES ================= -->
     <section class="screen" id="scr-settings">
+      <div class="mascot-set">
+        <div class="ms-t"><b>Маскот</b><span>робот на стене</span></div>
+        <button type="button" id="mascotToggle" class="ms-sw on" role="switch" aria-checked="true">Вкл</button>
+      </div>
       <div class="tpl-head">
         <h2>Оформление</h2>
         <div class="tpl-mode" id="tplMode">
@@ -1577,9 +1596,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-p"></script>
-<script src="fx.js?v=2026-12-24-p"></script>
-<script src="icons.js?v=2026-12-24-p"></script>
+<script src="mascot.js?v=2026-12-24-q"></script>
+<script src="fx.js?v=2026-12-24-q"></script>
+<script src="icons.js?v=2026-12-24-q"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2289,8 +2308,44 @@ function applyTpl(){
 function tplScreens(){
   return [...document.querySelectorAll("#nav button")].map(b => ({ id: b.dataset.scr, label: ((b.lastChild && b.lastChild.textContent) || b.textContent || "").trim() })).filter(s => s.id !== "settings");
 }
+const MASCOT_HIDDEN_KEY = "kw_mascot_hidden";
+function mascotHidden(){
+  try { return localStorage.getItem(MASCOT_HIDDEN_KEY) === "1"; } catch(e){ return false; }
+}
+function applyMascotVisibility(){
+  document.body.classList.toggle("mascot-off", mascotHidden());
+}
+function saveMascotHidden(hidden){
+  try {
+    if (hidden) localStorage.setItem(MASCOT_HIDDEN_KEY, "1");
+    else localStorage.removeItem(MASCOT_HIDDEN_KEY);
+  } catch(e){}
+}
+function renderMascotToggle(){
+  const btn = $("#mascotToggle"); if (!btn) return;
+  const on = !mascotHidden();
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-checked", on ? "true" : "false");
+  btn.textContent = on ? "Вкл" : "Выкл";
+}
+function mascotSettingsInit(){
+  applyMascotVisibility();
+  const btn = $("#mascotToggle");
+  if (btn && !btn.dataset.wired) {
+    btn.dataset.wired = "1";
+    btn.addEventListener("click", () => {
+      const hide = !mascotHidden();
+      saveMascotHidden(hide);
+      applyMascotVisibility();
+      renderMascotToggle();
+      if (window.FX && FX.tap) FX.tap();
+    });
+  }
+  renderMascotToggle();
+}
 function renderTplSettings(){
   if (!$("#scr-settings")) return;
+  renderMascotToggle();
   const st = tplRead();
   document.querySelectorAll("#tplMode button").forEach(b => b.classList.toggle("on", b.dataset.mode === st.mode));
   const curName = (TPL.find(t => t.id === st.one) || {}).name || "";
@@ -2437,6 +2492,7 @@ function fridgeHintInit(){
 }
 function tplInit(){
   if (!$("#scr-settings")) return;
+  mascotSettingsInit();
   tplBuildCss();
   document.querySelectorAll("#tplMode button").forEach(b => b.addEventListener("click", () => {
     const s2 = tplRead(); s2.mode = b.dataset.mode === "mix" ? "mix" : "all"; tplSave(s2); applyTpl(); renderTplSettings();
@@ -4751,6 +4807,7 @@ function armIdle(){
 ["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, armIdle, true));
 document.addEventListener("pointerdown", () => { if (current === "idle") { mascotAwake = true; Mascot.sync(); } }, true);
 armIdle();
+applyMascotVisibility();
 Mascot.mount({
   getState: resolveMascotState,
   getSleepy: () => current === "idle" && !mascotAwake,
@@ -4758,7 +4815,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-p";
+const WALL_VER = "2026-12-24-q";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
