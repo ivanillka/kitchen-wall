@@ -190,6 +190,14 @@ def find_step_answer(steps: list, query: str) -> tuple[str, int]:
     return answer, best_idx
 
 
+UNIT_RU = {
+    "g": "г", "kg": "кг", "ml": "мл", "l": "л", "pcs": "шт",
+    "tbsp": "ст. л.", "tsp": "ч. л.", "clove": "зубч.", "pinch": "щеп.",
+    "bunch": "пучок", "cup": "стакан", "slice": "ломтик", "can": "банка",
+    "pack": "уп",
+}
+
+
 def amount_answer(rows: list, query: str) -> tuple[str, int]:
     q_tokens = ru_tokens(query)
     best_row = None
@@ -208,6 +216,8 @@ def amount_answer(rows: list, query: str) -> tuple[str, int]:
     unit = best_row[2] if len(best_row) > 2 else ""
     qty_s = "" if qty is None else str(qty).strip()
     unit_s = "" if unit is None else str(unit).strip()
+    if unit_s:
+        unit_s = UNIT_RU.get(unit_s, unit_s)
     if not qty_s:
         answer = f"{name}: без количества"
     elif unit_s:
