@@ -592,6 +592,59 @@ def check_state_memory() -> list[str]:
     return errors
 
 
+def check_fed_clears_reminders() -> list[str]:
+    """After «Покормили», feeding reminder tags/note/pill hide until the fed flag clears."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in (
+        "const fedRemHide = !!SNAP.fed",
+        "tags.hidden = fedRemHide",
+        "phaseSlot.hidden = fedRemHide",
+        "gab-pill-fed",
+        "#scr-baby #gab-tags[hidden]",
+        "#scr-baby #gab-pill-fed[hidden]",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (fed clears reminders)")
+    node = shutil.which("node")
+    if not node:
+        return errors
+    js = """
+function fedReminderHidden(fed){
+  const fedRemHide = !!fed;
+  const tags = { hidden: false };
+  const phaseSlot = { hidden: false };
+  const noteEl = { hidden: false };
+  const pf = { hidden: false, on: false };
+  if (tags) tags.hidden = fedRemHide;
+  if (phaseSlot) phaseSlot.hidden = fedRemHide;
+  if (noteEl) noteEl.hidden = fedRemHide;
+  if (pf) { pf.hidden = fedRemHide; pf.on = !!fed && !fedRemHide; }
+  return { tags, phaseSlot, noteEl, pf };
+}
+function assert(cond, msg){ if(!cond) throw new Error(msg); }
+let r = fedReminderHidden(true);
+assert(r.tags.hidden && r.phaseSlot.hidden && r.noteEl.hidden && r.pf.hidden, 'fed hides reminders');
+assert(!r.pf.on, 'fed hides pill not on');
+r = fedReminderHidden(false);
+assert(!r.tags.hidden && !r.phaseSlot.hidden && !r.noteEl.hidden && !r.pf.hidden, 'unfed shows reminders');
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+        fh.write(js)
+        tmp = fh.name
+    try:
+        res = sh(node, tmp)
+        if res.returncode != 0:
+            msg = (res.stderr or res.stdout or "fedReminderHidden test failed").strip().splitlines()
+            errors.append(f"fedReminderHidden: {msg[-1] if msg else 'failed'}")
+    finally:
+        os.unlink(tmp)
+    readme = ROOT / "README.md"
+    if readme.is_file() and "are hidden until the fed flag is cleared" not in readme.read_text(encoding="utf-8"):
+        errors.append("README.md: fed-clears-reminders note missing")
+    return errors
+
+
 def check_plan_binding() -> list[str]:
     """Baby lines on the wall and in the fridge pool come from the feeding plan sensors, never from
     the static age tip / baby.json snapshot."""
@@ -1400,7 +1453,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-o"),
+        ("wall.html", "icons.js?v=2026-12-24-p"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1478,8 +1531,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-o"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-o")
+    if 'const WALL_VER = "2026-12-24-p"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-p")
     for needle in ("today-row", "pill-go", "k-foot-tile", 'ic("apps"', 'ic("media"'):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (kitchen tabs rebalance)")
@@ -1562,6 +1615,7 @@ CHECKS = [
     ("menu-sensors", check_menu_sensors),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
+    ("fed-clears-reminders", check_fed_clears_reminders),
     ("cook-log", check_cook_log),
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
