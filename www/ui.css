@@ -45,3 +45,6 @@ body{font-family:var(--font);font-size:var(--fs);}
 .ui-seg > *{padding:8px 12px;font-size:13px;color:var(--mut);border:0;background:transparent;font:inherit;cursor:pointer;}
 .ui-seg > *.on{background:var(--accent-btn);color:#fff;}
 .ui-iconbtn{width:44px;height:44px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-grid;place-items:center;font:inherit;cursor:pointer;}
+.ico{width:24px;height:24px;flex:0 0 24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:-4px}
+.ico.sm{width:18px;height:18px;flex-basis:18px}
+.ico.lg{width:28px;height:28px;flex-basis:28px}
