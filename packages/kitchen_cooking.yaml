@@ -20,6 +20,12 @@ automation:
           op: start
           key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
           dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+      - action: rest_command.kitchen_wall_screen_on
+        continue_on_error: true
+      - action: rest_command.kitchen_wall_set_brightness
+        continue_on_error: true
+        data:
+          brightness: 70
     mode: queued
 
   - alias: "Kitchen - cooking session done"

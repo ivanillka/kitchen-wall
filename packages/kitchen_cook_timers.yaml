@@ -15,6 +15,12 @@ command_line:
         - key
         - step
       scan_interval: 5
+  - sensor:
+      name: "Kitchen cook active"
+      unique_id: kitchen_cook_active
+      command: "cat /config/www/kitchen/cooking.json"
+      value_template: "{{ value_json.state | default('idle') }}"
+      scan_interval: 15
 
 automation:
   - alias: "Kitchen - cook timer webhook"
@@ -80,7 +86,7 @@ automation:
           entity_id: assist_satellite.kitchen_wall_assist_satellite
         data:
           message: >-
-            Таймер закончился: {{ state_attr('sensor.kitchen_cook_timer_due', 'label') | default('') }}
+            Таймер закончился: {{ state_attr('sensor.kitchen_cook_timer_due', 'label') | default('') }}{% set _cook_step = state_attr('sensor.kitchen_cook_timer_due', 'step') %}{% if _cook_step is not none and (_cook_step | int) >= 0 %}. Переходи к шагу {{ (_cook_step | int) + 2 }}{% endif %}
       - delay:
           seconds: 2
       - action: shell_command.kitchen_cook_timers
