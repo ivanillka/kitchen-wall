@@ -52,7 +52,13 @@ def _body_ok(old: dict, new: dict) -> bool:
     rich and looks like real steps (no ingredient dumps, no empty/tiny lines)."""
     ost, nst = old.get("st") or [], new.get("st") or []
     oi, ni = old.get("i") or [], new.get("i") or []
-    if not nst or len(nst) < len(ost) or len(ni) < len(oi):
+    if not nst or len(nst) < len(ost):
+        return False
+    # a cleaner re-parse can legitimately be shorter (equipment groups like "Технические" are dropped),
+    # so accept a smaller ingredient list as long as it kept most of the old one and has no empty names
+    if not ni or len(ni) < max(3, int(len(oi) * 0.6)):
+        return False
+    if any(not str((row or [""])[0] or "").strip() for row in ni):
         return False
     for x in nst:
         if not isinstance(x, str) or len(x) < 4 or len(x) > 1500 or x.count(" - ") >= 5:
