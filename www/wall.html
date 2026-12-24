@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-o">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-o">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-o">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-p">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-p">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1076,6 +1076,8 @@
     display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
   }
   #scr-baby .b-lead .dish-sub.ct-pills-row{margin-top:4px; gap:6px;}
+  #scr-baby #gab-tags[hidden], #scr-baby #gab-phase-slot[hidden],
+  #scr-baby #gab-note[hidden], #scr-baby #gab-pill-fed[hidden]{display:none !important;}
   #scr-baby #gab-actions{margin-top:4px; gap:6px;}
   #scr-baby .tag{
     height:28px; padding:0 11px; border-radius:999px; border:0;
@@ -1575,9 +1577,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-o"></script>
-<script src="fx.js?v=2026-12-24-o"></script>
-<script src="icons.js?v=2026-12-24-o"></script>
+<script src="mascot.js?v=2026-12-24-p"></script>
+<script src="fx.js?v=2026-12-24-p"></script>
+<script src="icons.js?v=2026-12-24-p"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3534,7 +3536,12 @@ function renderBaby(){
   $("#btnSleepGab").classList.toggle("warnon", !!SNAP.sleeping);
   $("#btnFed").textContent = SNAP.fed ? "Покормили ✓" : "Покормили";
   $("#btnSleepGab").textContent = SNAP.sleeping ? "Спит" : "Спит";
-  const pf = $("#gab-pill-fed"); if (pf) pf.classList.toggle("on", !!SNAP.fed);
+  const fedRemHide = !!SNAP.fed;
+  if (tags) tags.hidden = fedRemHide;
+  if (phaseSlot) phaseSlot.hidden = fedRemHide;
+  const noteEl = $("#gab-note"); if (noteEl) noteEl.hidden = fedRemHide;
+  const pf = $("#gab-pill-fed");
+  if (pf) { pf.hidden = fedRemHide; pf.classList.toggle("on", !!SNAP.fed && !fedRemHide); }
   const ps = $("#gab-pill-sleep"); if (ps) ps.classList.toggle("on", !!SNAP.sleeping);
 
   const n = SNAP.next || (B0 && B0.next) || {};
@@ -4751,7 +4758,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-o";
+const WALL_VER = "2026-12-24-p";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
