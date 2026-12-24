@@ -132,6 +132,9 @@ automation:
   - id: kitchen_wall_sleep_idle
     alias: "Kitchen wall: sleep after fridge closes / at night"
     mode: single
+    condition:
+      - condition: template
+        value_template: "{{ states('sensor.kitchen_cook_active') != 'cooking' }}"
     trigger:
       - platform: state
         entity_id: binary_sensor.fridge_door_up
