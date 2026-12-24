@@ -835,6 +835,12 @@ def check_scan_flow() -> list[str]:
         ('id="actRemove"', "actRemove button missing"),
         ('id="scanMore"', "scanMore toggle missing"),
         ('id="sheetMore"', "sheetMore toggle missing"),
+        ('id="sheetAll"', "sheetAll expander missing"),
+        ('id="sheetHero"', "sheetHero delight block missing"),
+        ("lastPhotoDataUrl", "lastPhotoDataUrl session photo missing"),
+        ("openfoodfacts.org", "Open Food Facts hero fetch missing"),
+        ('id="actMorePhoto"', "actMorePhoto quick action missing"),
+        ("kwPopIn", "kwPopIn delight animation missing"),
         ('id="afterRes"', "after-panel result line missing"),
         ('id="actAddPrimary"', "actAddPrimary wide add button missing"),
         ("function barcodeName", "barcodeName display helper missing"),
@@ -898,7 +904,7 @@ def check_openclaw_vision() -> list[str]:
     vis = SCRIPTS / "stock_vision.py"
     if vis.is_file():
         body = vis.read_text(encoding="utf-8")
-        for needle in ("openclaw_vision_url", "openclaw/eyes", '"group"', '"location"', '"days"'):
+        for needle in ("openclaw_vision_url", "openclaw/eyes", '"group"', '"location"', '"days"', "valid_name", '"via"'):
             if needle not in body:
                 errors.append(f"scripts/stock_vision.py: {needle} missing (OpenClaw vision)")
     else:
@@ -908,7 +914,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v28", "v28 · решение"):
+        for needle in ("Сканер v29", "v29 · delight"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
     add = SCRIPTS / "stock_add.py"
