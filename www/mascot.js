@@ -472,10 +472,7 @@
     var ly = d.lastY != null ? d.lastY : parseFloat(m.style.getPropertyValue("--my")) || 0;
     var lx = d.lastX != null ? d.lastX : parseFloat(m.style.getPropertyValue("--mx")) || 0;
     if (moved > 6) {
-      var b = bounds();
-      var mid = (b.minX + b.maxX) / 2 + MASCOT_SZ / 2;
-      var snapX = lx + MASCOT_SZ / 2 < mid ? b.minX : b.maxX;
-      var fin = setXY(snapX, ly);
+      var fin = setXY(lx, ly);
       savePos(fin.x, fin.y);
       fireOnMove();
     } else {
