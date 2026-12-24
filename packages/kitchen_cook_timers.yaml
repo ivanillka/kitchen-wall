@@ -20,7 +20,7 @@ command_line:
       unique_id: kitchen_cook_active
       command: "cat /config/www/kitchen/cooking.json"
       value_template: "{{ value_json.state | default('idle') }}"
-      scan_interval: 15
+      scan_interval: 5
   - sensor:
       name: "Kitchen cook timers left"
       unique_id: kitchen_cook_timers_left
