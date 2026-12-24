@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -600,43 +601,67 @@ def check_fed_clears_reminders() -> list[str]:
         "const fedRemHide = !!SNAP.fed",
         "tags.hidden = fedRemHide",
         "phaseSlot.hidden = fedRemHide",
+        "noteEl.hidden = fedRemHide",
+        "pf.hidden = fedRemHide",
         "gab-pill-fed",
         "#scr-baby #gab-tags[hidden]",
+        "#scr-baby #gab-phase-slot[hidden]",
+        "#scr-baby #gab-note[hidden]",
         "#scr-baby #gab-pill-fed[hidden]",
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (fed clears reminders)")
+    start = wall.find("const fedRemHide = !!SNAP.fed")
+    end = wall.find('const ps = $("#gab-pill-sleep")', start)
+    if start < 0 or end < 0:
+        errors.append("www/wall.html: could not extract fedRemHide block from renderBaby")
+        return errors
+    snippet = textwrap.indent(wall[start:end].strip(), "  ")
     node = shutil.which("node")
     if not node:
         return errors
-    js = """
-function fedReminderHidden(fed){
-  const fedRemHide = !!fed;
-  const tags = { hidden: false };
-  const phaseSlot = { hidden: false };
-  const noteEl = { hidden: false };
-  const pf = { hidden: false, on: false };
-  if (tags) tags.hidden = fedRemHide;
-  if (phaseSlot) phaseSlot.hidden = fedRemHide;
-  if (noteEl) noteEl.hidden = fedRemHide;
-  if (pf) { pf.hidden = fedRemHide; pf.on = !!fed && !fedRemHide; }
-  return { tags, phaseSlot, noteEl, pf };
-}
+    js = (
+        """
+let SNAP = { fed: false };
+const dom = {
+  "#gab-note": { hidden: false },
+  "#gab-pill-fed": {
+    hidden: false,
+    classList: { toggle(cls, on) { if (cls === "on") this.on = on; }, on: false },
+  },
+};
+function $(sel) { return dom[sel] || null; }
 function assert(cond, msg){ if(!cond) throw new Error(msg); }
-let r = fedReminderHidden(true);
-assert(r.tags.hidden && r.phaseSlot.hidden && r.noteEl.hidden && r.pf.hidden, 'fed hides reminders');
-assert(!r.pf.on, 'fed hides pill not on');
-r = fedReminderHidden(false);
-assert(!r.tags.hidden && !r.phaseSlot.hidden && !r.noteEl.hidden && !r.pf.hidden, 'unfed shows reminders');
+function runFedRemHide(tags, phaseSlot) {
 """
+        + snippet
+        + """
+}
+function resetRem(){ return { hidden: false }; }
+let tags = resetRem();
+let phaseSlot = resetRem();
+SNAP.fed = true;
+runFedRemHide(tags, phaseSlot);
+assert(tags.hidden && phaseSlot.hidden && dom["#gab-note"].hidden && dom["#gab-pill-fed"].hidden, "fed hides reminders");
+assert(!dom["#gab-pill-fed"].classList.on, "fed hides pill not on");
+tags = resetRem();
+phaseSlot = resetRem();
+dom["#gab-note"].hidden = false;
+dom["#gab-pill-fed"].hidden = false;
+dom["#gab-pill-fed"].classList.on = false;
+SNAP.fed = false;
+runFedRemHide(tags, phaseSlot);
+assert(!tags.hidden && !phaseSlot.hidden && !dom["#gab-note"].hidden && !dom["#gab-pill-fed"].hidden, "unfed shows reminders");
+"""
+    )
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
         fh.write(js)
         tmp = fh.name
     try:
         res = sh(node, tmp)
         if res.returncode != 0:
-            msg = (res.stderr or res.stdout or "fedReminderHidden test failed").strip().splitlines()
-            errors.append(f"fedReminderHidden: {msg[-1] if msg else 'failed'}")
+            msg = (res.stderr or res.stdout or "fedRemHide test failed").strip().splitlines()
+            errors.append(f"fedRemHide: {msg[-1] if msg else 'failed'}")
     finally:
         os.unlink(tmp)
     readme = ROOT / "README.md"
