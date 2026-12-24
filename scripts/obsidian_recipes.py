@@ -48,6 +48,11 @@ UNIT_MAP = {
 OPTIONAL_MARKERS = ("по вкусу", "по желанию", "для подачи", "для формы", "для украшения", "для сервировки",
                     "опционально", "по желанию", "garnish", "to serve", "optional", "или по вкусу")
 
+# **Технические** / equipment bullets are dropped; **Для подачи** rows are optional.
+_TECH_GROUP_RE = re.compile(r"техническ|техника|инструмент|utensil|equipment", re.I)
+_GARNISH_GROUP_RE = re.compile(r"для подачи|подача|garnish|serve", re.I)
+_ING_SUBHEAD_RE = re.compile(r"^\s*\*\*(.+?)\*\*\s*:?\s*$")
+
 
 def slugify(title: str) -> str:
     s = "".join(_TRANSLIT.get(ch, ch) for ch in title.lower())
@@ -91,8 +96,10 @@ def read_front_matter(text: str) -> tuple[dict, str]:
 
 def link_name(s: str) -> str:
     """[[Target|Display]] -> Display, [[Target]] -> Target, drop bold/italic marks."""
-    s = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", lambda m: m.group(2), s)
-    s = re.sub(r"\[\[([^\]]+)\]\]", lambda m: m.group(1), s)
+    s = s.replace("\\|", "\x00")
+    s = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", lambda m: m.group(2).replace("\x00", "|"), s)
+    s = re.sub(r"\[\[([^\]]+)\]\]", lambda m: m.group(1).replace("\x00", "|"), s)
+    s = s.replace("\x00", "|")
     s = re.sub(r"\*\*|__|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)", "", s)
     return s.strip()
 
@@ -200,10 +207,10 @@ def parse_ingredient_line(line: str, default_optional: bool = False) -> list[lis
         if len(cells) >= 2:
             left, right = cells[0], cells[1]
             amount, unit = parse_amount(right)
-            names = [link_name(x) for x in split_top(left, r",\s*")]
+            names = [link_name(x) for x in split_top(left, r"\s+или\s+")]
             out = []
             for n in names:
-                n = n.strip().lower()
+                n = re.sub(r"\s+", " ", n).strip().lower()
                 if n:
                     out.append([n, amount, unit, 1 if optional or "по вкусу" in right.lower() else 0])
             return out
@@ -224,13 +231,12 @@ def parse_ingredient_line(line: str, default_optional: bool = False) -> list[lis
                 left = re.sub(r"\*\*[^*]+\*\*", " ", left)
                 left = re.sub(r"\s*\([^)]*\)\s*$", "", left.strip())
                 bold_used = True
-    names = [link_name(x) for x in split_top(left, r"\s+или\s+|\s*,\s*")]
+    alts = [link_name(x) for x in split_top(left, r"\s+или\s+")]
     out = []
-    for i, n in enumerate(names):
+    for i, n in enumerate(alts):
         n = re.sub(r"\s+", " ", n).strip().lower()
         if not n:
             continue
-        # a list like "соль, чёрный перец" without separators/amounts is a plain list
         out.append([n, amount if i == 0 else "", unit if i == 0 else "", optional])
     if not out and left.strip():
         out.append([link_name(left).strip().lower(), amount, unit, optional])
@@ -245,8 +251,24 @@ def parse_ingredients(secs: list[tuple[str, str]], fm: dict) -> list[list]:
         if not head_re.match(title):
             continue
         default_opt = 1 if re.search(r"подач|украшен|garnish|to serve", title, re.I) else 0
+        skip_technical = False
         for line in content.splitlines():
             if not line.strip() or line.strip().startswith("#"):
+                continue
+            sub = _ING_SUBHEAD_RE.match(line.strip())
+            if sub:
+                label = sub.group(1)
+                if _TECH_GROUP_RE.search(label):
+                    skip_technical = True
+                elif _GARNISH_GROUP_RE.search(label):
+                    skip_technical = False
+                    default_opt = 1
+                else:
+                    skip_technical = False
+                    if not _GARNISH_GROUP_RE.search(label):
+                        default_opt = 0
+                continue
+            if skip_technical:
                 continue
             if re.match(r"^\s*(?:\*\*)?(для подачи|для украшения|для формы|по желанию)", line, re.I):
                 default_opt = 1
@@ -257,8 +279,6 @@ def parse_ingredients(secs: list[tuple[str, str]], fm: dict) -> list[list]:
                 continue
             if line.strip().startswith("|") and re.search(r"что|ингредиент", line.strip().split("|")[1], re.I):
                 continue
-            if re.match(r"^\s*\*\*[^*]+\*\*\s*:?\s*$", line):
-                continue  # a bold sub-heading like **Основные (2 порции)**
             if not re.match(r"^\s*(?:[-*+]|\|)", line):
                 continue
             rows.extend(parse_ingredient_line(line, default_opt))
@@ -281,13 +301,16 @@ def parse_ingredients(secs: list[tuple[str, str]], fm: dict) -> list[list]:
     seen: set[tuple] = set()
     merged: list[list] = []
     for r in rows:
-        key = (r[0], r[1], r[2])
+        key = (r[0], r[1])
         if key in seen:
             continue
         seen.add(key)
         merged.append(r)
     return merged
 
+
+PRIMARY_METHOD_RE = re.compile(
+    r"(технолог|приготовл|инструкц|method|steps|preparation)", re.I)
 
 STEP_HEAD_RE = re.compile(
     r"(технологи|приготовлен|шаги|способ приготовления|как готов|метод|методик|"
@@ -343,16 +366,13 @@ def parse_steps(secs: list[tuple[str, str]]) -> list[str]:
                 out.append(x)
         return out
 
-    primary: list[str] = []
     for title, content in secs:
         if is_ing(title):
             continue
-        if STEP_HEAD_RE.search(title):
+        if PRIMARY_METHOD_RE.search(title):
             got = _heading_steps(content) or _numbered_steps(content)
             if got:
-                primary += got
-    if primary:
-        return clean(primary)
+                return clean(got)
     # no section named like a method: use numbered lists and ### N) blocks wherever they are
     secondary: list[str] = []
     for title, content in secs:
