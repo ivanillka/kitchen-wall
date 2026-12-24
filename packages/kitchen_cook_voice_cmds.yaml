@@ -17,6 +17,7 @@ automation:
           - следующий шаг
           - дальше шаг
           - поехали
+          - что дальше
     actions:
       - action: shell_command.kitchen_cook_cmd
         data:
@@ -101,6 +102,43 @@ automation:
       - action: shell_command.kitchen_cook_cmd
         data:
           cmd: check_ready
+      - set_conversation_response: "Смотрю."
+
+  - alias: "Voice: cook go to step"
+    id: kitchen_cook_voice_go_step
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - перейди к шагу где {what}
+          - перейди к шагу, где {what}
+          - найди шаг где {what}
+          - найди шаг, где {what}
+          - шаг где {what}
+          - шаг, где {what}
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: >-
+            find_step {{ trigger.slots.what | default('') | string | replace("'", "") }}
+      - set_conversation_response: "Ищу."
+
+  - alias: "Voice: cook how much"
+    id: kitchen_cook_voice_amount
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - сколько нужно {what}
+          - сколько надо {what}
+          - сколько {what} в рецепте
+          - сколько грамм {what}
+          - сколько {what} нужно
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: >-
+            amount {{ trigger.slots.what | default('') | string | replace("'", "") }}
       - set_conversation_response: "Смотрю."
 
   - alias: "Voice: cook time left"
