@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-p">
-<title>Сканер v24</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-p">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-p">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-q">
+<title>Сканер v25</title>
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -114,10 +114,20 @@
   @media (orientation: portrait) and (max-width:900px){
     video,#preview{max-height:45vh}
   }
+  body.live > *{display:none !important}
+  body.live > #cam{display:block !important;position:fixed;inset:0;width:100vw;height:100vh;max-height:none;margin:0;border-radius:0;object-fit:cover;background:#000;z-index:40}
+  body.live > #camUi{display:flex !important}
+  body.live > .stock.on{display:block !important;z-index:600}
+  #camUi{position:fixed;left:0;right:0;top:0;z-index:45;display:flex;align-items:flex-start;padding:10px 12px;padding-top:max(10px, env(safe-area-inset-top));gap:10px;pointer-events:none}
+  #camUi > *{pointer-events:auto}
+  #camBack,#camFlip{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,16,.55);color:#fff;font-size:20px;line-height:1;padding:0;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
+  #camMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
+  #camHint{padding:8px 14px;border-radius:999px;background:rgba(10,12,16,.55);color:#fff;font-size:14px;text-align:center}
+  #camSub{color:#fff;font-size:12px;opacity:.85;margin-top:4px;text-align:center;text-shadow:0 1px 2px #000;max-width:100%}
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v24 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v25 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите камеру на штрихкод — или ткните продукт ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -131,6 +141,11 @@
 <input type="file" id="file" accept="image/*" capture="user" hidden>
 <input type="file" id="vpfile" accept="image/*" capture="user" hidden>
 <video id="cam" playsinline muted hidden></video>
+<div id="camUi" hidden>
+  <button type="button" id="camBack" aria-label="На стену">‹</button>
+  <div id="camMid"><div id="camHint">Наведи на штрихкод</div><div id="camSub" hidden></div></div>
+  <button type="button" id="camFlip" aria-label="Перевернуть камеру">⇄</button>
+</div>
 <img id="preview" hidden alt="">
 
 <div class="manual" id="manual">
@@ -311,13 +326,17 @@ function initFridgeScanMode() {
   strip.id = "fridgeStrip";
   strip.className = "sub";
   strip.style.cssText = "padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:13px;margin:6px 0";
-  strip.textContent = "🚪 Холодильник открыт · наведи камеру на штрихкод";
   if (h1) h1.insertAdjacentElement("afterend", strip);
+  function setFridgeStripText(text) {
+    strip.textContent = text;
+    strip.hidden = false;
+    setCamSub(text);
+  }
+  setFridgeStripText("🚪 Холодильник открыт · наведи камеру на штрихкод");
   setTimeout(() => { try { const b = $("live"); if (b) b.click(); } catch (e) {} }, 350);
   let countdownIv = null, countdownLeft = 0, pollIv = null, cancelled = false, cancelListen = null;
   function openText() {
-    strip.hidden = false;
-    strip.textContent = "🚪 Холодильник открыт · наведи камеру на штрихкод";
+    setFridgeStripText("🚪 Холодильник открыт · наведи камеру на штрихкод");
   }
   function clearCountdown() {
     if (countdownIv) { clearInterval(countdownIv); countdownIv = null; }
@@ -333,6 +352,7 @@ function initFridgeScanMode() {
       clearCountdown();
       if (pollIv) { clearInterval(pollIv); pollIv = null; }
       strip.hidden = true;
+      setCamSub('');
       cancelListen = null;
     };
     document.addEventListener("pointerdown", cancelListen, { once: true });
@@ -342,7 +362,7 @@ function initFridgeScanMode() {
     countdownLeft = 15;
     const tick = () => {
       if (countdownLeft <= 0) { clearCountdown(); location.href = "wall.html"; return; }
-      strip.textContent = "🚪 Дверь закрыта · вернусь на стену через " + countdownLeft + " с";
+      setFridgeStripText("🚪 Дверь закрыта · вернусь на стену через " + countdownLeft + " с");
       countdownLeft -= 1;
     };
     tick();
@@ -1013,6 +1033,24 @@ async function lookup(code){
 // ---------- live camera ----------
 let scanFacing = (localStorage.getItem('kw_scan_cam') === 'environment') ? 'environment' : 'user';
 let zxReader = null;
+function setCamSub(text){
+  const el = $('camSub');
+  if (!el) return;
+  const t = text || '';
+  el.textContent = t;
+  el.hidden = !t;
+}
+function setLiveUi(on){
+  document.body.classList.toggle('live', !!on);
+  const u = $('camUi');
+  if (u) u.hidden = !on;
+  if (on){
+    const hint = $('camHint');
+    if (hint) hint.textContent = 'Наведи на штрихкод';
+    const strip = $('fridgeStrip');
+    setCamSub(strip && !strip.hidden ? strip.textContent : '');
+  }
+}
 function camLabel(){ return scanFacing === 'user' ? 'фронтальная' : 'задняя'; }
 async function openCam(f){
   let err = null;
@@ -1036,7 +1074,9 @@ async function startLive(){
     const cam = $('cam');
     cam.classList.toggle('mirror', scanFacing === 'user');
     cam.srcObject = stream; cam.hidden = false; await cam.play();
-    loopOn = true; $('live').textContent = '⏹ Остановить';
+    loopOn = true;
+    setLiveUi(true);
+    $('live').textContent = '⏹ Остановить';
     $('status').textContent = 'Наведите на штрихкод… (' + camLabel() + ' камера · тап по видео переворачивает)';
     $('manual').classList.remove('on');
     if (hasBD){
@@ -1074,6 +1114,8 @@ function flipCam(){
 $('live').onclick = () => { if (loopOn){ stopLive(); } else { startLive(); } };
 $('nextscan').onclick = () => { closeSheet(); startLive(); };
 $('cam').onclick = flipCam;
+$('camBack').onclick = () => { if (loopOn) stopLive(); location.href = 'wall.html'; };
+$('camFlip').onclick = flipCam;
 if (!secure){
   $('live').disabled = true;
   $('live').textContent = '📷 Сканировать (нужен HTTPS)';
@@ -1092,6 +1134,7 @@ async function tick(){
 }
 function stopLive(){
   loopOn = false;
+  setLiveUi(false);
   if (zxReader){ try{ zxReader.reset && zxReader.reset(); }catch(e){} zxReader = null; }
   if (stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   $('cam').hidden = true; $('live').textContent = '📷 Сканировать товар';
@@ -1757,8 +1800,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-p"></script>
-<script src="fx.js?v=2026-12-23-p"></script>
+<script src="mascot.js?v=2026-12-23-q"></script>
+<script src="fx.js?v=2026-12-23-q"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
