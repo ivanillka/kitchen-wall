@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-c"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-d"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
