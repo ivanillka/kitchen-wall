@@ -7,7 +7,7 @@ to Home Assistant for the wall UI.
 
 Usage
   python3 week_menu.py [--vault DIR] [--recipes PATH] [--ha URL] [--ssh HOST]
-      [--days N] [--seed N] [--state PATH] [--dry-run]
+      [--days N] [--seed N] [--state PATH] [--baby-calendar PATH] [--dry-run]
 
 Defaults match sync_recipes.py (vault ~/Documents/IvanOS, ha homeassistant.local:8123,
 ssh alias \"ha\"). Recipes load from --recipes or from HA /local/kitchen/recipes.json
@@ -20,6 +20,7 @@ import json
 import os
 import pathlib
 import random
+import re
 import subprocess
 import sys
 import urllib.request
@@ -29,8 +30,10 @@ REMOTE_PATH = "/config/www/kitchen/week_menu.json"
 RECIPES_REMOTE = "/config/www/kitchen/recipes.json"
 WD_NAMES = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 NOTE_REL = "03-Knowledge/Food/Меню на неделю.md"
+BABY_CAL_REL = "03-Knowledge/Food/Baby/Baby Meal Calendar.md"
 HISTORY_KEEP_DAYS = 21
 AVOID_REPEAT_DAYS = 14
+MARK_SYMBOLS = (("✅", "done"), ("✈️", "trip"), ("🎄", "holiday"))
 
 
 def fetch_recipes(ha_url: str, ssh_host: str) -> list[dict]:
@@ -76,6 +79,15 @@ def candidates(recipes: list[dict]) -> list[dict]:
     return out
 
 
+def title_tokens(title: str) -> set[str]:
+    """Stem-like tokens for similar-dish detection (Russian case endings)."""
+    out: set[str] = set()
+    for w in re.findall(r"\w+", title.lower()):
+        if len(w) >= 4:
+            out.add(w[:-3])
+    return out
+
+
 def load_state(path: pathlib.Path) -> dict:
     if not path.is_file():
         return {"history": []}
@@ -91,19 +103,29 @@ def load_state(path: pathlib.Path) -> dict:
     return {"history": hist}
 
 
+def _history_row_parts(row: list | tuple) -> tuple[str, str, str | None]:
+    d_str = str(row[0])
+    key = str(row[1])
+    title = str(row[2]).strip() if len(row) >= 3 else None
+    return d_str, key, title or None
+
+
 def prune_history(history: list, today: date) -> list[list[str]]:
     cutoff = today - timedelta(days=HISTORY_KEEP_DAYS)
     out: list[list[str]] = []
     for row in history:
         if not isinstance(row, (list, tuple)) or len(row) < 2:
             continue
-        d_str, key = str(row[0]), str(row[1])
+        d_str, key, title = _history_row_parts(row)
         try:
             d = date.fromisoformat(d_str)
         except ValueError:
             continue
         if d >= cutoff:
-            out.append([d_str, key])
+            entry: list[str] = [d_str, key]
+            if title:
+                entry.append(title)
+            out.append(entry)
     return out
 
 
@@ -111,7 +133,8 @@ def recent_keys(history: list[list[str]], today: date) -> set[str]:
     """Recipe keys used on past days within the repeat window (not today or future)."""
     cutoff = today - timedelta(days=AVOID_REPEAT_DAYS)
     keys: set[str] = set()
-    for d_str, key in history:
+    for row in history:
+        d_str, key, _ = _history_row_parts(row)
         try:
             d = date.fromisoformat(d_str)
         except ValueError:
@@ -121,17 +144,43 @@ def recent_keys(history: list[list[str]], today: date) -> set[str]:
     return keys
 
 
+def recent_similar_tokens(history: list[list[str]], today: date) -> set[str]:
+    cutoff = today - timedelta(days=AVOID_REPEAT_DAYS)
+    tokens: set[str] = set()
+    for row in history:
+        d_str, _, title = _history_row_parts(row)
+        if not title:
+            continue
+        try:
+            d = date.fromisoformat(d_str)
+        except ValueError:
+            continue
+        if cutoff <= d < today:
+            tokens |= title_tokens(title)
+    return tokens
+
+
 def history_past_only(history: list[list[str]], today: date) -> list[list[str]]:
     """Drop today and future entries so a same-day re-run replaces the current week."""
     out: list[list[str]] = []
-    for d_str, key in history:
+    for row in history:
+        d_str, key, title = _history_row_parts(row)
         try:
             d = date.fromisoformat(d_str)
         except ValueError:
             continue
         if d < today:
-            out.append([d_str, key])
+            entry: list[str] = [d_str, key]
+            if title:
+                entry.append(title)
+            out.append(entry)
     return out
+
+
+def _not_similar(r: dict, blocked: set[str]) -> bool:
+    if not blocked:
+        return True
+    return not (title_tokens(str(r.get("t") or "")) & blocked)
 
 
 def pick_menu(
@@ -142,7 +191,9 @@ def pick_menu(
     rng: random.Random,
 ) -> tuple[list[dict], list[list[str]]]:
     recent = recent_keys(history, start)
+    hist_similar = recent_similar_tokens(history, start)
     used_menu: set[str] = set()
+    menu_similar: set[str] = set()
     new_hist: list[list[str]] = []
     menu_days: list[dict] = []
     for i in range(days):
@@ -150,7 +201,14 @@ def pick_menu(
         d_str = d.isoformat()
         wd = WD_NAMES[d.weekday()]
         forbidden = recent | used_menu
-        choices = [r for r in pool if r["k"] not in forbidden]
+        blocked_similar = hist_similar | menu_similar
+        choices = [
+            r for r in pool if r["k"] not in forbidden and _not_similar(r, blocked_similar)
+        ]
+        if not choices:
+            choices = [r for r in pool if r["k"] not in forbidden]
+        if not choices:
+            choices = [r for r in pool if r["k"] not in used_menu and _not_similar(r, blocked_similar)]
         if not choices:
             choices = [r for r in pool if r["k"] not in used_menu]
         if not choices:
@@ -159,12 +217,96 @@ def pick_menu(
             raise RuntimeError("no recipe candidates with title and at least 4 steps")
         pick = rng.choice(choices)
         used_menu.add(pick["k"])
-        new_hist.append([d_str, pick["k"]])
-        menu_days.append({"date": d_str, "wd": wd, "k": pick["k"], "t": pick["t"]})
+        title = str(pick["t"])
+        menu_similar |= title_tokens(title)
+        new_hist.append([d_str, pick["k"], title])
+        menu_days.append({"date": d_str, "wd": wd, "k": pick["k"], "t": title})
     return menu_days, new_hist
 
 
-def format_obsidian(days: list[dict], updated: date) -> str:
+def parse_baby_calendar(text: str) -> dict[str, dict]:
+    """Parse calendar table rows; key = DD.MM from the day column."""
+    by_dm: dict[str, dict] = {}
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        line2 = line.replace("\\|", "\u00a6")
+        parts = [p.strip().replace("\u00a6", "|") for p in line2.strip().strip("|").split("|")]
+        if len(parts) < 6:
+            continue
+        m = re.match(r"([А-Яа-яA-Za-z]{2})\s+(\d{2})\.(\d{2})", parts[0])
+        if not m:
+            continue
+        wd, dd, mm = m.group(1), m.group(2), m.group(3)
+        dish_raw = parts[2]
+        marks: list[str] = []
+        for sym, tag in MARK_SYMBOLS:
+            if sym in dish_raw:
+                marks.append(tag)
+        dish = dish_raw
+        for sym, _tag in MARK_SYMBOLS:
+            dish = dish.replace(sym, "")
+        dish = dish.strip()
+        portion = parts[3].strip()
+        flag = parts[5].replace("**", "").strip()
+        by_dm[f"{dd}.{mm}"] = {
+            "wd": wd.strip("."),
+            "dish": dish,
+            "amt": portion,
+            "flag": flag,
+            "marks": marks,
+        }
+    return by_dm
+
+
+def baby_menu_for_days(
+    cal_by_dm: dict[str, dict],
+    start: date,
+    days: int,
+) -> list[dict]:
+    out: list[dict] = []
+    for i in range(days):
+        d = start + timedelta(days=i)
+        d_str = d.isoformat()
+        wd = WD_NAMES[d.weekday()]
+        dm = d.strftime("%d.%m")
+        row = cal_by_dm.get(dm)
+        if row:
+            out.append(
+                {
+                    "date": d_str,
+                    "wd": wd,
+                    "dish": row["dish"],
+                    "amt": row["amt"],
+                    "flag": row["flag"],
+                    "marks": list(row["marks"]),
+                }
+            )
+        else:
+            out.append(
+                {
+                    "date": d_str,
+                    "wd": wd,
+                    "dish": "-",
+                    "amt": "",
+                    "flag": "",
+                    "marks": [],
+                }
+            )
+    return out
+
+
+def _md_cell(s: str) -> str:
+    return str(s).replace("|", "\\|")
+
+
+def format_obsidian(
+    days: list[dict],
+    baby_days: list[dict],
+    updated: date,
+    *,
+    baby_calendar_missing: bool = False,
+) -> str:
     lines = [
         "# Меню на неделю",
         "",
@@ -176,9 +318,28 @@ def format_obsidian(days: list[dict], updated: date) -> str:
     for row in days:
         d = date.fromisoformat(row["date"])
         day_col = f"{row['wd']} {d.strftime('%d.%m')}"
-        title = str(row["t"]).replace("|", "\\|")
+        title = _md_cell(row["t"])
         lines.append(f"| {day_col} | {title} |")
-    lines.extend(["", "Рецепты: 03-Knowledge/Food/Recipes", ""])
+    lines.extend(["", "## Детское меню", ""])
+    if baby_calendar_missing:
+        lines.append("Календарь прикорма не найден (`03-Knowledge/Food/Baby/Baby Meal Calendar.md`).")
+        lines.append("")
+    else:
+        lines.extend(
+            [
+                "| День | Блюдо | Порция | Флаг |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for row in baby_days:
+            d = date.fromisoformat(row["date"])
+            day_col = f"{row['wd']} {d.strftime('%d.%m')}"
+            dish = _md_cell(row["dish"] or "-")
+            amt = _md_cell(row["amt"])
+            flag = _md_cell(row["flag"])
+            lines.append(f"| {day_col} | {dish} | {amt} | {flag} |")
+        lines.append("")
+    lines.extend(["Рецепты: 03-Knowledge/Food/Recipes", ""])
     return "\n".join(lines)
 
 
@@ -210,12 +371,28 @@ def main(argv: list[str]) -> int:
         "--state",
         default=os.path.expanduser("~/.local/share/kitchen-wall/week_menu_state.json"),
     )
+    ap.add_argument(
+        "--baby-calendar",
+        default="",
+        help=f"baby meal calendar note (default: <vault>/{BABY_CAL_REL})",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
     today = date.today()
     seed = args.seed if args.seed is not None else int(today.strftime("%Y%m%d"))
     rng = random.Random(seed)
+
+    vault = pathlib.Path(args.vault).expanduser()
+    baby_cal_path = (
+        pathlib.Path(args.baby_calendar).expanduser()
+        if args.baby_calendar
+        else vault / BABY_CAL_REL
+    )
+    baby_calendar_missing = not baby_cal_path.is_file()
+    cal_by_dm: dict[str, dict] = {}
+    if not baby_calendar_missing:
+        cal_by_dm = parse_baby_calendar(baby_cal_path.read_text(encoding="utf-8"))
 
     recipes_path = pathlib.Path(args.recipes).expanduser() if args.recipes else None
     try:
@@ -245,19 +422,26 @@ def main(argv: list[str]) -> int:
     first = date.fromisoformat(menu_days[0]["date"])
     iso = first.isocalendar()
     week_label = f"{iso[0]}-W{iso[1]:02d}"
+    baby_days = baby_menu_for_days(cal_by_dm, today, args.days)
     payload = {
         "generated": datetime.now().astimezone().replace(microsecond=0).isoformat(),
         "week": week_label,
         "days": menu_days,
+        "baby": baby_days,
     }
 
-    vault = pathlib.Path(args.vault).expanduser()
     note_path = vault / NOTE_REL
-    note_text = format_obsidian(menu_days, today)
+    note_text = format_obsidian(
+        menu_days,
+        baby_days,
+        today,
+        baby_calendar_missing=baby_calendar_missing,
+    )
 
-    for row in menu_days:
+    for row, baby in zip(menu_days, baby_days, strict=True):
         d = date.fromisoformat(row["date"])
-        print(f"{row['wd']} {d.strftime('%d.%m.%Y')}: {row['t']}")
+        b_dish = baby["dish"] if baby["dish"] and baby["dish"] != "-" else "-"
+        print(f"{row['wd']} {d.strftime('%d.%m.%Y')}: {row['t']} | baby: {b_dish}")
 
     if args.dry_run:
         print("dry run: nothing written or uploaded")
