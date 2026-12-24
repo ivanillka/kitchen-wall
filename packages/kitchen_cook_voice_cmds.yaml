@@ -3,6 +3,8 @@
 shell_command:
   kitchen_cook_cmd: >-
     python3 /config/scripts/cook_cmd.py '{{ cmd }}'
+  kitchen_ks_cmd: >-
+    python3 /config/scripts/ks_cmd.py '{{ cmd }}'
 
 automation:
   - alias: "Voice: cook next step"
@@ -100,3 +102,59 @@ automation:
         data:
           cmd: check_ready
       - set_conversation_response: "Смотрю."
+
+  - alias: "Voice: cook time left"
+    id: kitchen_cook_voice_time_left
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - сколько осталось
+          - сколько еще осталось
+          - сколько ещё осталось
+          - сколько времени осталось
+          - сколько там осталось
+    actions:
+      - set_conversation_response: >-
+          {% set left = states('sensor.kitchen_cook_timers_left') %}
+          {% if left in ['', 'unknown', 'unavailable', 'none', 'таймеров нет'] %}
+          Таймеров нет.
+          {% else %}
+          Осталось: {{ left }}.
+          {% endif %}
+
+  - alias: "Voice: cook what is on this step"
+    id: kitchen_cook_voice_step_what
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - что на этом шаге
+          - что нужно на этом шаге
+          - какие ингредиенты
+          - что добавить
+    actions:
+      - set_conversation_response: >-
+          {% set use = states('sensor.kitchen_cook_step_use') %}
+          {% if use in ['', 'unknown', 'unavailable', 'none'] %}
+          Не вижу шаг, открой готовку на планшете.
+          {% else %}
+          На этом шаге: {{ use }}.
+          {% endif %}
+
+  - alias: "Voice: cook stop talking"
+    id: kitchen_cook_voice_stop
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - стоп
+          - замолчи
+          - тихо
+          - хватит говорить
+    actions:
+      - action: shell_command.kitchen_ks_cmd
+        data:
+          cmd: announceStop
+        continue_on_error: true
+      - set_conversation_response: " "

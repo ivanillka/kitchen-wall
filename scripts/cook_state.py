@@ -2,9 +2,9 @@
 """Kitchen cook overlay step state for Home Assistant sensors.
 
 Writes /config/www/kitchen/cook_state.json atomically (tmp + os.replace):
-  {"key", "dish", "step", "total", "active", "ts"}
+  {"key", "dish", "step", "total", "active", "use", "ts"}
 
-Usage: cook_state.py <key> <dish_b64> <step> <total> <active>
+Usage: cook_state.py <key> <dish_b64> <step> <total> <active> [use_b64]
 Empty or invalid input: exit 0, write nothing.
 """
 from __future__ import annotations
@@ -60,12 +60,14 @@ def main() -> int:
     active = bool(active_n)
     if not key and active:
         return 0
+    use = d64(args[5]) if len(args) > 5 else ""
     payload = {
         "key": key,
         "dish": dish,
         "step": step,
         "total": total,
         "active": active,
+        "use": use,
         "ts": int(time.time()),
     }
     write_state(payload, OUT)
