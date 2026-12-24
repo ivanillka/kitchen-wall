@@ -1,4 +1,4 @@
-# Kitchen — week menu sensors (wall week_menu.json → Home Assistant + Telegram Dom bot)
+# Kitchen week menu sensors (wall week_menu.json → Home Assistant + Telegram Dom bot)
 #
 # Today's adult dinner and baby dish, plus full week in attributes on sensor.kitchen_menu_week.
 
