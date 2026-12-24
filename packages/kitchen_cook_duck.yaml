@@ -1,7 +1,8 @@
 # Kitchen - duck living-room media when a cook timer rings
 #
-# Playing living-room TVs are lowered for the wall announce, then a scene snapshot restores their volumes.
-# Only players that are actually playing (state + volume_level) are snapshotted and ducked; paused/off stay untouched.
+# Playing living-room players are lowered for the wall announce, then a scene snapshot restores their volumes.
+# Only players that are actually playing, expose a volume_level and support volume_set (feature bit 4) are
+# snapshotted and ducked; paused/off players and TVs without volume control (e.g. Samsung smart_tv_pro) are skipped.
 
 automation:
   - alias: "Cooking - duck media when timer rings"
@@ -16,20 +17,24 @@ automation:
              and trigger.to_state.state != trigger.from_state.state }}
       - condition: template
         value_template: >-
-          {% set ns = namespace(out=[]) %}
-          {% for p in ['media_player.living_room_televizor', 'media_player.smart_tv_pro'] %}
-            {% if states(p) in ['playing', 'on'] and state_attr(p, 'volume_level') is not none %}
-              {% set ns.out = ns.out + [p] %}
+          {% set ns = namespace(n=0) %}
+          {% for s in states.media_player %}
+            {% if s.state in ['playing', 'on']
+                  and s.attributes.get('volume_level') is not none
+                  and (((s.attributes.get('supported_features', 0) | int(0)) // 4) % 2 == 1) %}
+              {% set ns.n = ns.n + 1 %}
             {% endif %}
           {% endfor %}
-          {{ ns.out | length > 0 }}
+          {{ ns.n > 0 }}
     actions:
       - variables:
           duck_players: >-
             {% set ns = namespace(out=[]) %}
-            {% for p in ['media_player.living_room_televizor', 'media_player.smart_tv_pro'] %}
-              {% if states(p) in ['playing', 'on'] and state_attr(p, 'volume_level') is not none %}
-                {% set ns.out = ns.out + [p] %}
+            {% for s in states.media_player %}
+              {% if s.state in ['playing', 'on']
+                    and s.attributes.get('volume_level') is not none
+                    and (((s.attributes.get('supported_features', 0) | int(0)) // 4) % 2 == 1) %}
+                {% set ns.out = ns.out + [s.entity_id] %}
               {% endif %}
             {% endfor %}
             {{ ns.out }}
