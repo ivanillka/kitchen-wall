@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-o">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-o">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-o">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-t">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-t">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-t">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -264,6 +264,9 @@
   #cookBanner .cook-banner-btns{display:flex; gap:6px; flex:0 0 auto;}
   #cookBanner .ui-btn{min-height:36px; padding:0 12px; font-size:13px;}
   #cookBanner .cook-review-strip{width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--mut);}
+  #cookTimerRow{flex:0 0 auto; min-height:0; display:flex; gap:6px; flex-wrap:nowrap; overflow:hidden; padding:0 0 4px; max-height:34px;}
+  #cookTimerRow[hidden]{display:none;}
+  #cookTimerRow .ct-chip{flex:0 1 auto; min-width:0; max-width:45%; padding:4px 10px; border-radius:999px; border:1px solid #1d4f70; background:#12324a; color:#c9ecff; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;}
   #cookReview{position:fixed; inset:0; z-index:83; display:flex; align-items:flex-end; justify-content:center; background:rgba(4,7,11,.62); pointer-events:none; opacity:0;}
   #cookReview.on{pointer-events:auto; opacity:1; animation:cookRevIn .28s ease-out;}
   @keyframes cookRevIn{ from{ opacity:0; } to{ opacity:1; } }
@@ -829,6 +832,7 @@
     <!-- ================= KITCHEN ================= -->
     <section class="screen" id="scr-kitchen">
       <div id="cookBanner" hidden></div>
+      <div id="cookTimerRow" hidden></div>
       <div class="k-top">
         <div class="k-head">
           <h2 class="k-h">Съесть <em>сначала</em></h2>
@@ -1203,8 +1207,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-o"></script>
-<script src="fx.js?v=2026-12-23-o"></script>
+<script src="mascot.js?v=2026-12-23-t"></script>
+<script src="fx.js?v=2026-12-23-t"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3501,8 +3505,79 @@ async function cookBannerCancel(){
   } catch(e){}
   setTimeout(loadCooking, 700);
 }
+let _cookTimers = { timers: [], due: null };
+let _cookTimerTickIv = null;
+
+function cookTimerLeftMs(t, now){
+  const due = _cookTimers.due;
+  if (due && t.id === due.id && t.endsAt <= now) return 0;
+  return Math.max(0, t.endsAt - now);
+}
+function cookTimerChipLabel(t, now){
+  const left = cookTimerLeftMs(t, now);
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  return "⏱ " + (t.label || "таймер") + " " + m + ":" + String(s).padStart(2, "0");
+}
+function renderCookTimerRow(tickOnly){
+  const row = $("#cookTimerRow");
+  if (!row) return;
+  const now = Date.now();
+  const due = _cookTimers.due && _cookTimers.due.id ? _cookTimers.due : null;
+  const byId = {};
+  (_cookTimers.timers || []).forEach(t => { if (t && t.id) byId[t.id] = t; });
+  const show = [];
+  (_cookTimers.timers || []).forEach(t => {
+    if (!t || !t.id) return;
+    if (due && t.id === due.id) show.push(t);
+    else if (t.endsAt > now) show.push(t);
+  });
+  if (due && !show.some(t => t.id === due.id)){
+    const base = byId[due.id] || { id: due.id, key: due.key, label: due.label, step: due.step, endsAt: now };
+    show.push(base);
+  }
+  if (!show.length){
+    row.hidden = true;
+    row.innerHTML = "";
+    if (_cookTimerTickIv){ clearInterval(_cookTimerTickIv); _cookTimerTickIv = null; }
+    return;
+  }
+  row.hidden = false;
+  if (tickOnly && row.children.length === show.length){
+    for (let i = 0; i < show.length; i++){
+      const chip = row.children[i];
+      const t = show[i];
+      if (chip && chip.classList.contains("ct-chip")) chip.textContent = cookTimerChipLabel(t, now);
+    }
+  } else {
+    row.innerHTML = "";
+    show.forEach(t => {
+      const a = document.createElement("button");
+      a.type = "button";
+      a.className = "ct-chip";
+      a.textContent = cookTimerChipLabel(t, now);
+      const k = String(t.key || (due && due.key) || "");
+      a.onclick = () => { location.href = "cook.html?cook=1#" + encodeURIComponent(k); };
+      row.appendChild(a);
+    });
+  }
+  if (!_cookTimerTickIv){
+    _cookTimerTickIv = setInterval(() => renderCookTimerRow(true), 1000);
+  }
+}
+async function loadCookTimers(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try{
+    const j = await fetch("/local/kitchen/cook_timers.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j) return;
+    _cookTimers = j;
+    renderCookTimerRow();
+  } catch(e){}
+}
+
 async function loadCooking(){
   if (!/^https?:$/.test(location.protocol)) return;
+  loadCookTimers();
   try{
     const j = await fetch("/local/kitchen/cooking.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
     if (!j) return;
@@ -4141,7 +4216,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-o";
+const WALL_VER = "2026-12-23-t";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {

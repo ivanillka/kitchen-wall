@@ -1,0 +1,95 @@
+# Kitchen - step timers (survive cook.html reload; HA announces finishes)
+
+shell_command:
+  kitchen_cook_timers: >-
+    python3 /config/scripts/cook_timers.py {{ op }} '{{ a1 }}' '{{ a2 }}' '{{ a3 }}' '{{ a4 }}' '{{ a5 }}' '{{ a6 }}'
+
+command_line:
+  - sensor:
+      name: "Kitchen cook timer due"
+      unique_id: kitchen_cook_timer_due
+      command: "python3 /config/scripts/cook_timers.py due"
+      value_template: "{{ value_json.id | default('') }}"
+      json_attributes:
+        - label
+        - key
+        - step
+      scan_interval: 5
+
+automation:
+  - alias: "Kitchen - cook timer webhook"
+    id: kitchen_cook_timer_webhook
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_cooktimer_8f3c2a9d51b7
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.json.op | default('') | string == 'del' }}"
+            sequence:
+              - action: shell_command.kitchen_cook_timers
+                data:
+                  op: del
+                  a1: "{{ trigger.json.id | default('') | string | replace(\"'\", \"\") }}"
+                  a2: ""
+                  a3: ""
+                  a4: ""
+                  a5: ""
+                  a6: ""
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.json.op | default('') | string == 'clear' }}"
+            sequence:
+              - action: shell_command.kitchen_cook_timers
+                data:
+                  op: clear
+                  a1: "{{ (trigger.json.key | default('') | string).encode('utf-8') | base64_encode }}"
+                  a2: ""
+                  a3: ""
+                  a4: ""
+                  a5: ""
+                  a6: ""
+        default:
+          - action: shell_command.kitchen_cook_timers
+            data:
+              op: set
+              a1: "{{ trigger.json.id | default('') | string | replace(\"'\", \"\") }}"
+              a2: "{{ (trigger.json.key | default('') | string).encode('utf-8') | base64_encode }}"
+              a3: "{{ trigger.json.step | default(0) | int }}"
+              a4: "{{ (trigger.json.label | default('') | string).encode('utf-8') | base64_encode }}"
+              a5: "{{ trigger.json.dur | default(0) | int }}"
+              a6: "{{ trigger.json.endsAt | default(0) | int }}"
+    mode: queued
+
+  - alias: "Kitchen - cook timer announce"
+    id: kitchen_cook_timer_announce
+    triggers:
+      - trigger: state
+        entity_id: sensor.kitchen_cook_timer_due
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state not in ['', 'unknown', 'unavailable', 'none']
+             and trigger.to_state.state != trigger.from_state.state }}
+    actions:
+      - action: assist_satellite.announce
+        target:
+          entity_id: assist_satellite.kitchen_wall_assist_satellite
+        data:
+          message: >-
+            Таймер закончился: {{ state_attr('sensor.kitchen_cook_timer_due', 'label') | default('') }}
+      - delay:
+          seconds: 2
+      - action: shell_command.kitchen_cook_timers
+        data:
+          op: ack
+          a1: "{{ trigger.to_state.state | replace(\"'\", \"\") }}"
+          a2: ""
+          a3: ""
+          a4: ""
+          a5: ""
+          a6: ""
+    mode: queued

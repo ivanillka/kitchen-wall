@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WWW = ROOT / "www"
@@ -807,6 +808,81 @@ def check_cook_assistant() -> list[str]:
     return errors
 
 
+def check_cook_timers() -> list[str]:
+    """HA-backed cook timers: script, package, cook.html publish/sync, wall chips."""
+    errors: list[str] = []
+    for rel in ("scripts/cook_timers.py", "packages/kitchen_cook_timers.yaml"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("COOK_TIMER_WH", "publishTimer", "cook_timers.json"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook timers)")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    if "cook_timers.json" not in wall:
+        errors.append("www/wall.html: cook_timers.json missing (cook timers)")
+    script = SCRIPTS / "cook_timers.py"
+    if script.is_file():
+        with tempfile.TemporaryDirectory() as td:
+            out = pathlib.Path(td) / "cook_timers.json"
+            env = {**os.environ, "COOK_TIMERS_OUT": str(out)}
+            key_b64 = base64.b64encode("grechka".encode()).decode()
+            lbl_b64 = base64.b64encode("варить".encode()).decode()
+            tid = "timer1"
+            past_ends = int(time.time() * 1000) - 2000
+
+            def run(*cmd: str) -> subprocess.CompletedProcess[str]:
+                return subprocess.run(
+                    [sys.executable, str(script), *cmd],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+
+            r1 = run("set", tid, key_b64, "2", lbl_b64, "120", str(past_ends))
+            if r1.returncode != 0:
+                errors.append("scripts/cook_timers.py: set failed")
+            r2 = run("due")
+            if r2.returncode != 0:
+                errors.append("scripts/cook_timers.py: due failed")
+            else:
+                try:
+                    due = json.loads((r2.stdout or "").strip() or "{}")
+                except json.JSONDecodeError:
+                    due = {}
+                if due.get("id") != tid:
+                    errors.append(f"scripts/cook_timers.py: due should pick expired timer, got {due!r}")
+            r3 = run("due")
+            if r3.returncode == 0:
+                try:
+                    due2 = json.loads((r3.stdout or "").strip() or "{}")
+                except json.JSONDecodeError:
+                    due2 = {}
+                if due2.get("id") != tid:
+                    errors.append("scripts/cook_timers.py: due must not pick a second timer while one is due")
+            if run("ack", tid).returncode != 0:
+                errors.append("scripts/cook_timers.py: ack failed")
+            if out.is_file():
+                data = json.loads(out.read_text(encoding="utf-8"))
+                if data.get("due") is not None:
+                    errors.append("scripts/cook_timers.py: ack should clear due")
+                if any(t.get("id") == tid for t in data.get("timers") or []):
+                    errors.append("scripts/cook_timers.py: ack should remove timer")
+    pkg = PACKAGES / "kitchen_cook_timers.yaml"
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        for needle in (
+            "kitchen_cooktimer_8f3c2a9d51b7",
+            "sensor.kitchen_cook_timer_due",
+            "kitchen_cook_timer_announce",
+            "Таймер закончился",
+        ):
+            if needle not in text:
+                errors.append(f"packages/kitchen_cook_timers.yaml: {needle} missing")
+    return errors
+
+
 def check_cooking_mode() -> list[str]:
     """Cooking mode: state script, HA package, wall banner/review, cook start hook, scan offAo."""
     errors: list[str] = []
@@ -952,6 +1028,7 @@ CHECKS = [
     ("scan-flow", check_scan_flow),
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
+    ("cook-timers", check_cook_timers),
     ("cook-assistant", check_cook_assistant),
     ("staples-batches", check_staples_batches),
 ]
