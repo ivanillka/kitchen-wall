@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-u">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-v">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-u">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-u">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-v">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-v">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -973,6 +973,57 @@ function timerIdAgeMs(id){
   return Infinity;
 }
 let cookHaPollIv = null;
+const COOK_CMD_FILE = '/local/kitchen/cook_cmd.json';
+let cookCmdSeen = 0;
+let cookCmdPollIv = null;
+function applyCookCmd(cmd){
+  cmd = String(cmd || '').trim();
+  if (!cmd) return;
+  const r = R[state.id];
+  const st = (r && r.st) || [];
+  if (cmd === 'next'){
+    if (cook.step < st.length - 1) cookStepTo(cook.step + 1);
+    return;
+  }
+  if (cmd === 'prev'){
+    if (cook.step > 0) cookStepTo(cook.step - 1);
+    return;
+  }
+  if (cmd === 'repeat'){
+    cookSpeakCurrentStep();
+    return;
+  }
+  if (cmd === 'cancel_timer'){
+    const key = cookRecipeKey();
+    timersForRecipe(key).forEach(t => unpublishTimer(t.id));
+    clearRecipeTimers(key);
+    paintCook();
+    return;
+  }
+  const tm = cmd.match(/^timer\s+(.+)$/i);
+  if (tm){
+    const N = parseFloat(String(tm[1]).replace(',', '.'));
+    if (isNaN(N) || N <= 0) return;
+    const stepText = st[cook.step] || '';
+    startStepTimer(Math.max(1, Math.round(N * 60)), stepText);
+  }
+}
+function cookCmdApply(){
+  fetch(COOK_CMD_FILE + '?ts=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.ts || j.ts <= cookCmdSeen) return;
+    cookCmdSeen = j.ts;
+    if (!document.getElementById('cook').classList.contains('on')) return;
+    applyCookCmd(String(j.cmd || ''));
+  }).catch(() => {});
+}
+function startCookCmdPoll(){
+  if (cookCmdPollIv) return;
+  cookCmdApply();
+  cookCmdPollIv = setInterval(cookCmdApply, 1500);
+}
+function stopCookCmdPoll(){
+  if (cookCmdPollIv){ clearInterval(cookCmdPollIv); cookCmdPollIv = null; }
+}
 function syncCookTimersFromHa(){
   if (!document.getElementById('cook').classList.contains('on')) return;
   const key = cookRecipeKey();
@@ -1212,6 +1263,7 @@ function startCookTick(){
 }
 function stopCookTick(){
   if (cookTickIv){ clearInterval(cookTickIv); cookTickIv = null; }
+  stopCookCmdPoll();
 }
 
 function startCook(){
@@ -1223,8 +1275,10 @@ function startCook(){
   sessStart(state.id, total, cook.step);
   document.getElementById('cook').classList.add('on');
   updateCookVoiceBtn();
+  cookCmdSeen = Date.now();
   startCookTick();
   startCookHaPoll();
+  startCookCmdPoll();
   requestCookImages();
   cookWakeLockOn();
   try{
@@ -1249,6 +1303,7 @@ function startCook(){
 function endCook(){
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
+  stopCookCmdPoll();
   stopCookHaPoll();
   cookWakeLockOff();
 }
@@ -1484,8 +1539,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-u"></script>
-<script src="fx.js?v=2026-12-23-u"></script>
+<script src="mascot.js?v=2026-12-23-v"></script>
+<script src="fx.js?v=2026-12-23-v"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

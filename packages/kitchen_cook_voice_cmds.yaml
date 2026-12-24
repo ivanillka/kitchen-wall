@@ -1,0 +1,84 @@
+# Kitchen - hands-free cook commands (conversation → cook_cmd.json → cook.html)
+
+shell_command:
+  kitchen_cook_cmd: >-
+    python3 /config/scripts/cook_cmd.py '{{ cmd }}'
+
+automation:
+  - alias: "Voice: cook next step"
+    id: kitchen_cook_voice_next
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - дальше
+          - следующий шаг
+          - дальше шаг
+          - поехали
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: next
+      - set_conversation_response: "Дальше."
+
+  - alias: "Voice: cook previous step"
+    id: kitchen_cook_voice_prev
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - назад
+          - предыдущий шаг
+          - шаг назад
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: prev
+      - set_conversation_response: "Назад."
+
+  - alias: "Voice: cook repeat step"
+    id: kitchen_cook_voice_repeat
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - повтори
+          - повтори шаг
+          - повтори ещё раз
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: repeat
+      - set_conversation_response: "Повторяю."
+
+  - alias: "Voice: cook step timer"
+    id: kitchen_cook_voice_timer
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - таймер на {minutes} минут
+          - таймер на {minutes} минуты
+          - таймер {minutes} минут
+          - поставь таймер на {minutes} минут
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: >-
+            timer {{ trigger.slots.minutes | string | replace("'", "") | trim }}
+      - set_conversation_response: "Ставлю таймер."
+
+  - alias: "Voice: cook cancel timers"
+    id: kitchen_cook_voice_cancel
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - отмени таймер
+          - стоп таймер
+          - убери таймер
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: cancel_timer
+      - set_conversation_response: "Таймеры убраны."
