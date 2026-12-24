@@ -31,6 +31,7 @@ The wall UI is tuned for a **1007×602 CSS px** touch tablet (compact density sc
 | `scripts/cook_timers.py` + `packages/kitchen_cook_timers.yaml` | Step timers in `/config/www/kitchen/cook_timers.json` (webhook `kitchen_cooktimer_8f3c2a9d51b7`): survives leaving `cook.html` or a tablet restart; `sensor.kitchen_cook_timer_due` + automation announces finishes on the wall satellite; `wall.html` shows active timer chips |
 
 **Cooking assistant (`cook.html`):** step speech goes through webhook `kitchen_cookvoice` to `assist_satellite.announce` on the wall satellite (toggle with 🔊). Several step timers can run at once (`kw_cook_timers` in `localStorage`, mirrored to HA via `kitchen_cooktimer_8f3c2a9d51b7`); tap any duration in the step text to start one, then pause/resume, ±1 minute, or remove from the active timer chips; warns one minute before long timers end; **timer finish speech** is only from Home Assistant (`sensor.kitchen_cook_timer_due`), while the cook page keeps the beep/vibration and ⏰ alarm chip.
+- **Local voice commands** (conversation triggers in `packages/kitchen_cook_voice_cmds.yaml`, only applied while the cook overlay is open): **дальше** / **следующий шаг** → next step; **назад** / **предыдущий шаг** → previous step; **повтори** → replay the current step; **таймер на N минут** → step timer for *N* minutes; **отмени таймер** / **стоп таймер** → cancel all timers for the current recipe.
 - Timer finish announce also names the **next step** when the timer was started on a recipe step (`Переходи к шагу …`).
 - Cook start wakes the tablet (FreeKiosk REST from HA); `cook.html` holds a **Screen Wake Lock** while the cook overlay is open. Step photos live under `/config/www/kitchen/cook_steps/<recipe>/<step>.jpg`: starting a cook queues the recipe key (`kitchen_cookimg` → `cook_queue.py`); on the laptop run `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium` from cron (Flux Schnell via fal.ai, default 12 images per run). Daily cron can enqueue favourites without generating: `python3 scripts/cook_images.py --ssh ha --key-file ~/.config/fal-key-fotium --enqueue-favorites 6 --max 0`.
 
@@ -141,6 +142,9 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
    For **HA-backed cook timers**, copy `scripts/cook_timers.py` → `/config/scripts/`,
    `packages/kitchen_cook_timers.yaml` → `/config/packages/`, then reload YAML (shell commands, command_line
    sensor, and automations). The wall reads `/config/www/kitchen/cook_timers.json` (created on first timer).
+
+   For **cook voice commands**, copy `scripts/cook_cmd.py` → `/config/scripts/`,
+   `packages/kitchen_cook_voice_cmds.yaml` → `/config/packages/`, then reload YAML.
 
 ### Shopping list tags
 
