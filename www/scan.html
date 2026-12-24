@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-o">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-p">
 <title>Сканер v24</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-o">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-o">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-p">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-p">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1024,8 +1024,10 @@ async function openCam(f){
 }
 async function startLive(){
   if (loopOn) return;
+  try{ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }catch(e){}
   try{
     stream = await openCam(scanFacing);
+    startLive._retried = false;
     try{
       const tr = stream.getVideoTracks()[0];
       const st = tr && tr.getSettings ? tr.getSettings() : {};
@@ -1047,7 +1049,20 @@ async function startLive(){
       });
     }
   }catch(e){
-    $('status').innerHTML = '<span style="color:var(--bad)">Камера недоступна:</span> ' + e.name;
+    const nm = (e && e.name) || 'ошибка';
+    const hint = (nm === 'NotReadableError' || nm === 'AbortError')
+      ? ' — камера занята или недоступна: закрой другое приложение с камерой либо перезапусти планшет'
+      : (nm === 'NotAllowedError'
+        ? ' — разреши камеру для этого приложения в настройках планшета'
+        : '');
+    $('status').innerHTML = '<span style="color:var(--bad)">Камера недоступна:</span> ' + nm + hint +
+      ' <button type="button" id="camRetry" class="btn" style="width:auto;padding:6px 12px;font-size:13px;margin-left:6px">🔄 Перезапустить камеру</button>';
+    const rb = document.getElementById('camRetry');
+    if (rb) rb.onclick = () => { try{ rb.disabled = true; }catch(e){} $('status').textContent = 'Запускаю камеру…'; setTimeout(() => startLive(), 350); };
+    if (nm === 'NotReadableError' && !startLive._retried){
+      startLive._retried = true;
+      setTimeout(() => { try{ const el = document.getElementById('camRetry'); if (el) el.disabled = true; }catch(e2){} $('status').textContent = 'Камера занята — пробую ещё раз…'; startLive(); }, 1600);
+    }
   }
 }
 function flipCam(){
@@ -1598,7 +1613,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-o', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-p', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1742,8 +1757,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-o"></script>
-<script src="fx.js?v=2026-12-23-o"></script>
+<script src="mascot.js?v=2026-12-23-p"></script>
+<script src="fx.js?v=2026-12-23-p"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
