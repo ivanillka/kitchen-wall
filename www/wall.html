@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-n">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-n">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-n">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-o">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-o">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-o">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -705,7 +705,8 @@
     color:var(--mut); font-size:11.5px; font-weight:700; cursor:pointer; letter-spacing:.02em;
     min-height:48px; padding:0 6px;
   }
-  nav#nav button .e{font-size:17px; flex:0 0 auto;}
+  nav#nav button .e{font-size:17px; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;}
+  nav#nav button .e .ico{width:18px; height:18px;}
   nav#nav button.on{color:var(--blue); background:var(--accent-ts); border-color:var(--accent);}
 
   /* ---------- announce overlay ---------- */
@@ -864,8 +865,8 @@
     border-top:1px solid var(--ct-line); background:var(--bg);
   }
   nav#nav button{
-    height:44px; min-height:44px; border-radius:16px; gap:7px;
-    font-size:12px; font-weight:600; color:var(--ct-mut); border-color:transparent;
+    height:44px; min-height:44px; border-radius:16px; gap:6px;
+    font-size:11.5px; font-weight:600; color:var(--ct-mut); border-color:transparent;
   }
   nav#nav button.on{background:var(--ct-chip); color:#fff; border-color:transparent;}
   .ct-tile{
@@ -905,16 +906,17 @@
   #scr-kitchen{overflow:hidden; padding:0; gap:0;}
   #scr-kitchen .k-mid{
     flex:1 1 auto; min-height:0;
-    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:0.95fr 1.05fr;
+    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:0.92fr 1.08fr 56px;
     gap:10px; padding:8px 16px 4px; align-content:stretch;
   }
   #scr-kitchen .ct-tile{padding:12px 14px;}
   #scr-kitchen .k-shop-panel.ct-tile{padding:14px 16px;}
-  #scr-kitchen #menuHero{grid-column:1 / span 2; grid-row:1;}
+  #scr-kitchen #menuHero{display:none;}
+  #scr-kitchen .k-rec-col{grid-column:1 / span 2; grid-row:1;}
   #scr-kitchen .k-exp-panel{grid-column:3; grid-row:1;}
-  #scr-kitchen .k-rec-col{grid-column:1; grid-row:2;}
-  #scr-kitchen .k-shop-panel{grid-column:2; grid-row:2;}
+  #scr-kitchen .k-shop-panel{grid-column:1 / span 2; grid-row:2;}
   #scr-kitchen .k-lamp-tile{grid-column:3; grid-row:2;}
+  #scr-kitchen .k-foot-tile{grid-column:1 / -1; grid-row:3;}
   #scr-kitchen .menu-hero{
     flex-direction:column; align-items:stretch; gap:0;
     background:transparent; border:0; border-radius:26px; padding:14px 16px;
@@ -964,23 +966,37 @@
   #scr-kitchen .k-sec h3{font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--ct-mut); font-weight:500;}
   #scr-kitchen #recipes-list{margin-top:4px; flex:0 1 auto; min-height:0; overflow:hidden;}
   #scr-kitchen #recipes-list .k-rec{
-    height:33px; min-height:33px; padding:0; border-radius:0;
+    height:32px; min-height:32px; padding:0 2px; border-radius:0;
     background:transparent; border:0; border-bottom:1px solid var(--ct-line);
   }
   #scr-kitchen #recipes-list .k-rec:last-child{border-bottom:0;}
+  #scr-kitchen #recipes-list .k-rec.today-row{
+    background:rgba(224,166,86,.16); border-radius:12px; border-bottom:0;
+    margin-bottom:2px; padding:0 8px;
+  }
+  #scr-kitchen #recipes-list .k-rec .today-badge{
+    flex:0 0 auto; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px;
+    background:rgba(255,255,255,.14); color:var(--fg); letter-spacing:.02em;
+  }
+  #scr-kitchen #recipes-list .k-rec .pill-go{
+    flex:0 0 auto; margin-left:auto; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+    height:30px; padding:0 12px; border-radius:999px; background:#f3f4f6; color:#14171b;
+    font-size:12.5px; font-weight:650; text-decoration:none; white-space:nowrap;
+  }
+  #scr-kitchen #recipes-list .k-rec .pill-go .ico{width:14px; height:14px;}
   #scr-kitchen #recipes-list .k-rec .t{font-size:14px; font-weight:600;}
   #scr-kitchen #recipes-list .k-rec .m{font-size:11.5px; color:var(--ct-mut);}
   #scr-kitchen #recipes-list .k-rec .chev{color:var(--ct-dim);}
-  #scr-kitchen #recipes-list .k-rec:nth-of-type(n+4){display:none;}
+  #scr-kitchen #recipes-list .k-rec:nth-of-type(n+6){display:none;}
   #scr-kitchen .k-rec-col{display:flex; flex-direction:column; min-height:0;}
   #scr-kitchen #recipes-more{font-size:11.5px; color:var(--ct-dim); padding-top:2px; flex:0 0 auto;}
   #scr-kitchen #shopping-list{
     flex:1 1 auto; min-height:0; overflow:hidden; margin-top:2px;
   }
   #scr-kitchen #shopping-list .todo-row{
-    height:28px; min-height:28px; font-size:13.5px; font-weight:600;
+    height:26px; min-height:26px; font-size:13.5px; font-weight:600;
   }
-  #scr-kitchen #shopping-list .todo-row:nth-of-type(n+5){display:none;}
+  #scr-kitchen #shopping-list .todo-row:nth-of-type(n+6){display:none;}
   #scr-kitchen .k-shop-panel:has(#shopping-list .todo-row) #shop-more{display:none;}
   #scr-kitchen .k-shop-panel #shop-more{font-size:11px; flex:0 0 auto; margin-top:2px;}
   #scr-kitchen .k-shopadd{
@@ -1003,15 +1019,19 @@
     min-height:30px; height:30px; font-size:12.5px; padding:0 13px; border-radius:999px;
   }
   #scr-kitchen .k-lamp-bar{height:3px; width:100%; opacity:.35;}
-  #scr-kitchen .k-foot{
-    border-top:0; padding:4px 20px 6px; min-height:40px; gap:8px;
+  #scr-kitchen .k-foot-tile.k-foot{
+    flex-direction:row; align-items:stretch; justify-content:stretch;
+    min-height:56px; max-height:56px; height:56px; border-radius:22px;
+    padding:10px 12px; gap:10px;
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr));
   }
-  #scr-kitchen .k-foot .k-btn{
-    height:36px; min-height:36px; padding:0 14px; border-radius:999px;
-    background:var(--ct-chip); border:0; color:var(--fg); font-size:12.5px; font-weight:600;
+  #scr-kitchen .k-foot-tile .k-btn{
+    height:34px; min-height:34px; padding:0 10px; border-radius:999px;
+    background:rgba(255,255,255,.07); border:0; color:var(--fg); font-size:12.5px; font-weight:600;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0;
   }
-  #scr-kitchen .k-foot .k-btn.solid{background:var(--ct-chip); color:var(--fg);}
-  #scr-kitchen .k-foot .k-btn.outline{background:var(--ct-chip); border:0;}
+  #scr-kitchen .k-foot-tile .k-btn.solid{background:rgba(255,255,255,.07); color:var(--fg);}
+  #scr-kitchen .k-foot-tile .k-btn.outline{background:rgba(255,255,255,.07); border:0;}
   #cookTimerRow .ct-chip{
     background:var(--ct-chip); border:0; color:var(--fg); font-size:12.5px;
     padding:0 13px; height:30px; border-radius:999px;
@@ -1096,11 +1116,11 @@
   }
   @media (max-width: 899px){
     #scr-kitchen .k-mid, #scr-baby .b-body{grid-template-columns:1fr 1fr;}
-    #scr-kitchen #menuHero, #scr-baby .b-lead{grid-column:1 / span 2;}
+    #scr-kitchen .k-rec-col, #scr-kitchen .k-shop-panel, #scr-baby .b-lead{grid-column:1 / span 2;}
   }
   @media (max-width: 720px){
     #scr-kitchen .k-mid, #scr-baby .b-body{grid-template-columns:1fr;}
-    #scr-kitchen #menuHero, #scr-baby .b-lead{grid-column:1;}
+    #scr-kitchen .k-rec-col, #scr-kitchen .k-shop-panel, #scr-kitchen .k-foot-tile, #scr-baby .b-lead{grid-column:1;}
   }
   .cam-zoom{
     position:fixed; inset:0; z-index:80; background:rgba(6,8,11,.92);
@@ -1218,9 +1238,7 @@
             <span class="k-lamp-bar" aria-hidden="true"><i id="lampStripFill"></i></span>
           </div>
         </div>
-      </div>
-      <div class="k-foot">
-        <div class="k-actions">
+        <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
           <a class="k-btn outline" href="scan.html?v=2026-12-23-o"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
@@ -1462,10 +1480,10 @@
   <nav id="nav">
     <button data-scr="kitchen" class="on"><span class="e"></span>Кухня</button>
     <button data-scr="baby"><span class="e"></span>Малыш</button>
-    <button data-scr="apps"><span class="e">🧩</span>Приложения</button>
-    <button data-scr="map"><span class="e">🗺️</span>Карта</button>
-    <button data-scr="storage"><span class="e">🗄️</span>Хранение</button>
-    <button data-scr="media"><span class="e">🎵</span>Медиа</button>
+    <button data-scr="apps"><span class="e"></span>Приложения</button>
+    <button data-scr="map"><span class="e"></span>Карта</button>
+    <button data-scr="storage"><span class="e"></span>Хранение</button>
+    <button data-scr="media"><span class="e"></span>Медиа</button>
     <button data-scr="settings"><span class="e"></span>Настройки</button>
   </nav>
 
@@ -1557,9 +1575,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-n"></script>
-<script src="fx.js?v=2026-12-24-n"></script>
-<script src="icons.js?v=2026-12-24-n"></script>
+<script src="mascot.js?v=2026-12-24-o"></script>
+<script src="fx.js?v=2026-12-24-o"></script>
+<script src="icons.js?v=2026-12-24-o"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -3332,6 +3350,24 @@ function renderRecipes(){
   }
   const pool = SNAP.recipes.filter(r => !(menuKey && r.k === menuKey));
   const show = pool.slice(0, 4);
+  if (menuInList) {
+    let mr = recipeRowFromKey(menuKey) || SNAP.recipes.find(x => x.k === menuKey);
+    if (mr && mr.k) {
+      const row = el("div", "k-rec today-row");
+      row.appendChild(el("span", "today-badge", "сегодня"));
+      row.appendChild(el("span", "t", esc(shortName(mr.t || mr.k))));
+      row.appendChild(el("span", "m", esc(recipeMetaLine(mr))));
+      const cookHref = "cook.html?cook=1#" + encodeURIComponent(mr.k);
+      const go = el("a", "pill-go");
+      go.href = cookHref;
+      go.innerHTML = ic("pot", "sm") + " Готовить";
+      go.addEventListener("click", (ev) => ev.stopPropagation());
+      row.appendChild(go);
+      row.title = "Открыть рецепт на сегодня";
+      row.addEventListener("click", () => { location.href = cookHref; });
+      box.appendChild(row);
+    }
+  }
   show.forEach(r => {
     const row = el("div", "k-rec");
     row.appendChild(el("span", "t", esc(shortName(r.t))));
@@ -3354,7 +3390,7 @@ function renderShopping(){
   const active = SNAP.shopping.filter(s => !s.done);
   const sc = $("#shop-count");
   if (sc) sc.textContent = String(active.length);
-  const showN = 6;
+  const showN = 5;
   let shown = 0;
   if (!SNAP.shopping.length) box.appendChild(el("div", "empty", "список пуст"));
   SNAP.shopping.forEach(s => {
@@ -4590,7 +4626,10 @@ function initWallChromeIcons(){
   if (tb) tb.innerHTML = ic("timer", "sm") + " Таймеры";
   const lamp = $("#lampStripOpen");
   if (lamp) lamp.innerHTML = ic("lamp", "sm") + " Гостиная";
-  const navIco = { kitchen: ic("fridge", "sm"), baby: ic("baby", "sm"), settings: ic("gear", "sm") };
+  const navIco = {
+    kitchen: ic("home", "sm"), baby: ic("baby", "sm"), apps: ic("apps", "sm"),
+    map: ic("map", "sm"), storage: ic("fridge", "sm"), media: ic("media", "sm"), settings: ic("gear", "sm"),
+  };
   document.querySelectorAll("#nav button").forEach(b => {
     const span = b.querySelector(".e");
     const k = b.dataset.scr;
@@ -4712,7 +4751,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-n";
+const WALL_VER = "2026-12-24-o";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
@@ -4744,9 +4783,9 @@ function refreshCamZoomImg(){
 function openCamZoom(){
   const z = $("#camZoom");
   if (!z) return;
-  refreshCamZoomImg();
   z.classList.add("on");
   z.setAttribute("aria-hidden", "false");
+  refreshCamZoomImg();
   if (camZoomIv) clearInterval(camZoomIv);
   camZoomIv = setInterval(refreshCamZoomImg, 3500);
   if (window.FX && FX.tap) FX.tap();
