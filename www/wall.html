@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-l">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-l">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-l">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-m">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -824,6 +824,237 @@
     .brand .s{display:none;}
     .pill.demo{display:none;}
   }
+
+  /* ---------- calm style (kitchen + baby boards, shared chrome) ---------- */
+  :root{
+    --bg:#0c0e11; --fg:#f1f3f6; --ct-mut:rgba(241,243,246,.56); --ct-dim:rgba(241,243,246,.34);
+    --ct-line:rgba(255,255,255,.07); --ct-chip:rgba(255,255,255,.07);
+    --chrome-top:64px; --chrome-nav:58px;
+  }
+  body{background:var(--bg); color:var(--fg);}
+  header#top{
+    gap:12px; padding:10px 20px 8px; min-height:var(--chrome-top);
+    border-bottom:1px solid var(--ct-line); background:var(--bg);
+    backdrop-filter:none;
+  }
+  .brand .logo{
+    width:34px; height:34px; border-radius:11px;
+    background:var(--ct-chip); border:0;
+    color:var(--fg); font-size:inherit;
+  }
+  .brand .t{font-size:16px; font-weight:650; letter-spacing:.01em;}
+  .brand .s{font-size:11.5px; color:var(--ct-mut); letter-spacing:0;}
+  .clock span{color:var(--ct-mut);}
+  header#top .pill{
+    background:var(--ct-chip); border:0; color:var(--fg);
+    font-size:12.5px; border-radius:999px;
+  }
+  header#top .pill.live, header#top .pill.demo,
+  header#top .pill.timeron, header#top .pill.door,
+  header#top .pill.voice, header#top .pill.guest, header#top .pill.user{
+    border:0;
+  }
+  header#top .iconbtn{
+    width:34px; height:34px; min-height:34px; border-radius:11px;
+    background:var(--ct-chip); border:0; color:var(--ct-mut); font-size:15px;
+  }
+  nav#nav{
+    height:58px; min-height:var(--chrome-nav); gap:4px; padding:0 14px 4px;
+    border-top:1px solid var(--ct-line); background:var(--bg);
+  }
+  nav#nav button{
+    height:44px; min-height:44px; border-radius:16px; gap:7px;
+    font-size:12px; font-weight:600; color:var(--ct-mut); border-color:transparent;
+  }
+  nav#nav button.on{background:var(--ct-chip); color:#fff; border-color:transparent;}
+  .ct-tile{
+    position:relative; border-radius:26px; padding:14px 16px;
+    display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+    border:1px solid var(--ct-line);
+  }
+  .ct-deco{
+    position:absolute; right:-10px; bottom:-14px; width:190px; height:190px;
+    opacity:.16; color:#fff; pointer-events:none;
+  }
+  .ct-kicker{
+    display:flex; align-items:center; gap:9px; font-size:12px; color:var(--ct-mut);
+    letter-spacing:.02em; min-width:0; flex:0 0 auto; margin-bottom:4px;
+  }
+  .ct-kicker h3{margin:0; font-size:12px; letter-spacing:.02em; text-transform:none; color:inherit; font-weight:500;}
+  .ct-kicker .n{margin-left:auto; font-size:12px; color:var(--ct-dim); font-weight:500;}
+  .ct-sq{
+    width:30px; height:30px; border-radius:10px; background:rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:center; color:#fff; flex:none;
+  }
+  .ct-sq .ico{width:17px; height:17px;}
+  .ct-warm{background:radial-gradient(120% 130% at 85% 20%, rgba(224,166,86,.42) 0%, rgba(150,104,48,.24) 34%, rgba(38,30,22,.92) 78%);}
+  .ct-blue{background:radial-gradient(120% 130% at 85% 20%, rgba(96,146,226,.42) 0%, rgba(56,94,170,.24) 36%, rgba(24,30,44,.94) 80%);}
+  .ct-red{background:radial-gradient(120% 130% at 85% 20%, rgba(226,110,92,.40) 0%, rgba(158,72,58,.22) 36%, rgba(40,24,22,.94) 80%);}
+  .ct-sage{background:radial-gradient(120% 130% at 85% 20%, rgba(106,178,150,.40) 0%, rgba(66,122,104,.22) 36%, rgba(22,32,29,.94) 80%);}
+  .ct-violet{background:radial-gradient(120% 130% at 85% 20%, rgba(150,120,220,.38) 0%, rgba(98,78,160,.22) 36%, rgba(26,24,40,.94) 80%);}
+  .ct-dim{background:radial-gradient(120% 130% at 80% 10%, rgba(120,130,146,.16) 0%, rgba(26,29,34,.92) 70%);}
+  .ct-val-mega{
+    font-size:52px; font-weight:600; letter-spacing:-.02em; line-height:1.05;
+    margin-top:auto; flex:0 0 auto;
+  }
+  .ct-val-mega::after{content:" дн"; font-size:22px; font-weight:500; color:var(--ct-mut); margin-left:4px;}
+  #alle-count.ct-val-mega::after{content:" впереди";}
+  .ct-val-lamp{font-size:34px; font-weight:600; line-height:1.1; margin-top:auto;}
+  .ct-pills-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; flex:0 0 auto;}
+  #scr-kitchen{overflow:hidden; padding:0; gap:0;}
+  #scr-kitchen .k-mid{
+    flex:1 1 auto; min-height:0;
+    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:1.08fr 1fr;
+    gap:14px; padding:10px 20px 6px; align-content:stretch;
+  }
+  #scr-kitchen #menuHero{grid-column:1 / span 2; grid-row:1;}
+  #scr-kitchen .k-exp-panel{grid-column:3; grid-row:1;}
+  #scr-kitchen .k-rec-col{grid-column:1; grid-row:2;}
+  #scr-kitchen .k-shop-panel{grid-column:2; grid-row:2;}
+  #scr-kitchen .k-lamp-tile{grid-column:3; grid-row:2;}
+  #scr-kitchen .menu-hero{
+    flex-direction:column; align-items:stretch; gap:0;
+    background:transparent; border:0; border-radius:26px; padding:14px 16px;
+  }
+  #scr-kitchen .menu-hero .mh-kick{text-transform:none; letter-spacing:0; color:inherit; font-size:12px; font-weight:500;}
+  #scr-kitchen .menu-hero .mh-title{
+    font-size:27px; font-weight:600; line-height:1.16; margin-top:auto;
+  }
+  #scr-kitchen .menu-hero .mh-meta{font-size:12.5px; color:var(--ct-mut); margin-top:5px;}
+  #scr-kitchen #menuHeroGo{
+    background:#f3f4f6; color:#14171b; border:0; height:36px; min-height:36px;
+    border-radius:999px; padding:0 16px; font-size:13.5px; font-weight:650;
+    margin-left:0;
+  }
+  #scr-kitchen .k-panel{background:transparent; border:0; padding:0; border-radius:26px;}
+  #scr-kitchen .k-exp-panel .k-chips{margin-top:8px;}
+  #scr-kitchen .k-chip{
+    height:30px; padding:0 13px; border-radius:999px; border:0;
+    background:var(--ct-chip); font-size:12.5px;
+  }
+  #scr-kitchen .k-chip.hot{background:rgba(255,120,110,.2); color:#ffc4bf;}
+  #scr-kitchen .k-chip.warn{background:rgba(255,170,90,.18); color:#ffd7ad;}
+  #scr-kitchen .k-chip.ok, #scr-kitchen .k-chip .du{color:#c7f2d8;}
+  #scr-kitchen .k-chip.ok{background:rgba(140,220,170,.16);}
+  #scr-kitchen .k-sec{margin-bottom:6px;}
+  #scr-kitchen .k-sec h3{font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--ct-mut); font-weight:500;}
+  #scr-kitchen #recipes-list{margin-top:6px; flex:1 1 auto; min-height:0; overflow:hidden;}
+  #scr-kitchen #recipes-list .k-rec{
+    height:36px; min-height:36px; padding:0; border-radius:0;
+    background:transparent; border:0; border-bottom:1px solid var(--ct-line);
+  }
+  #scr-kitchen #recipes-list .k-rec:last-child{border-bottom:0;}
+  #scr-kitchen #recipes-list .k-rec .t{font-size:14.5px; font-weight:600;}
+  #scr-kitchen #recipes-list .k-rec .m{font-size:12px; color:var(--ct-mut);}
+  #scr-kitchen #recipes-list .k-rec .chev{color:var(--ct-dim);}
+  #scr-kitchen #recipes-list .k-rec:nth-child(n+5){display:none;}
+  #scr-kitchen #recipes-more{font-size:12px; color:var(--ct-dim); padding-top:4px;}
+  #scr-kitchen #shopping-list{
+    flex:1 1 auto; min-height:0; overflow:hidden; margin-top:4px;
+  }
+  #scr-kitchen #shopping-list .todo-row{
+    height:30px; min-height:30px; font-size:14px; font-weight:600;
+  }
+  #scr-kitchen .k-shopadd input{
+    height:36px; min-height:36px; border-radius:999px;
+    background:rgba(255,255,255,.06); border:1px solid var(--ct-line);
+  }
+  #scr-kitchen .k-shopadd button{
+    width:36px; height:36px; min-height:36px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--fg); font-size:18px;
+  }
+  #scr-kitchen .k-lamp-tile .k-lamp{
+    margin:0; flex:1 1 auto; flex-direction:column; align-items:flex-start; gap:6px;
+  }
+  #scr-kitchen .k-lamp-pill{
+    max-width:none; background:var(--ct-chip); border:0; color:var(--fg);
+    min-height:30px; height:30px; font-size:12.5px; padding:0 13px; border-radius:999px;
+  }
+  #scr-kitchen .k-lamp-bar{height:3px; width:100%; opacity:.35;}
+  #scr-kitchen .k-foot{
+    border-top:0; padding:4px 20px 6px; min-height:40px; gap:8px;
+  }
+  #scr-kitchen .k-foot .k-btn{
+    height:36px; min-height:36px; padding:0 14px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--fg); font-size:12.5px; font-weight:600;
+  }
+  #scr-kitchen .k-foot .k-btn.solid{background:var(--ct-chip); color:var(--fg);}
+  #scr-kitchen .k-foot .k-btn.outline{background:var(--ct-chip); border:0;}
+  #cookTimerRow .ct-chip{
+    background:var(--ct-chip); border:0; color:var(--fg); font-size:12.5px;
+    padding:0 13px; height:30px; border-radius:999px;
+  }
+  #scr-baby{overflow:hidden; padding:0; gap:0;}
+  #scr-baby .b-top{
+    padding:6px 20px 0; min-height:28px; gap:8px;
+  }
+  #scr-baby .b-top h2{display:none;}
+  #scr-baby .b-age{
+    font-size:12px; padding:4px 10px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--ct-mut);
+  }
+  #scr-baby .b-pill{
+    font-size:12px; padding:4px 10px; height:28px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--ct-mut);
+  }
+  #scr-baby .b-pill.on{border:0; color:var(--fg);}
+  #scr-baby .b-body{
+    flex:1 1 auto; min-height:0;
+    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:1.08fr 1fr;
+    gap:14px; padding:10px 20px 6px;
+  }
+  #scr-baby .b-lead{grid-column:1 / span 2; grid-row:1; padding:14px 16px; background:transparent; border:0;}
+  #scr-baby .b-alle-tile{grid-column:3; grid-row:1;}
+  #scr-baby .b-cal-tile{grid-column:1; grid-row:2;}
+  #scr-baby .b-cam-tile{grid-column:2; grid-row:2;}
+  #scr-baby .b-dress-tile{grid-column:3; grid-row:2;}
+  #scr-baby .b-lead-k{font-size:12px; letter-spacing:0; text-transform:none; color:var(--ct-mut); margin:0;}
+  #scr-baby .dish{font-size:27px; font-weight:600; margin-top:auto;}
+  #scr-baby .b-inline.ct-tsub-line{font-size:12.5px; color:var(--ct-mut); margin-top:5px;}
+  #scr-baby .note-line{font-size:12.5px; color:var(--ct-mut);}
+  #scr-baby .tag{
+    height:30px; padding:0 13px; border-radius:999px; border:0;
+    background:rgba(255,170,90,.18); color:#ffd7ad; font-size:12.5px;
+  }
+  #scr-baby #gab-actions .actbtn{
+    height:36px; min-height:36px; border-radius:999px; font-size:13px; font-weight:650;
+    border:0; background:var(--ct-chip); color:var(--fg); flex:0 1 auto;
+  }
+  #scr-baby #btnFed.actbtn.primary{background:#f3f4f6; color:#14171b;}
+  #scr-baby .b-panel-card{background:transparent; border:0; padding:0;}
+  #scr-baby .b-sec{font-size:12px; letter-spacing:.02em; text-transform:none;}
+  #scr-baby .b-sec-link{font-size:12px; color:var(--ct-dim); margin-left:auto;}
+  #scr-baby .allergen-row{
+    height:32px; min-height:32px; border-bottom:1px solid var(--ct-line);
+  }
+  #scr-baby .allergen-row .an{font-size:14px; font-weight:600;}
+  #scr-baby .allergen-row .ast{
+    border:0; padding:0 11px; height:26px; border-radius:999px; font-size:12px;
+    display:inline-flex; align-items:center;
+  }
+  #scr-baby .allergen-row .ast.red,#scr-baby .allergen-row.red .ast{background:rgba(255,120,110,.2); color:#ffc4bf;}
+  #scr-baby .allergen-row .ast.amber,#scr-baby .allergen-row.amber .ast{background:rgba(255,170,90,.18); color:#ffd7ad;}
+  #scr-baby .bcal-row{
+    height:34px; border-bottom:1px solid var(--ct-line);
+  }
+  #scr-baby .bcal-row .day{width:62px; font-size:12px; color:var(--ct-mut);}
+  #scr-baby .bcal-row .dish{font-size:14.5px;}
+  #scr-baby .bcal-row.today{background:rgba(255,255,255,.06); border:1px solid var(--ct-line); border-radius:12px;}
+  #scr-baby .b-dress-val{font-size:14.5px; font-weight:600; margin-top:6px;}
+  #scr-baby #gab-cam{font-size:12.5px; color:var(--ct-mut); flex:1 1 auto; min-height:0; margin-top:6px;}
+  #scr-baby #gab-cam img{
+    display:block !important; width:100% !important; max-width:none !important;
+    border-radius:14px !important; max-height:110px !important;
+    object-fit:cover !important; margin-top:0 !important;
+  }
+  @media (max-width: 899px){
+    #scr-kitchen .k-mid, #scr-baby .b-body{grid-template-columns:1fr 1fr;}
+    #scr-kitchen #menuHero, #scr-baby .b-lead{grid-column:1 / span 2;}
+  }
+  @media (max-width: 720px){
+    #scr-kitchen .k-mid, #scr-baby .b-body{grid-template-columns:1fr;}
+    #scr-kitchen #menuHero, #scr-baby .b-lead{grid-column:1;}
+  }
 </style>
 </head>
 <body>
@@ -881,42 +1112,52 @@
       <div id="stock-list" class="kw-hide" aria-hidden="true"></div>
       <div id="kitchen-stats" class="kw-hide" aria-hidden="true"></div>
       <div class="k-mid">
-        <div class="k-col">
-          <div class="menu-hero" id="menuHero" hidden>
-            <div class="mh-body">
-              <div class="mh-kick">Сегодня по меню</div>
-              <div class="mh-title" id="menuHeroTitle">…</div>
-              <div class="mh-meta" id="menuHeroMeta">…</div>
-            </div>
-            <a class="k-btn solid" id="menuHeroGo" href="cook.html">Готовить</a>
+        <div class="menu-hero ct-tile ct-warm" id="menuHero" hidden>
+          <svg class="ct-deco" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zm7 13 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></svg>
+          <div class="ct-kicker"><span class="ct-sq" data-ic="pot"></span><span class="mh-kick">Сегодня по меню</span></div>
+          <div class="mh-body">
+            <div class="mh-title" id="menuHeroTitle">…</div>
+            <div class="mh-meta" id="menuHeroMeta">…</div>
           </div>
-          <div class="k-sec"><h3>Готовить сегодня</h3><span class="n" id="recipes-count">…</span></div>
+          <div class="ct-pills-row"><a class="k-btn solid" id="menuHeroGo" href="cook.html">Готовить</a></div>
+        </div>
+        <div class="k-panel k-exp-panel ct-tile ct-red">
+          <svg class="ct-deco" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+          <div class="ct-kicker"><span class="ct-sq" data-ic="fridge"></span><span>Скоро истекает</span></div>
+          <div class="ct-val-mega" id="exp-count">0</div>
+          <div class="k-chips" id="kitchen-exp-chips"></div>
+        </div>
+        <div class="k-col k-rec-col ct-tile ct-dim">
+          <div class="ct-kicker k-sec"><span class="ct-sq" data-ic="todo"></span><h3>Готовить сегодня</h3><span class="n" id="recipes-count">…</span></div>
           <div class="k-list" id="recipes-list"></div>
           <div class="k-muted" id="recipes-more"></div>
         </div>
-        <div class="k-col k-col-right">
-          <div class="k-panel k-exp-panel">
-            <div class="k-sec"><h3>Скоро истекает</h3><span class="n" id="exp-count">0</span></div>
-            <div class="k-chips" id="kitchen-exp-chips"></div>
+        <div class="k-panel k-shop-panel ct-tile ct-blue">
+          <div class="ct-kicker k-sec">
+            <span class="ct-sq" data-ic="todo"></span><h3>Список покупок</h3><span class="n" id="shop-count">…</span>
+            <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
           </div>
-          <div class="k-panel k-shop-panel">
-            <div class="k-sec">
-              <h3>Список покупок</h3>
-              <span class="n" id="shop-count">…</span>
-              <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
+          <div id="shopExtras" class="shop-extras" hidden>
+            <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
+            <select id="shopRecipe" class="ui-field" aria-label="Рецепт">
+              <option value="">без рецепта</option>
+            </select>
+          </div>
+          <div id="shopping-list"></div>
+          <div class="k-shopadd shopadd">
+            <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
+            <button id="shopAdd" type="button" title="Добавить">＋</button>
+          </div>
+          <div class="k-muted" id="shop-more"></div>
+        </div>
+        <div class="ct-tile ct-warm k-lamp-tile">
+          <div class="ct-kicker"><span class="ct-sq" data-ic="lamp"></span><span>Гостиная</span></div>
+          <div class="k-lamp">
+            <div class="ct-val-lamp k-lamp-st" id="lampStripState">…</div>
+            <div class="ct-pills-row k-lamp-actions">
+              <button type="button" class="k-lamp-pill" id="lampStripOpen"></button>
             </div>
-            <div id="shopExtras" class="shop-extras" hidden>
-              <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
-              <select id="shopRecipe" class="ui-field" aria-label="Рецепт">
-                <option value="">без рецепта</option>
-              </select>
-            </div>
-            <div id="shopping-list"></div>
-            <div class="k-shopadd shopadd">
-              <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
-              <button id="shopAdd" type="button" title="Добавить">＋</button>
-            </div>
-            <div class="k-muted" id="shop-more"></div>
+            <span class="k-lamp-bar" aria-hidden="true"><i id="lampStripFill"></i></span>
           </div>
         </div>
       </div>
@@ -925,11 +1166,6 @@
           <a class="k-btn solid" href="cook.html"></a>
           <a class="k-btn outline" href="scan.html?v=2026-12-23-o"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
-        </div>
-        <div class="k-lamp">
-          <button type="button" class="k-lamp-pill" id="lampStripOpen"></button>
-          <span class="k-lamp-st" id="lampStripState">…</span>
-          <span class="k-lamp-bar" aria-hidden="true"><i id="lampStripFill"></i></span>
         </div>
       </div>
       <div id="kitchenTimerPop" hidden>
@@ -981,54 +1217,54 @@
       <span id="next-d" class="kw-hide" aria-hidden="true">…</span>
       <span id="next-f" class="kw-hide" aria-hidden="true">…</span>
       <div class="b-body">
-        <div class="b-col">
-          <div class="b-lead">
-            <div class="b-lead-k" id="gab-day">…</div>
-            <div class="dish" id="gab-dish">…</div>
-            <div class="dish-sub" id="gab-tags"></div>
-            <div class="b-inline">
-              <span class="b-amt" id="gab-amt"></span>
-              <span id="gab-phase-slot"></span>
-            </div>
-            <div class="note-line" id="gab-note"></div>
-            <div class="gab-actions" id="gab-actions">
-              <button class="actbtn primary" id="btnFed">Покормили</button>
-              <button class="actbtn outline" id="btnSleepGab">Спит</button>
-              <button class="actbtn outline" id="btnReaction" type="button">Реакция</button>
-            </div>
+        <div class="b-lead ct-tile ct-warm">
+          <svg class="ct-deco" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zm7 13 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></svg>
+          <div class="ct-kicker b-lead-k-wrap"><span class="ct-sq" data-ic="baby"></span><span class="b-lead-k" id="gab-day">…</span></div>
+          <div class="dish" id="gab-dish">…</div>
+          <div class="b-inline ct-tsub-line">
+            <span class="b-amt" id="gab-amt"></span>
+            <span id="gab-phase-slot"></span>
           </div>
-          <div class="b-sec-row">
-            <h3 class="b-sec">Дальше</h3>
+          <div class="dish-sub ct-pills-row" id="gab-tags"></div>
+          <div class="note-line" id="gab-note"></div>
+          <div class="gab-actions ct-pills-row" id="gab-actions">
+            <button class="actbtn primary" id="btnFed">Покормили</button>
+            <button class="actbtn outline" id="btnSleepGab">Спит</button>
+            <button class="actbtn outline" id="btnReaction" type="button">Реакция</button>
+          </div>
+        </div>
+        <div class="b-panel-card ct-tile ct-red b-alle-tile">
+          <svg class="ct-deco" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+          <div class="ct-kicker"><span class="ct-sq" data-ic="timer"></span><h3 class="b-sec">Аллергены</h3></div>
+          <div class="ct-val-mega ct-val-alle" id="alle-count">0</div>
+          <div id="alle-list"></div>
+        </div>
+        <div class="b-panel-card b-kv-cal ct-tile ct-dim b-cal-tile">
+          <div class="b-sec-row ct-kicker">
+            <span class="ct-sq" data-ic="todo"></span><h3 class="b-sec">Дальше</h3>
             <button type="button" class="b-sec-link" id="calToggle">весь календарь →</button>
           </div>
-          <div class="b-panel-card b-kv-cal">
-            <div id="gab-cal"></div>
-          </div>
-          <div class="b-kv-row b-kv-dup"><span class="b-kv-lbl">Следующий новый продукт</span><span class="b-kv-val" id="next-new-val">…</span></div>
-          <div class="b-kv-row b-kv-dup"><span class="b-kv-lbl">Следующий аллерген</span><span class="b-kv-val" id="next-allergen-val">…</span></div>
+          <div id="gab-cal"></div>
         </div>
-        <div class="b-col">
-          <div class="b-panel-card">
-            <div class="b-sec-row">
-              <h3 class="b-sec">Аллергены</h3>
-              <span class="n" id="alle-count">0</span>
-            </div>
-            <div id="alle-list"></div>
-          </div>
-          <div class="b-kv-reaction-wrap">
-            <button type="button" class="b-kv-btn" id="btnReactionRow">
-              <span class="b-kv-lbl">Реакция</span>
-              <span class="b-kv-val" id="gab-reaction-val">…</span>
-            </button>
-          </div>
-          <div class="b-panel-card b-note-card">
-            <span class="b-note-line" id="gab-dress-val">…</span>
-            <span class="b-note-line" id="gab-cam">…</span>
-          </div>
-          <span id="gab-next-allergen-pct" class="kw-hide" aria-hidden="true">…</span>
-          <span id="gab-next-allergen-d" class="kw-hide" aria-hidden="true">…</span>
-          <span id="gab-dress" class="kw-hide" aria-hidden="true">…</span>
+        <div class="ct-tile ct-violet b-cam-tile">
+          <div class="ct-kicker"><span class="ct-sq" data-ic="camera"></span><span>Камера Tapo</span></div>
+          <div id="gab-cam" class="gab-cam-wrap">…</div>
         </div>
+        <div class="ct-tile ct-sage b-dress-tile">
+          <div class="ct-kicker"><span class="ct-sq" data-ic="todo"></span><span>Одежда</span></div>
+          <div class="b-dress-val" id="gab-dress-val">…</div>
+        </div>
+        <div class="b-kv-row b-kv-dup"><span class="b-kv-lbl">Следующий новый продукт</span><span class="b-kv-val" id="next-new-val">…</span></div>
+        <div class="b-kv-row b-kv-dup"><span class="b-kv-lbl">Следующий аллерген</span><span class="b-kv-val" id="next-allergen-val">…</span></div>
+        <div class="b-kv-reaction-wrap">
+          <button type="button" class="b-kv-btn" id="btnReactionRow">
+            <span class="b-kv-lbl">Реакция</span>
+            <span class="b-kv-val" id="gab-reaction-val">…</span>
+          </button>
+        </div>
+        <span id="gab-next-allergen-pct" class="kw-hide" aria-hidden="true">…</span>
+        <span id="gab-next-allergen-d" class="kw-hide" aria-hidden="true">…</span>
+        <span id="gab-dress" class="kw-hide" aria-hidden="true">…</span>
       </div>
       <div id="babyReactionSheet" hidden>
         <div class="baby-rx-box">
@@ -1261,9 +1497,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-l"></script>
-<script src="fx.js?v=2026-12-24-l"></script>
-<script src="icons.js?v=2026-12-24-l"></script>
+<script src="mascot.js?v=2026-12-24-m"></script>
+<script src="fx.js?v=2026-12-24-m"></script>
+<script src="icons.js?v=2026-12-24-m"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2662,6 +2898,8 @@ function show(scr, opts){
   mascotAwake = false;
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
+  const brandT = document.querySelector("#top .brand .t");
+  if (brandT && (scr === "baby" || scr === "kitchen")) brandT.textContent = scr === "baby" ? "ГАБРИЭЛА" : "КУХНЯ";
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
   if (scr === "storage") { const f = $("#storageFrame"); if (f && !opts.keepFrame) f.src = "storage.html"; }
   if (scr === "media") renderMedia();
@@ -4273,7 +4511,17 @@ function syncFxBtn(){
   b.title = on ? "Звук и вибрация включены" : "Звук и вибрация выключены";
 }
 function initWallChromeIcons(){
-  const cookBtn = document.querySelector('a.k-btn.solid[href="cook.html"]');
+  const logo = document.querySelector("#top .brand .logo");
+  if (logo && !logo.dataset.iconed) {
+    logo.textContent = "";
+    logo.innerHTML = ic("pot", "sm");
+    logo.dataset.iconed = "1";
+  }
+  document.querySelectorAll("[data-ic]").forEach(el => {
+    const n = el.dataset.ic;
+    if (n && !el.dataset.filled) { el.innerHTML = ic(n, "sm"); el.dataset.filled = "1"; }
+  });
+  const cookBtn = document.querySelector('.k-foot a.k-btn.solid[href="cook.html"]');
   if (cookBtn) cookBtn.innerHTML = ic("hat", "sm") + " Поварёнок";
   const scanBtn = document.querySelector('a.k-btn.outline[href^="scan.html"]');
   if (scanBtn) scanBtn.innerHTML = ic("scan", "sm") + " Сканер";
@@ -4403,7 +4651,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-l";
+const WALL_VER = "2026-12-24-m";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
