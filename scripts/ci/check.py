@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-23-z"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-a"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
@@ -1078,6 +1078,32 @@ def check_cook_state() -> list[str]:
     return errors
 
 
+def check_cook_vision() -> list[str]:
+    """Cook readiness vision: script, HA package, cook.html UI, voice check_ready."""
+    errors: list[str] = []
+    for rel in ("scripts/cook_vision.py", "packages/kitchen_cook_vision.yaml"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    pkg = PACKAGES / "kitchen_cook_vision.yaml"
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        if "kitchen_cookready_5a9d2f7c4e18" not in text:
+            errors.append("packages/kitchen_cook_vision.yaml: webhook id missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("COOK_VISION_WH", "cookReadinessCheck", "cookVisionShow", "check_ready"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook vision)")
+    voice = PACKAGES / "kitchen_cook_voice_cmds.yaml"
+    if voice.is_file():
+        if "kitchen_cook_voice_check_ready" not in voice.read_text(encoding="utf-8"):
+            errors.append("packages/kitchen_cook_voice_cmds.yaml: kitchen_cook_voice_check_ready missing")
+    cmd_py = SCRIPTS / "cook_cmd.py"
+    if cmd_py.is_file():
+        if "check_ready" not in cmd_py.read_text(encoding="utf-8"):
+            errors.append("scripts/cook_cmd.py: check_ready missing")
+    return errors
+
+
 def check_cook_voice_cmds() -> list[str]:
     """Cook overlay voice commands: mailbox script, HA package, cook.html poller."""
     errors: list[str] = []
@@ -1245,6 +1271,7 @@ CHECKS = [
     ("cook-timers", check_cook_timers),
     ("cook-state", check_cook_state),
     ("cook-voice-cmds", check_cook_voice_cmds),
+    ("cook-vision", check_cook_vision),
     ("cook-assistant", check_cook_assistant),
     ("scale-step-text", check_scale_step_text),
     ("staples-batches", check_staples_batches),

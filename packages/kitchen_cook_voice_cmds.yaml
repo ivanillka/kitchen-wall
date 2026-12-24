@@ -82,3 +82,21 @@ automation:
         data:
           cmd: cancel_timer
       - set_conversation_response: "Таймеры убраны."
+
+  - alias: "Voice: cook is it ready"
+    id: kitchen_cook_voice_check_ready
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - это готово
+          - это уже готово
+          - уже готово
+          - готово ли
+          - проверь готовность
+          - проверь готово ли
+    actions:
+      - action: shell_command.kitchen_cook_cmd
+        data:
+          cmd: check_ready
+      - set_conversation_response: "Смотрю."
