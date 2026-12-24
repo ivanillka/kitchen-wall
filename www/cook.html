@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-24-c">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-d">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-c">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-d">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-d">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -990,7 +990,7 @@ function publishCookState(active){
         step: cook.step,
         total: st.length,
         active: active ? 1 : 0,
-        use: cookStepUseText,
+        use: String(cookStepUseText || '').replace(/\.+$/, ''),
       }),
     }).catch(() => {});
   } catch (e) {}
@@ -2052,8 +2052,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-24-c"></script>
-<script src="fx.js?v=2026-12-24-c"></script>
+<script src="mascot.js?v=2026-12-24-d"></script>
+<script src="fx.js?v=2026-12-24-d"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
