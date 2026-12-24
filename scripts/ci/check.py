@@ -799,6 +799,11 @@ def check_cook_assistant() -> list[str]:
         "cookTouch",
         "cookSwipeEnd",
         "cookSilenceRingingTimers",
+        "kw_cook_used",
+        "scaleStepText",
+        "cookServMinus",
+        "cookServPlus",
+        "usechip.used",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
@@ -808,6 +813,59 @@ def check_cook_assistant() -> list[str]:
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
     if "cook.html?cook=1#" not in wall:
         errors.append("www/wall.html: cook.html?cook=1# missing (cook resume link)")
+    return errors
+
+
+def check_scale_step_text() -> list[str]:
+    """Step text scaling must not touch oven temps; food units need a word boundary."""
+    errors: list[str] = []
+    cook_path = WWW / "cook.html"
+    cook = cook_path.read_text(encoding="utf-8")
+    if "(?![а-яa-z])" not in cook:
+        errors.append("www/cook.html: scaleStepText food-unit boundary (?![а-яa-z]) missing")
+    m = re.search(r"const FOOD_UNIT_RE = '([^']+)'", cook)
+    if not m:
+        errors.append("www/cook.html: FOOD_UNIT_RE missing")
+    elif m.group(1).startswith("(?:г|"):
+        errors.append("www/cook.html: FOOD_UNIT_RE must list кг/мл before bare г/л")
+    if "state.servings>=12" not in cook.replace(" ", ""):
+        errors.append("www/cook.html: recipe servings + must cap at 12 like cook overlay")
+    start = cook.find("const FOOD_UNIT_RE")
+    end = cook.find("function recipeHasScalableQty", start)
+    if start < 0 or end < 0:
+        errors.append("www/cook.html: could not extract scaleStepText block")
+        return errors
+    snippet = cook[start:end]
+    node = shutil.which("node")
+    if not node:
+        return errors
+    js = (
+        "const state = { servings: 2 };\n"
+        + snippet
+        + """
+function assert(cond, msg){ if(!cond) throw new Error(msg); }
+let t = scaleStepText('Разогрей духовку до 180 градусов');
+assert(t.includes('180'), 'scaled oven temp: ' + t);
+assert(!t.includes('360'), 'scaled oven temp: ' + t);
+t = scaleStepText('Выпекайте при 200 градусах 25 минут');
+assert(t.includes('200 градусах'), 'scaled temp in case: ' + t);
+t = scaleStepText('Добавьте 2 стакана молока и 50 г масла');
+assert(t.includes('4 стакана'), 'cup plural: ' + t);
+assert(t.includes('100 г'), 'grams: ' + t);
+t = scaleStepText('3 стакана воды');
+assert(t.includes('6 стаканов'), 'cup genitive plural: ' + t);
+"""
+    )
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as fh:
+        fh.write(js)
+        tmp = fh.name
+    try:
+        res = sh(node, tmp)
+        if res.returncode != 0:
+            msg = (res.stderr or res.stdout or "scaleStepText test failed").strip().splitlines()
+            errors.append(f"scaleStepText: {msg[-1] if msg else 'failed'}")
+    finally:
+        os.unlink(tmp)
     return errors
 
 
@@ -1063,6 +1121,7 @@ CHECKS = [
     ("cook-timers", check_cook_timers),
     ("cook-voice-cmds", check_cook_voice_cmds),
     ("cook-assistant", check_cook_assistant),
+    ("scale-step-text", check_scale_step_text),
     ("staples-batches", check_staples_batches),
 ]
 
