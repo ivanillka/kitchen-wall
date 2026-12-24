@@ -954,6 +954,56 @@ def check_cook_timers() -> list[str]:
     return errors
 
 
+def check_cook_state() -> list[str]:
+    """Cook overlay step state: script, HA package, cook.html publisher, wall one-tap cook."""
+    errors: list[str] = []
+    for rel in ("scripts/cook_state.py", "packages/kitchen_cook_state.yaml"):
+        if not (ROOT / rel).is_file():
+            errors.append(f"{rel}: missing")
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("COOK_STATE_WH", "publishCookState"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cook state)")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("cook.html?cook=1#", "cook-go"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (cook state)")
+    pkg = PACKAGES / "kitchen_cook_state.yaml"
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_cook_step", "kitchen_cook_state_webhook"):
+            if needle not in text:
+                errors.append(f"packages/kitchen_cook_state.yaml: {needle} missing")
+    script = SCRIPTS / "cook_state.py"
+    if script.is_file():
+        with tempfile.TemporaryDirectory() as td:
+            out = pathlib.Path(td) / "cook_state.json"
+            env = {**os.environ, "COOK_STATE_OUT": str(out)}
+            dish_b64 = base64.b64encode("борщ".encode()).decode()
+            r = subprocess.run(
+                [sys.executable, str(script), "borsch", dish_b64, "2", "8", "1"],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if r.returncode != 0:
+                errors.append("scripts/cook_state.py: write failed")
+            elif not out.is_file():
+                errors.append("scripts/cook_state.py: did not create output")
+            else:
+                try:
+                    data = json.loads(out.read_text(encoding="utf-8"))
+                except json.JSONDecodeError:
+                    errors.append("scripts/cook_state.py: invalid json output")
+                    data = {}
+                if data.get("key") != "borsch" or data.get("dish") != "борщ":
+                    errors.append("scripts/cook_state.py: key/dish mismatch")
+                if data.get("step") != 2 or data.get("total") != 8 or data.get("active") is not True:
+                    errors.append("scripts/cook_state.py: step/total/active mismatch")
+    return errors
+
+
 def check_cook_voice_cmds() -> list[str]:
     """Cook overlay voice commands: mailbox script, HA package, cook.html poller."""
     errors: list[str] = []
@@ -1119,6 +1169,7 @@ CHECKS = [
     ("shop-tags", check_shop_tags),
     ("cooking-mode", check_cooking_mode),
     ("cook-timers", check_cook_timers),
+    ("cook-state", check_cook_state),
     ("cook-voice-cmds", check_cook_voice_cmds),
     ("cook-assistant", check_cook_assistant),
     ("scale-step-text", check_scale_step_text),
