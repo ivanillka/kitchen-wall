@@ -3073,6 +3073,36 @@ function noticeInit(){
 function toast(msg){
   Notice.push({ kind: "info", title: String(msg), ttl: 2600, silent: true, journal: false });
 }
+const AUDIT_NOTIFY_KEY = "kw_audit_notified";
+async function loadStockAudit(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try{
+    const j = await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j || !Array.isArray(j.missing) || !j.missing.length) return;
+    const d = new Date();
+    const dayKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    try { if (localStorage.getItem(AUDIT_NOTIFY_KEY) === dayKey) return; localStorage.setItem(AUDIT_NOTIFY_KEY, dayKey); } catch(e){}
+    const c = j.counts || {};
+    const parts = [];
+    if (c.name) parts.push(c.name + " без имени");
+    if (c.group) parts.push(c.group + " без группы");
+    if (c.expiry) parts.push(c.expiry + " без срока");
+    else if (c.days) parts.push(c.days + " без срока хранения");
+    const text = parts.length ? parts.join(" · ") : (j.missing.length + " позиций ждут ввода");
+    if (typeof Notice !== "undefined" && Notice.push){
+      Notice.push({
+        kind: "info", icon: "todo",
+        title: "Аудит склада: " + j.missing.length + " товаров без данных",
+        text: text,
+        key: "stock-audit", ttl: 14000, journal: true,
+        actions: [
+          { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
+          { label: "Позже", fn: () => {} }
+        ]
+      });
+    }
+  }catch(e){}
+}
 
 /* ---------- mascot companion (wall-only bubble / voice / cards) ---------- */
 let mascotAwake = false;
@@ -5129,6 +5159,8 @@ noticeInit();
 show("kitchen");
 modePill();
 loadLive();
+loadStockAudit();
+setInterval(loadStockAudit, 900000);
 loadCooking();
 setInterval(loadCooking, 15000);
 loadBaby();

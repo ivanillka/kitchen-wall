@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v27</title>
+<title>Сканер v28</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -136,10 +136,22 @@
   #camMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
   #camHint{padding:8px 14px;border-radius:999px;background:rgba(10,12,16,.55);color:#fff;font-size:14px;text-align:center}
   #camSub{color:#fff;font-size:12px;opacity:.85;margin-top:4px;text-align:center;text-shadow:0 1px 2px #000;max-width:100%}
+  body.audit-on > *:not(#auditCard){display:none !important}
+  body.audit-on #auditCard{display:block !important}
+  #auditCard{position:fixed;inset:12px 12px max(12px, env(safe-area-inset-bottom));z-index:500;max-height:none;border-radius:20px;border:1px solid var(--line);overflow-y:auto}
+  #auditCard .audit-title{font-size:20px;font-weight:700;margin:0 36px 4px 0}
+  #auditCard .audit-counter{font-size:13px;color:var(--muted);margin-bottom:12px}
+  #auditCard .audit-done{text-align:center;padding:24px 8px;font-size:18px;color:var(--ok);font-weight:600}
+  #auditCard .audit-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  #auditCard .audit-actions .btn{width:100%}
+  #auditCard .audit-actions .ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+  #auditCard .audit-groups{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  #auditCard .audit-groups .chip.sel{border-color:var(--accent);background:var(--accent-ts)}
+  #auditCard .audit-err{font-size:14px;color:var(--bad);margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v27 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v28 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -183,6 +195,28 @@
 <div class="chips" id="recent" hidden></div>
 
 <datalist id="prodnames"></datalist>
+
+<div class="stock" id="auditCard" hidden aria-hidden="true">
+  <button class="xclose" id="auditClose" type="button" aria-label="Закрыть">✕</button>
+  <div class="audit-title">Аудит склада</div>
+  <div class="audit-counter" id="auditCounter">…</div>
+  <div class="cardHead" style="margin-top:8px">
+    <div>
+      <div class="pname" id="auditName">…</div>
+      <div class="facts" id="auditFacts"></div>
+    </div>
+  </div>
+  <div id="auditFields"></div>
+  <div class="audit-err" id="auditErr" hidden></div>
+  <div class="audit-actions" id="auditActions">
+    <button class="btn primary" id="auditSave" type="button">Сохранить и дальше</button>
+    <button class="btn ghost" id="auditSkip" type="button">Пропустить</button>
+  </div>
+  <div id="auditDone" hidden>
+    <div class="audit-done">Все товары заполнены ✓</div>
+    <button class="btn primary" id="auditFinish" type="button">Закрыть</button>
+  </div>
+</div>
 
 <div class="stock" id="stock">
   <button class="xclose" id="xclose" type="button" aria-label="Закрыть">✕</button>
@@ -2001,8 +2035,173 @@ document.addEventListener('click', e => {
   closeSheet();
 });
 
+const AUDIT_GROUPS = [
+  { id: 1, name: "Молочное и яйца" },
+  { id: 2, name: "Мясо и рыба" },
+  { id: 3, name: "Овощи и зелень" },
+  { id: 4, name: "Фрукты и цитрус" },
+  { id: 5, name: "Соусы и приправы" },
+  { id: 6, name: "Специи и соль" },
+  { id: 7, name: "Бакалея и макароны" },
+  { id: 8, name: "Масла" },
+  { id: 9, name: "Сладкое и напитки" },
+  { id: 10, name: "Консервы и заготовки" },
+  { id: 11, name: "Прочее" }
+];
+const AUDIT_FIX_HOOK = "/api/webhook/kitchen_product_fix_87c2e4b6f1d9";
+let auditQueue = [];
+let auditIdx = 0;
+const auditSolved = new Set();
+let auditSelGroup = 11;
+
+function auditExit(){
+  document.body.classList.remove("audit-on");
+  const ac = $("auditCard");
+  ac.hidden = true;
+  ac.setAttribute("aria-hidden", "true");
+  history.replaceState(null, "", "scan.html");
+}
+function auditShowDone(){
+  $("auditFields").innerHTML = "";
+  $("auditActions").hidden = true;
+  $("auditDone").hidden = false;
+  $("auditCounter").textContent = "Готово";
+}
+function auditFmtFacts(item){
+  const bits = [];
+  if (item.stock > 0) bits.push("в запасе " + item.stock + " шт");
+  if (item.due) bits.push("до " + item.due);
+  return bits.join(" · ") || "нет в запасе";
+}
+function auditRender(){
+  const total = auditQueue.length;
+  if (auditIdx >= total){
+    auditShowDone();
+    return;
+  }
+  $("auditDone").hidden = true;
+  $("auditActions").hidden = false;
+  $("auditErr").hidden = true;
+  const item = auditQueue[auditIdx];
+  $("auditCounter").textContent = (auditIdx + 1) + " из " + total;
+  const disp = looksLikeBarcodeName(item.name) ? ("Товар " + (item.barcode || item.name)) : (item.name || ("Товар " + item.barcode));
+  $("auditName").textContent = disp;
+  $("auditFacts").textContent = auditFmtFacts(item);
+  const fields = $("auditFields");
+  fields.innerHTML = "";
+  const what = item.what || [];
+  if (what.includes("name")){
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = "Название";
+    const inp = document.createElement("input"); inp.id = "auditNameIn"; inp.value = looksLikeBarcodeName(item.name) ? "" : (item.name || "");
+    fields.appendChild(lbl); fields.appendChild(inp);
+  }
+  if (what.includes("group")){
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = "Группа";
+    const row = document.createElement("div"); row.className = "audit-groups";
+    auditSelGroup = 11;
+    AUDIT_GROUPS.forEach(g => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip";
+      b.textContent = g.name;
+      b.dataset.gid = String(g.id);
+      b.onclick = () => {
+        auditSelGroup = g.id;
+        row.querySelectorAll(".chip").forEach(c => c.classList.toggle("sel", +c.dataset.gid === g.id));
+      };
+      row.appendChild(b);
+    });
+    fields.appendChild(lbl); fields.appendChild(row);
+  }
+  if (what.includes("days")){
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = "Срок хранения (дней)";
+    const inp = document.createElement("input"); inp.id = "auditDaysIn"; inp.type = "number"; inp.min = "1"; inp.value = "7";
+    fields.appendChild(lbl); fields.appendChild(inp);
+  }
+  if (what.includes("kcal")){
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = "ккал/100 г";
+    const inp = document.createElement("input"); inp.id = "auditKcalIn"; inp.type = "number"; inp.min = "0"; inp.step = "1";
+    fields.appendChild(lbl); fields.appendChild(inp);
+  }
+  if (what.includes("expiry") && !what.includes("days")){
+    const note = document.createElement("div"); note.className = "lbl"; note.textContent = "Срок годности на складе: отредактируйте в сканере после сохранения карточки";
+    fields.appendChild(note);
+  }
+}
+async function pollProductFix(started, pid){
+  for (let i = 0; i < 28; i++){
+    await new Promise(r => setTimeout(r, 350));
+    try{
+      const j = await (await fetch("/local/kitchen/product_fix.json?ts=" + Date.now(), { cache: "no-store" })).json();
+      if (j && j.ts && tsMs(j) >= started - 1500 && j.id === pid && j.ok) return j;
+      if (j && j.ts && tsMs(j) >= started - 1500 && j.id === pid && j.ok === false) return j;
+    }catch(e){}
+  }
+  return null;
+}
+async function auditSave(){
+  const item = auditQueue[auditIdx];
+  if (!item) return;
+  const what = item.what || [];
+  const body = { id: item.id };
+  const ni = $("auditNameIn");
+  if (what.includes("name") && ni){
+    const nv = (ni.value || "").trim();
+    if (!nv){ $("auditErr").textContent = "Введите название"; $("auditErr").hidden = false; return; }
+    body.name = nv;
+  }
+  if (what.includes("group")) body.group_id = auditSelGroup;
+  const di = $("auditDaysIn");
+  if (what.includes("days") && di) body.days = parseInt(di.value, 10) || 0;
+  const ki = $("auditKcalIn");
+  if (what.includes("kcal") && ki && ki.value !== "") body.calories = parseFloat(ki.value);
+  $("auditSave").disabled = true;
+  $("auditErr").hidden = true;
+  const started = Date.now();
+  try{
+    await fetch(AUDIT_FIX_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await pollProductFix(started, item.id);
+    if (!out || !out.ok){
+      $("auditErr").textContent = (out && out.error) ? out.error : "Сохранение не подтвердилось";
+      $("auditErr").hidden = false;
+      $("auditSave").disabled = false;
+      return;
+    }
+    auditSolved.add(item.id);
+    auditIdx++;
+    $("auditSave").disabled = false;
+    auditRender();
+    if (window.FX && FX.ok) FX.ok();
+  }catch(e){
+    $("auditErr").textContent = String(e.message || e);
+    $("auditErr").hidden = false;
+    $("auditSave").disabled = false;
+  }
+}
+function auditSkip(){
+  auditIdx++;
+  auditRender();
+}
+async function initAuditMode(){
+  if (!/audit=1/.test(location.search)) return;
+  try{
+    const j = await (await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" })).json();
+    auditQueue = (j.missing || []).filter(m => !auditSolved.has(m.id));
+    auditIdx = 0;
+  }catch(e){ auditQueue = []; }
+  document.body.classList.add("audit-on");
+  const ac = $("auditCard");
+  ac.hidden = false;
+  ac.setAttribute("aria-hidden", "false");
+  if (!auditQueue.length) auditShowDone();
+  else auditRender();
+  $("auditClose").onclick = auditExit;
+  $("auditFinish").onclick = auditExit;
+  $("auditSave").onclick = () => auditSave();
+  $("auditSkip").onclick = () => auditSkip();
+}
+
 loadProducts().then(async () => {
   applyScanDeepLink();
+  await initAuditMode();
   restoreScanState();
   initFridgeScanMode();
   // reopen yesterday's half-filled sheet after a reload / a jump to another page (max 2 hours old)
