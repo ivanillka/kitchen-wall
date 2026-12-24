@@ -204,6 +204,7 @@
     <input id="sname" list="prodnames" placeholder="например, Творог" autocomplete="off">
     <button class="btn" id="sphoto" type="button" style="margin-top:8px;padding:13px;font-size:15px">📷 Распознать по фото</button>
     <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">наведите на упаковку — инфо с этикетки подставится сама</div>
+    <div class="sres" id="snameMsg"></div>
     <div id="unitWrap" hidden>
       <div class="lbl">Единица</div>
       <div class="chips" id="unitChips">
@@ -963,6 +964,7 @@ async function openSheet(prod, nameOverride, code, off){
   updDueIn();
   if (typeof saveScanDraft === 'function') saveScanDraft();
   $('sres').textContent = ''; $('sres').className = 'sres';
+  const snm = $('snameMsg'); if (snm){ snm.textContent = ''; snm.className = 'sres'; }
   const st0 = prod && stockOf(prod);
   if (st0 && st0.a > 0) $('sqty').value = st0.a;
   else if (prod && productKind(prod) === "bulk") $('sqty').value = bulkStep(prod);
@@ -1284,19 +1286,54 @@ function applyVisionExtras(v){
   if (v.expires){ $('sexp').value = v.expires; updDueIn(); }
   if (v.brand) $('sheetFacts').textContent = 'С фото: ' + v.brand + (v.expires ? ' · годен ' + fmtDue(v.expires) : '');
 }
+function sheetVisionMsg(text, kind){
+  const snm = $('snameMsg');
+  if (!snm || $('nameWrap').hidden) return;
+  snm.textContent = text || '';
+  snm.className = 'sres' + (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : ''));
+}
 function applyVision(nm, keepCode, stayInSheet, v){
   nm = (nm || '').trim();
   const p = BY_NAME[nm.toLowerCase()];
   if (p){ $('status').textContent = 'Похоже на: ' + p.name; openSheet(p, null, keepCode); return; }
   if (stayInSheet){
     $('sname').value = nm;
-    $('status').textContent = 'Похоже на: ' + (nm || 'новый продукт') + ' — проверьте название';
+    const msg = 'Похоже на: ' + (nm || 'новый продукт') + ', проверьте название';
+    $('status').textContent = msg;
+    sheetVisionMsg(msg, 'ok');
+    try{ $('sname').focus(); }catch(e){}
     applyVisionExtras(v);
     return;
   }
   $('status').textContent = 'Похоже на: ' + (nm || 'новый продукт');
   openSheet(null, nm, keepCode);
   applyVisionExtras(v);
+  const msg2 = 'Похоже на: ' + (nm || 'новый продукт') + ', проверьте название';
+  sheetVisionMsg(msg2, 'ok');
+  try{ $('sname').focus(); }catch(e){}
+}
+
+const VISION_B64_MAX = 90000;
+const VISION_SIZES = [512, 448, 384, 320, 288, 256];
+const VISION_QUALITIES = [0.6, 0.5, 0.4, 0.3, 0.25];
+function encodeVisionJpegB64(img){
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  let fallback = '';
+  for (let si = 0; si < VISION_SIZES.length; si++){
+    const maxSide = VISION_SIZES[si];
+    const s = Math.min(1, maxSide / Math.max(iw, ih));
+    canvas.width = Math.max(1, Math.round(iw * s));
+    canvas.height = Math.max(1, Math.round(ih * s));
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (let qi = 0; qi < VISION_QUALITIES.length; qi++){
+      const b64 = canvas.toDataURL('image/jpeg', VISION_QUALITIES[qi]).split(',')[1];
+      fallback = b64;
+      if (b64.length <= VISION_B64_MAX) return b64;
+    }
+  }
+  return fallback;
 }
 
 $('vpfile').onchange = async (ev) => {
@@ -1306,16 +1343,12 @@ $('vpfile').onchange = async (ev) => {
   const keepCode = lastCode;
   const stayInSheet = $('stock').classList.contains('on') && !current;
   $('status').textContent = 'Смотрю фото…';
+  sheetVisionMsg('Смотрю фото…', '');
   try{
     const url = URL.createObjectURL(f);
     const img = await loadImage(url);
     URL.revokeObjectURL(url);
-    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-    const s = Math.min(1, 512 / Math.max(iw, ih));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(iw*s)); c.height = Math.max(1, Math.round(ih*s));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const b64 = c.toDataURL('image/jpeg', 0.6).split(',')[1];
+    const b64 = encodeVisionJpegB64(img);
     const started = Date.now();
     await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
     let v = null;
@@ -1326,10 +1359,25 @@ $('vpfile').onchange = async (ev) => {
         if (j && j.ts && tsMs(j) >= started - 3000){ v = j; break; }
       }catch(e){}
     }
-    if (!v || !v.ok){ $('status').textContent = 'Не удалось распознать — впишите название вручную.'; if (!stayInSheet) openSheet(null, '', keepCode); return; }
+    if (!v){
+      const msg = 'Распознавание не ответило: впишите название вручную';
+      $('status').textContent = msg;
+      sheetVisionMsg(msg, 'err');
+      if (!stayInSheet) openSheet(null, '', keepCode);
+      return;
+    }
+    if (!v.ok){
+      const msg = 'Не удалось распознать: впишите название вручную.';
+      $('status').textContent = msg;
+      sheetVisionMsg(msg, 'err');
+      if (!stayInSheet) openSheet(null, '', keepCode);
+      return;
+    }
     applyVision(v.name || '', keepCode, stayInSheet, v);
   }catch(e){
-    $('status').textContent = 'Фото не прочитано: ' + (e.message || e);
+    const msg = 'Фото не прочитано: ' + (e.message || e);
+    $('status').textContent = msg;
+    sheetVisionMsg(msg, 'err');
   }
 };
 
@@ -1495,6 +1543,21 @@ async function saveStock(openMode, opts){
   clearTimeout(closeTimer);
   clearTimeout(afterHideTimer);
   if (!opts.keepAfter) $('after').hidden = true;
+  if (!current && !openMode){
+    const nm = ($('sname').value || '').trim();
+    if (nm === '' || /^\d{8,14}$/.test(nm)){
+      let pref = nm || ('Товар ' + (lastCode || ''));
+      if (/^\d{8,14}$/.test(nm)) pref = 'Товар ' + nm;
+      $('sname').value = pref;
+      const guardMsg = 'Впишите название: сейчас это только штрихкод';
+      const res0 = $('sres');
+      res0.textContent = guardMsg; res0.className = 'sres err';
+      sheetVisionMsg(guardMsg, 'err');
+      try{ $('sname').focus(); }catch(e){}
+      if(window.FX && FX.err) FX.err();
+      return;
+    }
+  }
   const name = currentName();
   const exp = $('sexp').value || '';
   const res = $('sres');
@@ -1523,7 +1586,7 @@ async function saveStock(openMode, opts){
       loadExpiring();
       let msg = openMode
         ? 'открыто · годен до ' + (out.due ? fmtDue(out.due) : '-')
-        : '✓ ' + barcodeName(out.name) + ' +' + amount + (stockOf(current) ? ' · в запасе ' + stockOf(current).a : ' → в запасе');
+        : '✓ ' + barcodeName(out.name) + ' +' + amount + ' → в запасе';
       if (!openMode && openToggleOn){
         const bc = String(lastCode || (current && current.b && current.b[0]) || '');
         try{

@@ -837,6 +837,9 @@ def check_scan_flow() -> list[str]:
         ('id="afterRes"', "after-panel result line missing"),
         ('id="actAddPrimary"', "actAddPrimary wide add button missing"),
         ("function barcodeName", "barcodeName display helper missing"),
+        ('id="snameMsg"', "snameMsg in-sheet vision feedback missing"),
+        ("90000", "vision photo base64 size cap (90000) missing"),
+        ("Впишите название: сейчас это только штрихкод", "new-product barcode name guard missing"),
         ('id="after"', "after action bar missing"),
         ('id="nextscan"', "nextscan quick rescan missing"),
     ]:
