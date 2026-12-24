@@ -111,11 +111,8 @@ automation:
       - trigger: conversation
         command:
           - перейди к шагу где {what}
-          - перейди к шагу, где {what}
           - найди шаг где {what}
-          - найди шаг, где {what}
           - шаг где {what}
-          - шаг, где {what}
     actions:
       - action: shell_command.kitchen_cook_cmd
         data:
