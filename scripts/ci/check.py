@@ -776,9 +776,13 @@ def check_cook_assistant() -> list[str]:
         "kw_cook_spoken",
         "speakStepOnce",
         "cookSpeakBtn",
+        "Через минуту закончится таймер",
     ):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook-assistant)")
+    cook_img = (ROOT / "scripts" / "cook_images.py").read_text(encoding="utf-8")
+    if "--enqueue-favorites" not in cook_img:
+        errors.append("scripts/cook_images.py: --enqueue-favorites missing (cook-assistant)")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
     if "cook.html?cook=1#" not in wall:
         errors.append("www/wall.html: cook.html?cook=1# missing (cook resume link)")
