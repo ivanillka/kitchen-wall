@@ -1409,6 +1409,33 @@ def check_chrome_icons() -> list[str]:
     return errors
 
 
+def check_menu_sensors() -> list[str]:
+    """Week menu HA sensors: today/baby titles + full week attributes for the Telegram Dom bot."""
+    errors: list[str] = []
+    script = SCRIPTS / "menu_state.py"
+    if not script.is_file():
+        errors.append("scripts/menu_state.py: missing")
+    pkg = PACKAGES / "kitchen_menu_sensors.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_menu_sensors.yaml: missing")
+        return errors
+    text = pkg.read_text(encoding="utf-8")
+    for needle in (
+        "kitchen_menu_today",
+        "kitchen_menu_baby_today",
+        "kitchen_menu_week",
+        "json_attributes",
+        "menu_state.py today",
+        "menu_state.py baby",
+    ):
+        if needle not in text:
+            errors.append(f"packages/kitchen_menu_sensors.yaml: {needle} missing")
+    readme = ROOT / "README.md"
+    if readme.is_file() and "kitchen_menu_sensors.yaml" not in readme.read_text(encoding="utf-8"):
+        errors.append("README.md: kitchen_menu_sensors.yaml missing (package list)")
+    return errors
+
+
 def check_week_menu() -> list[str]:
     """Weekly menu generator + wall badge for today's planned dinner."""
     errors: list[str] = []
@@ -1493,6 +1520,7 @@ CHECKS = [
     ("storage-plan", check_storage_plan),
     ("recipes-sync", check_recipes_sync),
     ("week-menu", check_week_menu),
+    ("menu-sensors", check_menu_sensors),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
     ("cook-log", check_cook_log),

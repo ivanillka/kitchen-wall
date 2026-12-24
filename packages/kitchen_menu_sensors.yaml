@@ -1,0 +1,24 @@
+# Kitchen week menu sensors (wall week_menu.json → Home Assistant + Telegram Dom bot)
+#
+# Today's adult dinner and baby dish, plus full week in attributes on sensor.kitchen_menu_week.
+
+command_line:
+  - sensor:
+      name: "Kitchen menu today"
+      unique_id: kitchen_menu_today
+      command: "python3 /config/scripts/menu_state.py today"
+      scan_interval: 60
+  - sensor:
+      name: "Kitchen menu baby today"
+      unique_id: kitchen_menu_baby_today
+      command: "python3 /config/scripts/menu_state.py baby"
+      scan_interval: 60
+  - sensor:
+      name: "Kitchen menu week"
+      unique_id: kitchen_menu_week
+      command: "cat /config/www/kitchen/week_menu.json"
+      value_template: "{{ value_json.week | default('') }}"
+      json_attributes:
+        - days
+        - baby
+      scan_interval: 120
