@@ -65,6 +65,11 @@ def load_recipes(path: pathlib.Path | None, ha_url: str, ssh_host: str) -> list[
     return fetch_recipes(ha_url, ssh_host)
 
 
+NON_DINNER_RE = re.compile(
+    r"(?iu)\b(база|базу|заморозк\w*|заготовк\w*|бульон\w*|маринад\w*|заправк\w*|намазк\w*|соус\s+для|крем\s+для)\b"
+)
+
+
 def candidates(recipes: list[dict]) -> list[dict]:
     out: list[dict] = []
     for r in recipes:
@@ -74,6 +79,9 @@ def candidates(recipes: list[dict]) -> list[dict]:
         st = r.get("st") or []
         k = str(r.get("k") or "").strip()
         if not t or not k or not isinstance(st, list) or len(st) < 4:
+            continue
+        if NON_DINNER_RE.search(t):
+            # bases, stocks, marinades and freezer preps are not dinners
             continue
         out.append(r)
     return out
