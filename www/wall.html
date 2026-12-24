@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-23-m">
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-m">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-o">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-o">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-o">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -870,7 +870,7 @@
       <div class="k-foot">
         <div class="k-actions">
           <a class="k-btn solid" href="cook.html">Поварёнок</a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-23-m">Сканер</a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-23-o">Сканер</a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers">Таймеры</button>
         </div>
         <div class="k-lamp">
@@ -1203,8 +1203,8 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-23-m"></script>
-<script src="fx.js?v=2026-12-23-m"></script>
+<script src="mascot.js?v=2026-12-23-o"></script>
+<script src="fx.js?v=2026-12-23-o"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1261,7 +1261,7 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-m", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
@@ -1325,6 +1325,7 @@ const HA = {
     if (id === "binary_sensor.fridge_door_up") {
       const wasOn = _fridgeDoorOn;
       const on = HA.states[id] && HA.states[id].state === "on";
+      if (!wasOn && on) fridgeAutoScan();
       if (on && !wasOn) _doorSince = Date.now();
       if (wasOn && !on) {
         const dur = Date.now() - (_doorSince || Date.now());
@@ -2429,6 +2430,14 @@ function mascotTipsStart(){
   mascotTipsT = setTimeout(mascotTipsTick, 1800);
 }
 let _fridgeDoorOn = false, _doorSince = 0;
+function fridgeAutoScan() {
+  if (location.pathname.endsWith("scan.html")) return;
+  const last = +sessionStorage.getItem("kw_fridge_scan") || 0;
+  if (Date.now() - last < 90000) return;
+  if (document.querySelector(".ui-sheet.on, .sheet.on, #takeSheet.on")) return;
+  sessionStorage.setItem("kw_fridge_scan", String(Date.now()));
+  location.href = "scan.html?from=fridge";
+}
 function renderDoorPill(){
   const p = $("#pillDoor"); if (!p) return;
   if (!_fridgeDoorOn) { p.style.display = "none"; return; }
@@ -4132,7 +4141,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-23-m";
+const WALL_VER = "2026-12-23-o";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
