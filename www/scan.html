@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-g">
-<title>Сканер v22</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-g">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-g">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-o">
+<title>Сканер v24</title>
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-o">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-o">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -117,7 +117,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v23 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v24 · решение</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите камеру на штрихкод — или ткните продукт ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -266,6 +266,7 @@ function showFatal(msg, extra){
 window.addEventListener('error', (e) => showFatal(e.message || 'script error', `${e.filename ? e.filename.split('/').pop() : ''}:${e.lineno}:${e.colno}`));
 window.addEventListener('unhandledrejection', (e) => { const r = e.reason || {}; showFatal(r.message || String(r), r.name || 'promise'); });
 
+const FROM_FRIDGE = new URLSearchParams(location.search).get("from") === "fridge";
 const secure = window.isSecureContext;
 // Browsers only expose the camera in a secure context (https or localhost): a kiosk WebView that opens
 // this page over plain http (a LAN address) gets navigator.mediaDevices === undefined. When an https
@@ -302,6 +303,66 @@ function touchActivity(){ lastTouch = Date.now(); }
 document.addEventListener('pointerdown', touchActivity);
 document.addEventListener('keydown', touchActivity);
 setInterval(() => { if (Date.now() - lastTouch > 180000) location.href = "wall.html"; }, 5000);
+
+function initFridgeScanMode() {
+  if (!FROM_FRIDGE) return;
+  const h1 = document.querySelector("h1");
+  const strip = document.createElement("div");
+  strip.id = "fridgeStrip";
+  strip.className = "sub";
+  strip.style.cssText = "padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:13px;margin:6px 0";
+  strip.textContent = "🚪 Холодильник открыт · наведи камеру на штрихкод";
+  if (h1) h1.insertAdjacentElement("afterend", strip);
+  setTimeout(() => { try { const b = $("live"); if (b) b.click(); } catch (e) {} }, 350);
+  let countdownIv = null, countdownLeft = 0, pollIv = null, cancelled = false, cancelListen = null;
+  function openText() {
+    strip.hidden = false;
+    strip.textContent = "🚪 Холодильник открыт · наведи камеру на штрихкод";
+  }
+  function clearCountdown() {
+    if (countdownIv) { clearInterval(countdownIv); countdownIv = null; }
+    if (cancelListen) {
+      document.removeEventListener("pointerdown", cancelListen);
+      cancelListen = null;
+    }
+  }
+  function armCancelOnTouch() {
+    if (cancelListen || cancelled) return;
+    cancelListen = () => {
+      cancelled = true;
+      clearCountdown();
+      if (pollIv) { clearInterval(pollIv); pollIv = null; }
+      strip.hidden = true;
+      cancelListen = null;
+    };
+    document.addEventListener("pointerdown", cancelListen, { once: true });
+  }
+  function startCountdown() {
+    clearCountdown();
+    countdownLeft = 15;
+    const tick = () => {
+      if (countdownLeft <= 0) { clearCountdown(); location.href = "wall.html"; return; }
+      strip.textContent = "🚪 Дверь закрыта · вернусь на стену через " + countdownLeft + " с";
+      countdownLeft -= 1;
+    };
+    tick();
+    countdownIv = setInterval(tick, 1000);
+    armCancelOnTouch();
+  }
+  pollIv = setInterval(async () => {
+    if (cancelled) return;
+    try {
+      const j = await (await fetch("/local/kitchen/fridge.json?ts=" + Date.now(), { cache: "no-store" })).json();
+      if (!j || (j.s !== "on" && j.s !== "off")) return;
+      if (j.s === "off") {
+        if (!countdownIv) startCountdown();
+      } else {
+        clearCountdown();
+        openText();
+      }
+    } catch (e) {}
+  }, 2000);
+}
 
 async function loadStockNow(){
   try{ STOCK = await (await fetch('/local/kitchen/stock.json?ts=' + Date.now(), {cache:'no-store'})).json() || []; }
@@ -1537,7 +1598,7 @@ function renderPlan(){
       cp.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, rx: 14}));
       defs.appendChild(cp);
       const ig = elns('g', {'clip-path': 'url(#' + clipId + ')', opacity: '.62'});
-      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-g', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
+      ig.appendChild(elns('image', {href: 'plan/' + PLAN_ILL[sec.id] + '.webp?v=2026-12-23-o', x: sec.x, y: sec.y, width: sec.w, height: sec.h, preserveAspectRatio: 'xMidYMid slice'}));
       ig.appendChild(elns('rect', {x: sec.x, y: sec.y, width: sec.w, height: sec.h, fill: 'url(#pscrim)'}));
       g.appendChild(ig);
     }
@@ -1647,6 +1708,7 @@ document.addEventListener('click', e => {
 loadProducts().then(async () => {
   applyScanDeepLink();
   restoreScanState();
+  initFridgeScanMode();
   // reopen yesterday's half-filled sheet after a reload / a jump to another page (max 2 hours old)
   try{
     const d = JSON.parse(localStorage.getItem(SD_KEY) || 'null');
@@ -1680,8 +1742,8 @@ loadProducts().then(async () => {
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-g"></script>
-<script src="fx.js?v=2026-12-23-g"></script>
+<script src="mascot.js?v=2026-12-23-o"></script>
+<script src="fx.js?v=2026-12-23-o"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
