@@ -47,7 +47,8 @@ prep/cook/total stays in the existing `tm` object):
 
 **Cooking assistant (`cook.html`):** step speech goes through webhook `kitchen_cookvoice` to `assist_satellite.announce` on the wall satellite (toggle with 🔊). Several step timers can run at once (`kw_cook_timers` in `localStorage`, mirrored to HA via `kitchen_cooktimer_8f3c2a9d51b7`); tap any duration in the step text to start one, then pause/resume, ±1 minute, or remove from the active timer chips; warns one minute before long timers end; **timer finish speech** is only from Home Assistant (`sensor.kitchen_cook_timer_due`), while the cook page keeps the beep/vibration and ⏰ alarm chip. Swipe left/right on the cook overlay moves between steps; any tap on the step area (not buttons) silences a ringing timer.
 - In cooking mode, step ingredients appear as chips you can tick off; the servings stepper rescales ingredient amounts and food-unit numbers in the step text (timers and cookware never scale; «по вкусу» stays as written).
-- **Local voice commands** (conversation triggers in `packages/kitchen_cook_voice_cmds.yaml`, only applied while the cook overlay is open): **дальше** / **следующий шаг** → next step; **назад** / **предыдущий шаг** → previous step; **повтори** → replay the current step; **таймер на N минут** → step timer for *N* minutes; **отмени таймер** / **стоп таймер** → cancel all timers for the current recipe.
+- **Local voice commands** (conversation triggers in `packages/kitchen_cook_voice_cmds.yaml`, only applied while the cook overlay is open): **дальше** / **следующий шаг** → next step; **назад** / **предыдущий шаг** → previous step; **повтори** → replay the current step; **таймер на N минут** → step timer for *N* minutes; **отмени таймер** / **стоп таймер** → cancel all timers for the current recipe; **это готово?** / **готово ли** / **проверь готовность** → readiness vision (`check_ready`).
+- **📷 Это готово?** in cooking mode: one tablet photo of the pan/step → OpenRouter vision (`scripts/cook_vision.py`, same `openrouter_vision_key` and `qwen/qwen3-vl-30b-a3b-instruct` as `stock_vision.py`) → short Russian verdict on screen and via `cookSay`.
 - Timer finish announce also names the **next step** when the timer was started on a recipe step (`Переходи к шагу …`).
 - On the wall **«Готовить сегодня»** list, each recipe row has **🍳 Готовить** (`cook.html?cook=1#key`) to open the cooking overlay at step 1 in one tap; the row itself still opens the recipe page (`cook.html#key`).
 - `cook.html` publishes overlay progress to `cook_state.json` on start, each step change, finish, and cancel (`sensor.kitchen_cook_step` / `sensor.kitchen_cook_step_total` / `sensor.kitchen_cook_dish`).
@@ -163,6 +164,10 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
 
    For **cook voice commands**, copy `scripts/cook_cmd.py` → `/config/scripts/`,
    `packages/kitchen_cook_voice_cmds.yaml` → `/config/packages/`, then reload YAML.
+
+   For **cook readiness vision**, copy `scripts/cook_vision.py` → `/config/scripts/`,
+   `packages/kitchen_cook_vision.yaml` → `/config/packages/`, then reload YAML (uses
+   `openrouter_vision_key` in `secrets.yaml` like stock vision).
 
 ### Shopping list tags
 
