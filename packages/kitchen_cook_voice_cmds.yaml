@@ -129,7 +129,7 @@ automation:
           cmd: >-
             find_step {{ trigger.slots.what | default('') | string | replace("'", "") }}
       - variables:
-          qid: "{{ range(100000, 999999) | random }}"
+          qid: "{{ range(1, 99999) | random }}"
       - action: shell_command.kitchen_cook_query
         data:
           op: find_step
@@ -168,7 +168,7 @@ automation:
           cmd: >-
             amount {{ trigger.slots.what | default('') | string | replace("'", "") }}
       - variables:
-          qid: "{{ range(100000, 999999) | random }}"
+          qid: "{{ range(1, 99999) | random }}"
       - action: shell_command.kitchen_cook_query
         data:
           op: amount
