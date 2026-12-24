@@ -108,6 +108,7 @@ def prune_history(history: list, today: date) -> list[list[str]]:
 
 
 def recent_keys(history: list[list[str]], today: date) -> set[str]:
+    """Recipe keys used on past days within the repeat window (not today or future)."""
     cutoff = today - timedelta(days=AVOID_REPEAT_DAYS)
     keys: set[str] = set()
     for d_str, key in history:
@@ -115,9 +116,22 @@ def recent_keys(history: list[list[str]], today: date) -> set[str]:
             d = date.fromisoformat(d_str)
         except ValueError:
             continue
-        if d >= cutoff:
+        if cutoff <= d < today:
             keys.add(key)
     return keys
+
+
+def history_past_only(history: list[list[str]], today: date) -> list[list[str]]:
+    """Drop today and future entries so a same-day re-run replaces the current week."""
+    out: list[list[str]] = []
+    for d_str, key in history:
+        try:
+            d = date.fromisoformat(d_str)
+        except ValueError:
+            continue
+        if d < today:
+            out.append([d_str, key])
+    return out
 
 
 def pick_menu(
@@ -259,7 +273,7 @@ def main(argv: list[str]) -> int:
     nbytes = upload_b64(payload, args.ssh_host)
     print(f"uploaded {nbytes} bytes to {args.ssh_host}:{REMOTE_PATH}")
 
-    merged_hist = history + new_entries
+    merged_hist = history_past_only(history, today) + new_entries
     merged_hist = prune_history(merged_hist, today)
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(
