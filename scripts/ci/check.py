@@ -877,9 +877,19 @@ def check_cook_timers() -> list[str]:
             "sensor.kitchen_cook_timer_due",
             "kitchen_cook_timer_announce",
             "Таймер закончился",
+            "kitchen_cook_active",
+            "Переходи к шагу",
         ):
             if needle not in text:
                 errors.append(f"packages/kitchen_cook_timers.yaml: {needle} missing")
+    cook_pkg = PACKAGES / "kitchen_cooking.yaml"
+    if cook_pkg.is_file():
+        if "kitchen_wall_screen_on" not in cook_pkg.read_text(encoding="utf-8"):
+            errors.append("packages/kitchen_cooking.yaml: kitchen_wall_screen_on missing")
+    cook_html = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("wakeLock", "cookWakeLockOn"):
+        if needle not in cook_html:
+            errors.append(f"www/cook.html: {needle} missing")
     return errors
 
 
