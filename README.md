@@ -48,6 +48,7 @@ prep/cook/total stays in the existing `tm` object):
 **Cooking assistant (`cook.html`):** step speech goes through webhook `kitchen_cookvoice` to `assist_satellite.announce` on the wall satellite (toggle with 🔊). Several step timers can run at once (`kw_cook_timers` in `localStorage`, mirrored to HA via `kitchen_cooktimer_8f3c2a9d51b7`); tap any duration in the step text to start one, then pause/resume, ±1 minute, or remove from the active timer chips; warns one minute before long timers end; **timer finish speech** is only from Home Assistant (`sensor.kitchen_cook_timer_due`), while the cook page keeps the beep/vibration and ⏰ alarm chip. Swipe left/right on the cook overlay moves between steps; any tap on the step area (not buttons) silences a ringing timer.
 - In cooking mode, step ingredients appear as chips you can tick off; the servings stepper rescales ingredient amounts and food-unit numbers in the step text (timers and cookware never scale; «по вкусу» stays as written).
 - **Local voice commands** (conversation triggers in `packages/kitchen_cook_voice_cmds.yaml`, only applied while the cook overlay is open): **дальше** / **следующий шаг** → next step; **назад** / **предыдущий шаг** → previous step; **повтори** → replay the current step; **таймер на N минут** → step timer for *N* minutes; **отмени таймер** / **стоп таймер** → cancel all timers for the current recipe; **это готово?** / **готово ли** / **проверь готовность** → readiness vision (`check_ready`).
+- **Hands-free while cooking** (HA conversation, no cook overlay required): **сколько осталось** → reads `sensor.kitchen_cook_timers_left`; **что на этом шаге** / **какие ингредиенты** → reads `sensor.kitchen_cook_step_use`; **стоп** / **замолчи** / **тихо** → Kiosk Satellite `announceStop` via `scripts/ks_cmd.py` (stops the wall announce, assistant replies with silence).
 - **📷 Это готово?** in cooking mode: one tablet photo of the pan/step → OpenRouter vision (`scripts/cook_vision.py`, same `openrouter_vision_key` and `qwen/qwen3-vl-30b-a3b-instruct` as `stock_vision.py`) → short Russian verdict on screen and via `cookSay`.
 - Timer finish announce also names the **next step** when the timer was started on a recipe step (`Переходи к шагу …`).
 - On the wall **«Готовить сегодня»** list, each recipe row has **🍳 Готовить** (`cook.html?cook=1#key`) to open the cooking overlay at step 1 in one tap; the row itself still opens the recipe page (`cook.html#key`).
@@ -125,6 +126,7 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
    freekiosk_api_key: "..."      # FreeKiosk tablet REST API key (only if you use screen on/off/brightness)
    grocy_api_key: "..."          # Grocy API key (also read by scripts, or set GROCY_API_KEY env)
    openrouter_vision_key: "..."  # OpenRouter key for stock_vision.py (barcode photo fallback + best-before OCR)
+   kiosk_satellite_pass: "..."   # Kiosk Satellite REST password (scripts/ks_cmd.py → announceStop)
    ```
 
 3. Open the files in the edit panels and replace placeholders:
@@ -164,6 +166,12 @@ python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plai
 
    For **cook voice commands**, copy `scripts/cook_cmd.py` → `/config/scripts/`,
    `packages/kitchen_cook_voice_cmds.yaml` → `/config/packages/`, then reload YAML.
+
+   For **cook voice extras** (time left, step ingredients, stop announce), add `kiosk_satellite_pass` to
+   `secrets.yaml`, copy `scripts/ks_cmd.py` → `/config/scripts/`, ensure updated
+   `packages/kitchen_cook_timers.yaml`, `packages/kitchen_cook_state.yaml`, and
+   `packages/kitchen_cook_voice_cmds.yaml` are in `/config/packages/`, then reload YAML (`TABLET_IP` in
+   `ks_cmd.py` must match the tablet, port **2324** for Kiosk Satellite REST).
 
    For **cook readiness vision**, copy `scripts/cook_vision.py` → `/config/scripts/`,
    `packages/kitchen_cook_vision.yaml` → `/config/packages/`, then reload YAML (uses

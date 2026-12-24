@@ -21,6 +21,11 @@ command_line:
       command: "cat /config/www/kitchen/cooking.json"
       value_template: "{{ value_json.state | default('idle') }}"
       scan_interval: 15
+  - sensor:
+      name: "Kitchen cook timers left"
+      unique_id: kitchen_cook_timers_left
+      command: "python3 /config/scripts/cook_timers.py brief"
+      scan_interval: 5
 
 automation:
   - alias: "Kitchen - cook timer webhook"
