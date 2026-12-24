@@ -68,7 +68,7 @@ automation:
         to: cooking
     conditions:
       - condition: template
-        value_template: "{{ states('scene.kitchen_cook_duck') in ['unknown', 'unavailable'] }}"
+        value_template: "{{ states.scene.kitchen_cook_duck is none }}"
       - condition: template
         value_template: >-
           {% set ns = namespace(n=0) %}
@@ -122,7 +122,7 @@ automation:
         to: idle
     conditions:
       - condition: template
-        value_template: "{{ states('scene.kitchen_cook_duck') not in ['unknown', 'unavailable'] }}"
+        value_template: "{{ states.scene.kitchen_cook_duck is not none }}"
     actions:
       - action: scene.turn_on
         target:
