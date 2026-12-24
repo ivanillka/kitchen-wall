@@ -486,7 +486,7 @@ def _check_cooklang_annotations() -> list[str]:
     """Optional inline step annotations: parser output + cook.html wiring."""
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
-    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-e"):
+    for needle in ("cookSec", "cookCw", "r.stm", "r.sec", "recipeStepTimers", "cwchip", "2026-12-24-f"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooklang annotations)")
     sys.path.insert(0, str(SCRIPTS))
@@ -1107,7 +1107,11 @@ def check_cook_vision() -> list[str]:
 def check_cook_voice_cmds() -> list[str]:
     """Cook overlay voice commands: mailbox script, HA package, cook.html poller."""
     errors: list[str] = []
-    for rel in ("scripts/cook_cmd.py", "packages/kitchen_cook_voice_cmds.yaml"):
+    for rel in (
+        "scripts/cook_cmd.py",
+        "scripts/cook_query.py",
+        "packages/kitchen_cook_voice_cmds.yaml",
+    ):
         if not (ROOT / rel).is_file():
             errors.append(f"{rel}: missing")
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
@@ -1121,9 +1125,13 @@ def check_cook_voice_cmds() -> list[str]:
             "kitchen_cook_voice_next",
             "kitchen_cook_voice_go_step",
             "kitchen_cook_voice_amount",
+            "kitchen_cook_query",
+            "kitchen_cook_query_answer",
+            "qid",
             "find_step",
             "amount",
             "set_conversation_response",
+            "assist_satellite.announce",
         ):
             if needle not in text:
                 errors.append(f"packages/kitchen_cook_voice_cmds.yaml: {needle} missing")
@@ -1133,7 +1141,13 @@ def check_cook_voice_cmds() -> list[str]:
         for needle in ("find_step", "amount"):
             if needle not in cpt:
                 errors.append(f"scripts/cook_cmd.py: {needle} missing")
-    for needle in ("ruStem", "ruTokens", "find_step", "amount"):
+    query_py = SCRIPTS / "cook_query.py"
+    if query_py.is_file():
+        qpt = query_py.read_text(encoding="utf-8")
+        for needle in ("find_step", "amount", "cook_query.json"):
+            if needle not in qpt:
+                errors.append(f"scripts/cook_query.py: {needle} missing")
+    for needle in ("ruStem", "ruTokens", "find_step", "amount", "cookVisionShow"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cook voice cmds)")
     return errors
@@ -1385,8 +1399,10 @@ def check_chrome_icons() -> list[str]:
     ui = (WWW / "ui.css").read_text(encoding="utf-8")
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
-    ver = "icons.js?v=2026-12-24-e"
-    for name in ("wall.html", "cook.html"):
+    for name, ver in (
+        ("wall.html", "icons.js?v=2026-12-24-e"),
+        ("cook.html", "icons.js?v=2026-12-24-f"),
+    ):
         text = (WWW / name).read_text(encoding="utf-8")
         if ver not in text:
             errors.append(f"www/{name}: {ver} missing")

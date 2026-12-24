@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-24-e">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-f">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-e">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-f">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-f">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -230,7 +230,7 @@
   </div>
 </div>
 
-<script src="icons.js?v=2026-12-24-e"></script>
+<script src="icons.js?v=2026-12-24-f"></script>
 <script>
 const DATA_URL = '/local/kitchen/recipes.json';
 const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
@@ -1342,10 +1342,8 @@ function applyCookCmd(cmd){
       if (short.length > 90) short = short.slice(0, 90);
       const msg = 'Шаг ' + (bestIdx + 1) + ': ' + short;
       cookVisionShow(msg);
-      cookSay('Шаг ' + (bestIdx + 1) + '. ' + short);
     } else {
       const nf = 'Не нашёл шаг про ' + query;
-      cookSay(nf);
       cookVisionShow(nf);
     }
     return;
@@ -1380,10 +1378,8 @@ function applyCookCmd(cmd){
       let text = name + ': ' + answer;
       if (state.servings > 1) text += ' (для ' + state.servings + ' порц.)';
       cookVisionShow('🧂 ' + text);
-      cookSay(name + ': ' + answer);
     } else {
       const nf = 'В рецепте нет ' + query;
-      cookSay(nf);
       cookVisionShow(nf);
     }
   }
@@ -2067,8 +2063,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-24-e"></script>
-<script src="fx.js?v=2026-12-24-e"></script>
+<script src="mascot.js?v=2026-12-24-f"></script>
+<script src="fx.js?v=2026-12-24-f"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>
