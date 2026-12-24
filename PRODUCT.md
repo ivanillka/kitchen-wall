@@ -19,7 +19,7 @@ It is a single-page dashboard (`www/wall.html`) plus focused subpages (`cook`, `
 | Surface | Job |
 |---|---|
 | Кухня | "Съесть сначала" (expiring stock), recipes to cook today, shopping checklist, actions (Поварёнок/Сканер/Таймеры), lamp mini |
-| Габриэла | the child's day: feeding, allergens timeline, next new product, reaction, camera |
+| Малыш (scr-baby) | the child's day: feeding, allergens timeline, next new product, reaction, camera |
 | Приложения | app launcher tiles (tailnet / local) |
 | Карта / Хранение | embedded plan and storage views |
 | Медиа | synth-styled media console (the one loud screen, by design) |
