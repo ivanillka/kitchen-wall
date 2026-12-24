@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-k">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-k">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-k">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-l">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-l">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-l">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1261,9 +1261,9 @@
   </div>
 </div>
 
-<script src="mascot.js?v=2026-12-24-k"></script>
-<script src="fx.js?v=2026-12-24-k"></script>
-<script src="icons.js?v=2026-12-24-k"></script>
+<script src="mascot.js?v=2026-12-24-l"></script>
+<script src="fx.js?v=2026-12-24-l"></script>
+<script src="icons.js?v=2026-12-24-l"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -4403,7 +4403,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-k";
+const WALL_VER = "2026-12-24-l";
 { const _vl = document.getElementById("verlbl"); if (_vl) _vl.textContent = "Kitchen Wall · " + WALL_VER; document.title = "Kitchen Wall — " + WALL_VER; }
 setInterval(async () => {
   try {
