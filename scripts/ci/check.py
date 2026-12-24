@@ -914,7 +914,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v29", "v29 · delight"):
+        for needle in ("Сканер v30", "v30 · delight"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
     add = SCRIPTS / "stock_add.py"
@@ -1474,6 +1474,19 @@ def check_cooking_mode() -> list[str]:
     return errors
 
 
+def check_scan_fridge_draft() -> list[str]:
+    """Fridge auto-scan: half-filled scan drafts must not cover the live camera."""
+    errors: list[str] = []
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    for needle in ('id="draftChip"', "scanCameraAutoMode", "maybeRestoreScanDraft", "FROM_FRIDGE"):
+        if needle not in scan:
+            errors.append(f"www/scan.html: {needle} missing (fridge draft must not auto-open sheet)")
+    block = scan.split("function maybeRestoreScanDraft", 1)
+    if len(block) < 2 or "scanCameraAutoMode()" not in block[1][:800]:
+        errors.append("www/scan.html: draft restore must skip auto-open when scanCameraAutoMode() (from=fridge / put / take)")
+    return errors
+
+
 def check_fridge_quick_mark() -> list[str]:
     """Fridge quick-mark: take sheet, deep links, post-close hint."""
     errors: list[str] = []
@@ -1756,6 +1769,7 @@ CHECKS = [
     ("chrome-icons", check_chrome_icons),
     ("unified-style", check_unified_style),
     ("fridge-quick-mark", check_fridge_quick_mark),
+    ("scan-fridge-draft", check_scan_fridge_draft),
     ("scan-flow", check_scan_flow),
     ("openclaw-vision", check_openclaw_vision),
     ("shop-tags", check_shop_tags),
