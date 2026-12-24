@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="ui.css?v=2026-12-23-l">
+<link rel="stylesheet" href="ui.css?v=2026-12-23-n">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/local/kitchen/manifest.json">
 <link rel="apple-touch-icon" href="/local/kitchen/icon.svg">
 <title>Кухня</title>
-<link rel="stylesheet" href="mascot.css?v=2026-12-23-l">
-<link rel="stylesheet" href="fx.css?v=2026-12-23-l">
+<link rel="stylesheet" href="mascot.css?v=2026-12-23-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-23-n">
 <style>
   :root{--fg:var(--txt);--muted:var(--mut);--ok:var(--green);--warn:var(--amber);--bad:var(--red);--accent-btn:#2563eb}
   input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
@@ -74,7 +74,7 @@
   .steptext b{color:#fff}
   .usebox{display:flex;gap:8px;flex-wrap:wrap}
   .usechip{padding:8px 12px;border-radius:12px;border:1px solid #1d4f70;background:#12283b;color:#bfe9ff;font-size:14.5px}
-  .cook-photo{width:100%;max-height:30vh;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
+  .cook-photo{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;object-fit:contain;margin:0 auto;background:#0b0d10;border-radius:12px;border:1px solid var(--line)}
   .cook-actimers{display:flex;gap:8px;flex-wrap:wrap;margin:0 18px 4px}
   .cook-actimers[hidden]{display:none}
   .cook-tchip{padding:8px 12px;border-radius:999px;border:1px solid #1d4f70;background:#12324a;color:#c9ecff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
@@ -985,9 +985,26 @@ function onTimerFinished(t){
 }
 function cookTick(){
   const now = Date.now();
-  timersForRecipe(cookRecipeKey()).forEach(t => {
+  const key = cookRecipeKey();
+  let list = loadTimers();
+  let timersDirty = false;
+  timersForRecipe(key).forEach(t => {
+    if (t.endsAt > now && !(t.alarmUntil && t.alarmUntil > now)) {
+      const rem = Math.max(0, Math.round((t.endsAt - now) / 1000));
+      const total = t.dur || 0;
+      if (!t.w && total >= 90 && rem <= 60) {
+        const i = list.findIndex(x => x.id === t.id);
+        if (i >= 0) {
+          list[i].w = 1;
+          t.w = 1;
+          timersDirty = true;
+          cookSay('Через минуту закончится таймер: ' + t.label);
+        }
+      }
+    }
     if (t.endsAt <= now && !(t.alarmUntil && t.alarmUntil > now) && !t.alarmUntil) onTimerFinished(t);
   });
+  if (timersDirty) saveTimers(list);
   pruneTimers();
   if (document.getElementById('cook').classList.contains('on')) paintCookTimerUi();
 }
@@ -1251,8 +1268,8 @@ boot();
   document.body.appendChild(a);
 })();
 </script>
-<script src="mascot.js?v=2026-12-23-l"></script>
-<script src="fx.js?v=2026-12-23-l"></script>
+<script src="mascot.js?v=2026-12-23-n"></script>
+<script src="fx.js?v=2026-12-23-n"></script>
 <script>Mascot.mount({});</script>
 </body>
 </html>

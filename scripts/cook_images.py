@@ -20,6 +20,8 @@ import urllib.request
 RECIPES = "/config/www/kitchen/recipes.json"
 QUEUE = "/config/www/kitchen/cook_steps_queue.json"
 STEPS_DIR = "/config/www/kitchen/cook_steps"
+COOK_LOG = "/config/www/kitchen/cook_log.jsonl"
+MATCH_JSON = "/config/www/kitchen/match.json"
 FAL_QUEUE = "https://queue.fal.run/fal-ai/flux/schnell"
 
 
@@ -139,6 +141,118 @@ def recipes_by_key(data: list) -> dict[str, dict]:
     return out
 
 
+def cook_log_ranked(host: str) -> list[str]:
+    try:
+        raw = ssh_cat(host, COOK_LOG).decode("utf-8")
+    except RuntimeError:
+        return []
+    groups: dict[str, dict[str, int]] = {}
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            e = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        k = str(e.get("k") or "").strip()
+        if not k:
+            continue
+        ts = int(e.get("ts") or 0)
+        rating = int(e.get("rating") or 0)
+        g = groups.setdefault(k, {"n": 0, "max_rating": 0, "last_ts": 0})
+        g["n"] += 1
+        g["max_rating"] = max(g["max_rating"], rating)
+        g["last_ts"] = max(g["last_ts"], ts)
+    return sorted(
+        groups.keys(),
+        key=lambda k: (-groups[k]["n"], -groups[k]["max_rating"], -groups[k]["last_ts"]),
+    )
+
+
+def match_ranked(host: str) -> list[str]:
+    try:
+        data = json.loads(ssh_cat(host, MATCH_JSON).decode("utf-8"))
+    except (RuntimeError, json.JSONDecodeError):
+        return []
+    recipes = data.get("recipes") or {}
+    if not isinstance(recipes, dict):
+        return []
+    scored = [(str(k), int((v or {}).get("p") or 0)) for k, v in recipes.items() if k]
+    scored.sort(key=lambda x: (-x[1], x[0]))
+    return [k for k, _ in scored]
+
+
+def all_steps_on_host(host: str, key: str, n_steps: int) -> bool:
+    if n_steps <= 0:
+        return True
+    existing = ssh_ls_steps(host, key)
+    return len(existing) >= n_steps and all(i in existing for i in range(n_steps))
+
+
+def build_favorites(
+    host: str,
+    by_key: dict[str, dict],
+    n: int,
+    queue_set: set[str],
+) -> list[str]:
+    if n <= 0:
+        return []
+    fav: list[str] = []
+    seen: set[str] = set()
+
+    def candidate_ok(key: str) -> bool:
+        rec = by_key.get(key)
+        if not rec:
+            return False
+        steps = rec.get("st") or []
+        if not steps:
+            return False
+        if key in queue_set:
+            return False
+        try:
+            if all_steps_on_host(host, key, len(steps)):
+                return False
+        except RuntimeError:
+            return False
+        return True
+
+    def try_add(key: str) -> None:
+        if len(fav) >= n or key in seen:
+            return
+        if not candidate_ok(key):
+            return
+        seen.add(key)
+        fav.append(key)
+
+    for key in cook_log_ranked(host):
+        try_add(key)
+        if len(fav) >= n:
+            return fav
+    for key in match_ranked(host):
+        try_add(key)
+        if len(fav) >= n:
+            break
+    return fav
+
+
+def enqueue_favorites(host: str, by_key: dict[str, dict], n: int, queue_keys: list[str]) -> list[str]:
+    queue_set = set(queue_keys)
+    fav = build_favorites(host, by_key, n, queue_set)
+    to_add = [k for k in fav if k not in queue_set]
+    if to_add:
+        merged: list[str] = []
+        seen: set[str] = set()
+        for k in queue_keys + to_add:
+            if k not in seen:
+                seen.add(k)
+                merged.append(k)
+        write_queue(host, merged)
+        queue_keys[:] = merged
+    print("favorites queued: " + ",".join(fav))
+    return fav
+
+
 def step_prompt(title: str, step_text: str, i: int) -> str:
     st = (step_text or "").strip()
     return (
@@ -154,6 +268,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--key-file", required=True, help="Path to fal.ai API key file")
     ap.add_argument("--max", type=int, default=12, help="Max images per run")
     ap.add_argument("--force", action="store_true", help="Regenerate even if file exists")
+    ap.add_argument(
+        "--enqueue-favorites",
+        type=int,
+        default=0,
+        help="Append up to N favourite recipe keys to the HA queue before generating",
+    )
     args = ap.parse_args(argv)
 
     try:
@@ -174,6 +294,9 @@ def main(argv: list[str]) -> int:
         queue_keys = [str(k) for k in (qraw.get("keys") or []) if k]
     except Exception:
         queue_keys = []
+
+    if args.enqueue_favorites > 0:
+        enqueue_favorites(args.ssh, by_key, args.enqueue_favorites, queue_keys)
 
     generated = 0
     skipped = 0
