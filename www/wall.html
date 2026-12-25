@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-w">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-w">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-w">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-x">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-x">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-x">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1598,6 +1598,7 @@
         <div class="rt-line" id="routineSettingsLine">…</div>
         <p class="rt-sub">отмечай действия: серия растёт</p>
       </div>
+      <div class="tpl-head">
         <h2>Оформление</h2>
         <div class="tpl-mode" id="tplMode">
           <button type="button" data-mode="all">Один на все экраны</button>
@@ -1787,9 +1788,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-w"></script>
-<script src="fx.js?v=2026-12-24-w"></script>
-<script src="icons.js?v=2026-12-24-w"></script>
+<script src="mascot.js?v=2026-12-24-x"></script>
+<script src="fx.js?v=2026-12-24-x"></script>
+<script src="icons.js?v=2026-12-24-x"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -5900,7 +5901,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-w";
+const WALL_VER = "2026-12-24-x";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
