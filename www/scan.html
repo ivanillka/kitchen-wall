@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v30</title>
+<title>Сканер v31</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -166,7 +166,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v30 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v31 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -385,6 +385,8 @@ let lastSaved = null, closeTimer = null;
 const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
 let chosenLoc = 3;
 let visionGroup = '';
+let visionNutrition = null;
+let nutritionCache = null;
 let lastPhotoDataUrl = '';
 let scanModeTake = false, scanModePut = false;
 let newUnit = 2;
@@ -910,6 +912,31 @@ function applyScanDeepLink(){
   if (locId) { chosenLoc = locId; setLoc(locId); }
   renderScanModeHint();
 }
+function fmtNutriLine(n){
+  if (!n || typeof n !== 'object') return '';
+  const bits = [];
+  if (n.kcal != null && n.kcal !== '') bits.push('≈ ' + n.kcal + ' ккал');
+  if (n.p != null && n.p !== '') bits.push('Б ' + n.p);
+  if (n.f != null && n.f !== '') bits.push('Ж ' + n.f);
+  if (n.c != null && n.c !== '') bits.push('У ' + n.c);
+  return bits.length ? bits.join(' · ') + ' на 100 г' : '';
+}
+async function loadNutritionCache(){
+  if (nutritionCache) return nutritionCache;
+  try{
+    const j = await (await fetch('/local/kitchen/nutrition.json?ts=' + Date.now(), {cache:'no-store'})).json();
+    nutritionCache = (j && j.items) ? j.items : {};
+  }catch(e){ nutritionCache = {}; }
+  return nutritionCache;
+}
+function nutriFromCache(pid){
+  if (!nutritionCache || pid == null) return null;
+  const raw = nutritionCache[String(pid)];
+  if (!raw || typeof raw !== 'object') return null;
+  const n = {};
+  ['kcal','p','f','c'].forEach(k => { if (raw[k] != null) n[k] = raw[k]; });
+  return Object.keys(n).length ? n : null;
+}
 function sheetFactsHtml(prod, st){
   const f = [];
   if (st && st.a > 0){
@@ -947,7 +974,8 @@ function sheetFactsHtml(prod, st){
     }
     if (prod.ao && !(ex.h && ex.h.open > 0)) f.push('после вскрытия ' + prod.ao + ' дн');
   }
-  if (prod && prod.k) f.push(prod.k + ' ккал/100 г');
+  const nutriLn = prod ? (fmtNutriLine(nutriFromCache(prod.id)) || (prod.k ? (prod.k + ' ккал/100 г') : '')) : '';
+  if (nutriLn) f.push('<span class="muted">' + nutriLn + '</span>');
   else if (prod && prod.g && !(st && st.a > 0)) f.unshift(prod.g);
   return f.join(' · ') || (prod ? 'данные из Grocy' : '');
 }
@@ -1148,6 +1176,7 @@ function applyTakeModeSheetUI(prod){
 async function openSheet(prod, nameOverride, code, off){
   touchActivity();
   visionGroup = '';
+  visionNutrition = null;
   await Promise.all([loadStockNow(), loadHistoryNow()]);
   try{ window.scrollTo(0,0); }catch(e){}
   clearTimeout(closeTimer);
@@ -1208,6 +1237,10 @@ async function openSheet(prod, nameOverride, code, off){
   }
   await refreshSheetHero(prod, off);
   updateSheetGroupPill(prod);
+  if (prod){
+    await loadNutritionCache();
+    $('sheetFacts').innerHTML = sheetFactsHtml(prod, stockOf(prod));
+  }
   if (!prod && !String(nameOverride || '').trim() && lastCode){
     setTimeout(() => { try{ $('vpfile').click(); }catch(e){} }, 350);
   }
@@ -1521,6 +1554,13 @@ $('file').onchange = async (ev) => {
 $('vphoto').onclick = () => $('vpfile').click();
 function applyVisionExtras(v){
   if (!v) return;
+  if (v.nutrition && typeof v.nutrition === 'object'){
+    const n = {};
+    ['kcal','p','f','c'].forEach(k => { if (v.nutrition[k] != null) n[k] = v.nutrition[k]; });
+    if (Object.keys(n).length) visionNutrition = n;
+    const nl = fmtNutriLine(n);
+    if (nl) sheetVisionMsg(nl, '');
+  }
   if (v.qty && v.unit){
     newUnit = (v.unit === 'г') ? 4 : (v.unit === 'мл' ? 6 : 2);
     renderUnitChips(); applyUnit(null); $('sqty').value = v.qty;
@@ -1809,6 +1849,7 @@ $('actAddPrimary').onclick = () => {
 function closeSheet(opts){
   opts = opts || {};
   visionGroup = '';
+  visionNutrition = null;
   clearLastPhoto();
   $('stock').classList.remove('on');
   $('stock').classList.remove('sheet-more');
@@ -1869,9 +1910,10 @@ async function saveStock(openMode, opts){
   const payload = openMode
     ? {barcode: lastCode, name, amount}
     : {barcode: lastCode, name, amount, location_id: chosenLoc, expires: exp, link_to: current ? String(current.id) : '', unit: current ? '' : String(newUnit),
-       group: current ? undefined : (visionGroup || ''), note: current ? undefined : ''};
+       group: current ? undefined : (visionGroup || ''), note: current ? undefined : '', nutrition: current ? undefined : (visionNutrition || null)};
   if (payload.group === undefined) delete payload.group;
   if (payload.note === undefined) delete payload.note;
+  if (payload.nutrition === undefined) delete payload.nutrition;
   try{
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false; return; }
@@ -2353,10 +2395,24 @@ function auditRender(){
     const inp = document.createElement("input"); inp.id = "auditDaysIn"; inp.type = "number"; inp.min = "1"; inp.value = "7";
     fields.appendChild(lbl); fields.appendChild(inp);
   }
+  const nutri = item.nutri || {};
   if (what.includes("kcal")){
     const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = "ккал/100 г";
     const inp = document.createElement("input"); inp.id = "auditKcalIn"; inp.type = "number"; inp.min = "0"; inp.step = "1";
+    if (nutri.kcal != null) inp.value = nutri.kcal;
     fields.appendChild(lbl); fields.appendChild(inp);
+    const lp = document.createElement("div"); lp.className = "lbl"; lp.textContent = "Белки/100 г";
+    const ip = document.createElement("input"); ip.id = "auditProteinIn"; ip.type = "number"; ip.min = "0"; ip.step = "0.1";
+    if (nutri.p != null) ip.value = nutri.p;
+    fields.appendChild(lp); fields.appendChild(ip);
+    const lf = document.createElement("div"); lf.className = "lbl"; lf.textContent = "Жиры/100 г";
+    const iff = document.createElement("input"); iff.id = "auditFatIn"; iff.type = "number"; iff.min = "0"; iff.step = "0.1";
+    if (nutri.f != null) iff.value = nutri.f;
+    fields.appendChild(lf); fields.appendChild(iff);
+    const lc = document.createElement("div"); lc.className = "lbl"; lc.textContent = "Углеводы/100 г";
+    const ic = document.createElement("input"); ic.id = "auditCarbsIn"; ic.type = "number"; ic.min = "0"; ic.step = "0.1";
+    if (nutri.c != null) ic.value = nutri.c;
+    fields.appendChild(lc); fields.appendChild(ic);
   }
   if (what.includes("expiry") && !what.includes("days")){
     const note = document.createElement("div"); note.className = "lbl"; note.textContent = "Срок годности на складе: отредактируйте в сканере после сохранения карточки";
@@ -2390,6 +2446,12 @@ async function auditSave(){
   if (what.includes("days") && di) body.days = parseInt(di.value, 10) || 0;
   const ki = $("auditKcalIn");
   if (what.includes("kcal") && ki && ki.value !== "") body.calories = parseFloat(ki.value);
+  const proIn = $("auditProteinIn");
+  if (what.includes("kcal") && proIn && proIn.value !== "") body.protein = parseFloat(proIn.value);
+  const afi = $("auditFatIn");
+  if (what.includes("kcal") && afi && afi.value !== "") body.fat = parseFloat(afi.value);
+  const aci = $("auditCarbsIn");
+  if (what.includes("kcal") && aci && aci.value !== "") body.carbs = parseFloat(aci.value);
   $("auditSave").disabled = true;
   $("auditErr").hidden = true;
   const started = Date.now();

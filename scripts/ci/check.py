@@ -914,14 +914,25 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v30", "v30 · delight"):
+        for needle in ("Сканер v31", "v31 · delight"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
+        for needle in ("visionNutrition", "auditProteinIn"):
+            if needle not in st:
+                errors.append(f"www/scan.html: {needle} missing (nutrition capture)")
     add = SCRIPTS / "stock_add.py"
     if add.is_file():
         ab = add.read_text(encoding="utf-8")
         if "resolve_product_group" not in ab or "objects/product_groups" not in ab:
             errors.append("scripts/stock_add.py: product_groups handling missing (vision group)")
+        if "nutrition_store" not in ab:
+            errors.append("scripts/stock_add.py: nutrition_store missing")
+    fix_py = SCRIPTS / "stock_fix.py"
+    if fix_py.is_file() and "nutrition_store" not in fix_py.read_text(encoding="utf-8"):
+        errors.append("scripts/stock_fix.py: nutrition_store missing")
+    nut = SCRIPTS / "nutrition_store.py"
+    if not nut.is_file():
+        errors.append("scripts/nutrition_store.py: missing")
     return errors
 
 
@@ -1713,6 +1724,8 @@ def check_stock_audit() -> list[str]:
         for needle in ("audit.json", "product_groups", "--dry-run"):
             if needle not in text:
                 errors.append(f"scripts/stock_audit.py: {needle} missing")
+        if "nutrition_store" not in text and "nutri" not in text:
+            errors.append("scripts/stock_audit.py: nutrition_store/nutri missing")
     fix_py = SCRIPTS / "stock_fix.py"
     if not fix_py.is_file():
         errors.append("scripts/stock_fix.py missing")
