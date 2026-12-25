@@ -116,6 +116,8 @@ def build_prompt(names, groups):
         "Prefer an exact name from this list of the user's known products: " + listed + ". "
         "Grocery groups (pick exactly one name or empty): " + grps + ". "
         "Allowed storage spot names: " + locs + ". "
+        "If the pack shows a nutrition table (per 100 g / 100 ml), read kcal and protein/fat/carbs from it; "
+        "otherwise use null for those keys. "
         "Reply with STRICT JSON only (no markdown) with keys: "
         '{"name": "<short Russian product name, prefer an exact name from the user\'s known products list if it fits>", '
         '"alt": ["optional alternatives"], '
@@ -125,7 +127,11 @@ def build_prompt(names, groups):
         '"expires": "YYYY-MM-DD"|null (from the printed date if clearly visible), '
         '"group": "<one of the user\'s grocery groups>", '
         '"days": <typical shelf life in days as a number|null>, '
-        '"location": "<best storage spot from the allowed list or empty>"}'
+        '"location": "<best storage spot from the allowed list or empty>", '
+        '"kcal": <kcal per 100 g number|null from the label>, '
+        '"protein": <grams protein per 100 g|null>, '
+        '"fat": <grams fat per 100 g|null>, '
+        '"carbs": <grams carbs per 100 g|null>}'
     )
 
 
@@ -171,6 +177,49 @@ def normalise_fields(data, known_groups):
     return name_out, alt_out, brand, qty, unit, expires, grp, days, loc
 
 
+def norm_nutrition(data):
+    """kcal 0..900, macros 0..100 g per 100 g; only keys present on the label."""
+    if not isinstance(data, dict):
+        return None
+
+    def kcal(v):
+        if v in (None, "", "null"):
+            return None
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        if not (0 <= f <= 900):
+            return None
+        return round(f, 1)
+
+    def macro(v):
+        if v in (None, "", "null"):
+            return None
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        if not (0 <= f <= 100):
+            return None
+        return round(f, 1)
+
+    nut = {}
+    k = kcal(data.get("kcal"))
+    p = macro(data.get("protein"))
+    f = macro(data.get("fat"))
+    c = macro(data.get("carbs"))
+    if k is not None:
+        nut["kcal"] = k
+    if p is not None:
+        nut["p"] = p
+    if f is not None:
+        nut["f"] = f
+    if c is not None:
+        nut["c"] = c
+    return nut or None
+
+
 def chat_completion(url, token, body, timeout, extra_headers=None):
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
     if extra_headers:
@@ -187,9 +236,9 @@ def fields_from_content(content, groups):
     return normalise_fields(data, groups), data
 
 
-def success_payload(fields, content, t0, via):
+def success_payload(fields, content, t0, via, data=None):
     name_out, alt_out, brand, qty, unit, expires, grp, days, loc = fields
-    return dict(
+    out = dict(
         ok=True,
         name=name_out,
         alt=alt_out,
@@ -204,6 +253,10 @@ def success_payload(fields, content, t0, via):
         ms=round((time.time() - t0) * 1000),
         raw=content[:300],
     )
+    nutrition = norm_nutrition(data or {})
+    if nutrition:
+        out["nutrition"] = nutrition
+    return out
 
 
 def main():
@@ -238,7 +291,7 @@ def main():
             try:
                 fields, data = fields_from_content(oc_content, groups)
                 if valid_name(data, oc_content) and fields[0]:
-                    return write_result(**success_payload(fields, oc_content, t0, "openclaw"))
+                    return write_result(**success_payload(fields, oc_content, t0, "openclaw", data))
                 oc_err = "openclaw: invalid or empty name from model"
             except json.JSONDecodeError as e:
                 oc_err = f"openclaw: JSON parse: {e}"
@@ -267,7 +320,7 @@ def main():
         )
         fields, data = fields_from_content(or_content, groups)
         if valid_name(data, or_content) and fields[0]:
-            return write_result(**success_payload(fields, or_content, t0, "openrouter"))
+            return write_result(**success_payload(fields, or_content, t0, "openrouter", data))
         or_err = "openrouter: invalid or empty name from model"
     except urllib.error.HTTPError as e:
         or_err = f"openrouter: HTTP {e.code}: {e.read().decode()[:200]}"
