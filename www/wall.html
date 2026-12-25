@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-25-a">
-<link rel="stylesheet" href="mascot.css?v=2026-12-25-a">
-<link rel="stylesheet" href="fx.css?v=2026-12-25-a">
+<link rel="stylesheet" href="ui.css?v=2026-12-25-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-25-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-25-b">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -540,6 +540,8 @@
   #noticeLog .nl-row .nl-meta{font-size:11px; color:var(--dim); flex:0 0 auto;}
   #noticeLog .nl-acts{display:flex; flex-wrap:wrap; gap:8px; flex:0 0 auto;}
   #noticeLog .nl-acts button{min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg2); color:var(--txt); font:inherit; font-size:13px; cursor:pointer;}
+  #noticeLog .nl-act{min-height:36px; padding:6px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.10); color:#f3f4f6; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;}
+  #noticeLog .nl-act:active{transform:translateY(1px);}
   .fridge-set{margin-top:8px; padding:12px 14px; border-radius:16px; border:1px solid var(--line); background:var(--card);}
   .fridge-set h3{margin:0 0 10px; font-size:16px;}
   .fridge-set .fr-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
@@ -1788,9 +1790,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-25-a"></script>
-<script src="fx.js?v=2026-12-25-a"></script>
-<script src="icons.js?v=2026-12-25-a"></script>
+<script src="mascot.js?v=2026-12-25-b"></script>
+<script src="fx.js?v=2026-12-25-b"></script>
+<script src="icons.js?v=2026-12-25-b"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1851,7 +1853,7 @@ const SNAP = {
     {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-a", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-b", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -2653,8 +2655,8 @@ async function showFridgeHint(durSec, lastName){
       kind: "alert", icon: "fridge", title: "Дверь холодильника", text: text,
       key: "fridgehint", ttl: dim ? 20000 : 12000, journal: true, silent: dim,
       actions: [
-        { label: "− Взял", fn: fridgeHintTakeAction },
-        { label: "＋ Положил", primary: true, fn: fridgeHintPutAction },
+        { label: "− Взял", id: "fridge-take", fn: fridgeHintTakeAction },
+        { label: "＋ Положил", primary: true, id: "fridge-put", fn: fridgeHintPutAction },
       ],
     });
   }
@@ -3056,7 +3058,10 @@ const NOTICES_SEEN_KEY = "kw_notices_seen";
 const Notice = (function(){
   const q = [];
   const holdQ = [];
+  const actRegistry = {};
   let cur = null, curEl = null, count = 1;
+  function act(id, fn){ if (id && typeof fn === "function") actRegistry[id] = fn; }
+  function actGet(id){ return id && actRegistry[id] ? actRegistry[id] : null; }
   let endAt = 0, ttlMs = 9000, paused = false, pauseLeft = 0, pauseT = 0;
   let barIv = null, hideT = null;
 
@@ -3079,7 +3084,10 @@ const Notice = (function(){
   }
   function journalAdd(o){
     if (o.journal === false) return;
-    const acts = (o.actions || []).map(a => a.label).filter(Boolean);
+    const acts = (o.actions || []).map(a => {
+      if (a && a.id && typeof a.fn === "function") actRegistry[a.id] = a.fn;
+      return { id: (a && a.id) || null, label: (a && a.label) || "" };
+    }).filter(a => a.id || a.label);
     const entry = {
       at: Date.now(),
       time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
@@ -3259,7 +3267,7 @@ const Notice = (function(){
     hide();
   }
   function tick(){ quietSync(); drainHold(); if (!cur && !blocked()) pump(); }
-  return { push: push, hide: hide, clear: clear, badgeSync: noticeBadgeSync, read: noticesRead, tick: tick, drainHold: drainHold };
+  return { push: push, hide: hide, clear: clear, badgeSync: noticeBadgeSync, read: noticesRead, tick: tick, drainHold: drainHold, act: act, actGet: actGet };
 })();
 window.Notify = Notice;
 
@@ -3272,7 +3280,14 @@ function noticeLogRender(){
   }
   list.innerHTML = items.map(e => {
     const icon = e.icon && typeof ic === "function" ? ic(e.icon, "sm") : "";
-    const acts = (e.actions || []).map(l => '<span class="pill" style="font-size:11px;padding:2px 8px">' + esc(l) + "</span>").join(" ");
+    const acts = (e.actions || []).map(a => {
+      if (typeof a === "string") return '<span class="pill" style="font-size:11px;padding:2px 8px">' + esc(a) + "</span>";
+      const label = esc((a && a.label) || "");
+      if (a && a.id && Notice.actGet && Notice.actGet(a.id)) {
+        return '<button type="button" class="nl-act" data-actid="' + esc(a.id) + '">' + label + "</button>";
+      }
+      return '<span class="pill" style="font-size:11px;padding:2px 8px">' + label + "</span>";
+    }).join(" ");
     return '<div class="nl-row"><div class="nl-ic">' + (icon || "·") + '</div><div class="nl-body"><div class="nl-t">' + esc(e.title || "") +
       '</div>' + (e.text ? '<div class="nl-s">' + esc(e.text) + "</div>" : "") +
       (acts ? '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + acts + "</div>" : "") +
@@ -3302,6 +3317,15 @@ function noticeInit(){
   const c1 = $("#noticeLogClose"), c2 = $("#noticeLogDone");
   if (c1) c1.addEventListener("click", noticeLogClose);
   if (c2) c2.addEventListener("click", noticeLogClose);
+  const nlList = $("#noticeLogList");
+  if (nlList) nlList.addEventListener("click", (e) => {
+    const b = e.target && e.target.closest ? e.target.closest(".nl-act[data-actid]") : null;
+    if (!b) return;
+    const id = b.getAttribute("data-actid");
+    const fn = Notice.actGet ? Notice.actGet(id) : null;
+    noticeLogClose();
+    if (fn) { try { fn(); } catch(err){} }
+  });
   $("#noticeLogClear").addEventListener("click", () => {
     try { localStorage.removeItem(NOTICES_KEY); } catch(e){}
     Notice.badgeSync();
@@ -3351,7 +3375,7 @@ async function loadStockAudit(){
         text: text,
         key: "stock-audit", ttl: dim ? 22000 : 14000, journal: true, silent: dim,
         actions: [
-          { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
+          { label: "Разобрать", primary: true, id: "audit-open", fn: () => { location.href = "scan.html?audit=1"; } },
           { label: "Позже", fn: () => {} }
         ]
       });
@@ -3505,7 +3529,7 @@ function buildRoutineNudge(){
     text: n + " " + word + " ждут решения",
     key: onceKey, ttl: 15000, journal: true, proactive: true,
     actions: [
-      { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
+      { label: "Разобрать", primary: true, id: "audit-open", fn: () => { location.href = "scan.html?audit=1"; } },
       { label: "Ок", fn: () => {} },
     ],
   };
@@ -3548,7 +3572,7 @@ function buildExpireProactive(){
     kind: "warn", icon: "fridge", title: "Срок годности", text: text,
     key: onceKey, ttl: 16000, journal: true, proactive: true,
     actions: [
-      { label: "Списать", primary: true, fn: async () => {
+      { label: "Списать", primary: true, id: "expire-consume", fn: async () => {
         try { await expireStockAction(TAKE_WH_CONSUME, first); toast("Списано ✓"); if (window.FX && FX.done) FX.done(); } catch(e){ toast(String(e.message || e)); }
       }},
       { label: "Ок", fn: () => {} },
@@ -3581,10 +3605,23 @@ function buildFeedProactive(){
     kind: "warn", icon: "baby", title: "Кормление", text: text,
     key: noticeKey, ttl: 18000, journal: true, proactive: true,
     actions: [
-      { label: "Покормили", primary: true, fn: () => { $("#btnFed").click(); } },
-      { label: "Позже", fn: () => { Smart.defer("feed-later-" + dayKey, 2); Smart.forget(noticeKey); } },
+      { label: "Покормили", primary: true, id: "feed-done", fn: () => { $("#btnFed").click(); } },
+      { label: "Позже", id: "feed-later", fn: () => { Smart.defer("feed-later-" + dayKey, 2); Smart.forget(noticeKey); } },
     ],
   };
+}
+/* journal actions stay live after a reload: register the handlers once here */
+if (typeof Notice !== "undefined" && Notice.act) {
+  Notice.act("audit-open", () => { location.href = "scan.html?audit=1"; });
+  Notice.act("expire-consume", async () => {
+    const items = (SNAP.stock || []).filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 1).sort((a, b) => (a.d ?? 99) - (b.d ?? 99));
+    if (!items.length) { toast("Списывать нечего"); return; }
+    try { await expireStockAction(TAKE_WH_CONSUME, items[0]); toast("Списано ✓"); if (window.FX && FX.done) FX.done(); } catch(e){ toast(String(e.message || e)); }
+  });
+  Notice.act("feed-done", () => { const b = $("#btnFed"); if (b) b.click(); });
+  Notice.act("feed-later", () => { Smart.defer("feed-later-" + smartTodayKey(), 2); const f = SNAP.feeding || {}; if (f.dish) Smart.forget("feed-" + smartTodayKey() + "-" + f.dish); });
+  Notice.act("fridge-take", () => fridgeHintTakeAction());
+  Notice.act("fridge-put", () => fridgeHintPutAction());
 }
 function smartProactiveTick(){
   if (Notice.drainHold) Notice.drainHold();
@@ -5902,7 +5939,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-25-a";
+const WALL_VER = "2026-12-25-b";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
