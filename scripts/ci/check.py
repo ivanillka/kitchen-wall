@@ -1542,7 +1542,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-u"),
+        ("wall.html", "icons.js?v=2026-12-24-v"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1620,8 +1620,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-u"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-u")
+    if 'const WALL_VER = "2026-12-24-v"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-v")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1675,6 +1675,30 @@ def check_notice_deck() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (notice deck)")
+    return errors
+
+
+def check_smart_notices() -> list[str]:
+    """Context-aware proactive notices: Smart layer + live expiry text."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in (
+        "Smart.once",
+        "kw_smart_once",
+        "Smart.quiet",
+        "Smart.busy",
+        "Smart.cooking",
+        "buildExpireProactive",
+        "истекает сегодня",
+        "истекает завтра",
+        "buildFeedProactive",
+        "smartProactiveTick",
+        "window.Smart",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (smart notices)")
+    if 'const WALL_VER = "2026-12-24-v"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-v (smart notices)")
     return errors
 
 
@@ -1772,6 +1796,7 @@ CHECKS = [
     ("week-menu", check_week_menu),
     ("dashboard-redesign", check_dashboard_redesign),
     ("notice-deck", check_notice_deck),
+    ("smart-notices", check_smart_notices),
     ("menu-sensors", check_menu_sensors),
     ("state-memory", check_state_memory),
     ("plan-binding", check_plan_binding),
