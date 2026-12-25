@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-v">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-v">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-v">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-w">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-w">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-w">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -140,6 +140,12 @@
     background:rgba(255,255,255,.07); color:var(--mut);
   }
   #scr-settings .mascot-set .ms-sw.on{background:#f3f4f6; color:#111827;}
+  #scr-settings .routine-set{
+    flex:0 0 auto; margin-top:0; padding:10px 12px; border-radius:16px; border:1px solid var(--line); background:var(--card);
+  }
+  #scr-settings .routine-set h3{margin:0 0 6px; font-size:var(--fs-sm); font-weight:600; letter-spacing:-0.01em;}
+  #scr-settings .routine-set .rt-line{font-size:13px; color:var(--txt); line-height:1.35;}
+  #scr-settings .routine-set .rt-sub{font-size:11.5px; color:var(--dim); margin-top:6px; line-height:1.3;}
   body.mascot-off #mascot, body.mascot-off #m-bubble{display:none !important;}
   .tpl-reset{margin-left:auto; min-height:40px; padding:7px 12px; border-radius:11px; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:inherit; font-size:12.5px; cursor:pointer;}
 
@@ -1587,7 +1593,11 @@
         <div class="ms-t"><b>Маскот</b><span>робот на стене</span></div>
         <button type="button" id="mascotToggle" class="ms-sw on" role="switch" aria-checked="true">Вкл</button>
       </div>
-      <div class="tpl-head">
+      <div class="routine-set" id="routineSettingsCard">
+        <h3>Рутина</h3>
+        <div class="rt-line" id="routineSettingsLine">…</div>
+        <p class="rt-sub">отмечай действия: серия растёт</p>
+      </div>
         <h2>Оформление</h2>
         <div class="tpl-mode" id="tplMode">
           <button type="button" data-mode="all">Один на все экраны</button>
@@ -1777,9 +1787,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-v"></script>
-<script src="fx.js?v=2026-12-24-v"></script>
-<script src="icons.js?v=2026-12-24-v"></script>
+<script src="mascot.js?v=2026-12-24-w"></script>
+<script src="fx.js?v=2026-12-24-w"></script>
+<script src="icons.js?v=2026-12-24-w"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2609,6 +2619,7 @@ function fridgeHintTakeAction(){
 function fridgeHintPutAction(){
   hideFridgeHint();
   fridgeHintRecord("put");
+  if (window.Routine && Routine.log) Routine.log("added");
   location.href = "scan.html?mode=put&loc=3";
   if (window.FX && FX.tap) FX.tap();
 }
@@ -2713,6 +2724,7 @@ function fridgeHintInit(){
 function tplInit(){
   if (!$("#scr-settings")) return;
   mascotSettingsInit();
+  renderRoutineSettings();
   tplBuildCss();
   document.querySelectorAll("#tplMode button").forEach(b => b.addEventListener("click", () => {
     const s2 = tplRead(); s2.mode = b.dataset.mode === "mix" ? "mix" : "all"; tplSave(s2); applyTpl(); renderTplSettings();
@@ -3349,6 +3361,153 @@ function smartTodayKey(){
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+const ROUTINE_STATS_KEY = "kw_routine_stats";
+const ROUTINE_SUMMARY_KEY = "kw_routine_summary_day";
+const ROUTINE_MILESTONE_KEY = "kw_routine_milestone";
+const ROUTINE_KINDS = ["added", "used", "thrown", "shopped", "opened", "fixed"];
+const Routine = (function(){
+  function dayBlank(){ return { added: 0, used: 0, thrown: 0, shopped: 0, opened: 0, fixed: 0 }; }
+  function read(){
+    try {
+      const j = JSON.parse(localStorage.getItem(ROUTINE_STATS_KEY) || "{}");
+      if (!j || typeof j !== "object") return { streak_last: "", days: {} };
+      if (!j.days || typeof j.days !== "object") j.days = {};
+      return j;
+    } catch(e){ return { streak_last: "", days: {} }; }
+  }
+  function write(st){
+    try {
+      const days = st.days || {};
+      const keys = Object.keys(days).sort();
+      while (keys.length > 60) delete days[keys.shift()];
+      st.days = days;
+      localStorage.setItem(ROUTINE_STATS_KEY, JSON.stringify(st));
+    } catch(e){}
+  }
+  function dateKey(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function totalForDay(d){
+    if (!d) return 0;
+    return ROUTINE_KINDS.reduce((s, k) => s + (Number(d[k]) || 0), 0);
+  }
+  function log(kind, n){
+    n = n == null ? 1 : Number(n) || 0;
+    if (ROUTINE_KINDS.indexOf(kind) < 0 || n <= 0) return;
+    const today = smartTodayKey();
+    const st = read();
+    if (!st.days[today]) st.days[today] = dayBlank();
+    st.days[today][kind] = (st.days[today][kind] || 0) + n;
+    st.streak_last = today;
+    write(st);
+    routineMilestoneCheck();
+    renderRoutineSettings();
+  }
+  function streak(){
+    const st = read();
+    const days = st.days || {};
+    let d = new Date();
+    let cur = smartTodayKey();
+    if (totalForDay(days[cur]) === 0){
+      d.setDate(d.getDate() - 1);
+      cur = dateKey(d);
+    }
+    let count = 0;
+    for (let guard = 0; guard < 366; guard++){
+      const day = days[cur];
+      if (!day || totalForDay(day) === 0) break;
+      count++;
+      d.setDate(d.getDate() - 1);
+      cur = dateKey(d);
+    }
+    return count;
+  }
+  function todayStats(){ const st = read(); return st.days[smartTodayKey()] || dayBlank(); }
+  return { log, streak, todayStats, totalForDay, read, dayBlank };
+})();
+window.Routine = Routine;
+function routineDaySummaryText(d){
+  const parts = [];
+  if (d.added) parts.push("+" + d.added + " добавлено");
+  if (d.used) parts.push(d.used + " использовано");
+  if (d.thrown) parts.push(d.thrown + " списано");
+  if (d.shopped) parts.push(d.shopped + " в покупки");
+  if (d.opened) parts.push(d.opened + " открыто");
+  if (d.fixed) parts.push(d.fixed + " исправлено");
+  return parts.length ? ("сегодня: " + parts.join(" · ")) : "";
+}
+function routineTodayCompact(d){
+  const parts = [];
+  if (d.added) parts.push("+" + d.added);
+  if (d.used) parts.push("−" + d.used);
+  if (d.thrown) parts.push("🗑" + d.thrown);
+  if (d.shopped) parts.push("🛒" + d.shopped);
+  if (d.opened) parts.push("📂" + d.opened);
+  if (d.fixed) parts.push("✓" + d.fixed);
+  return parts.length ? parts.join(" · ") : "пока пусто";
+}
+function renderRoutineSettings(){
+  const line = $("#routineSettingsLine"); if (!line) return;
+  const d = Routine.todayStats();
+  line.textContent = "Серия: " + Routine.streak() + " дн. · сегодня: " + routineTodayCompact(d);
+}
+function routineMilestoneCheck(){
+  const s = Routine.streak();
+  const milestones = [3, 7, 14, 30];
+  let last = 0;
+  try { last = parseInt(localStorage.getItem(ROUTINE_MILESTONE_KEY) || "0", 10) || 0; } catch(e){}
+  for (const m of milestones){
+    if (s >= m && last < m){
+      if (typeof Notice !== "undefined" && Notice.push){
+        Notice.push({
+          kind: "ok", icon: "todo",
+          title: m + " дней подряд склад в порядке ✓",
+          text: "", ttl: 10000, journal: true, silent: Smart.quiet(), key: "routine-milestone-" + m,
+        });
+      }
+      try { localStorage.setItem(ROUTINE_MILESTONE_KEY, String(m)); } catch(e){}
+      last = m;
+    }
+  }
+}
+function routineEveningSummary(){
+  const hr = new Date().getHours();
+  if (hr < 19) return;
+  const today = smartTodayKey();
+  try { if (localStorage.getItem(ROUTINE_SUMMARY_KEY) === today) return; } catch(e){}
+  const d = Routine.todayStats();
+  if (Routine.totalForDay(d) === 0) return;
+  const text = routineDaySummaryText(d);
+  const dim = Smart.quiet();
+  if (typeof Notice !== "undefined" && Notice.push){
+    Notice.push({
+      kind: "ok", icon: "todo", title: "День учёта", text: text,
+      ttl: 12000, journal: true, silent: dim,
+      key: "routine-summary-" + today,
+      actions: [{ label: "Ок", primary: true, fn: () => {} }],
+    });
+  }
+  try { localStorage.setItem(ROUTINE_SUMMARY_KEY, today); } catch(e){}
+}
+function buildRoutineNudge(){
+  if (Smart.quiet()) return null;
+  if (new Date().getHours() < 19) return null;
+  const today = smartTodayKey();
+  if (Routine.totalForDay(Routine.todayStats()) > 0) return null;
+  const items = (SNAP.stock || []).filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 1);
+  if (!items.length) return null;
+  const onceKey = "routine-nudge-" + today;
+  if (!Smart.once(onceKey, 20)) return null;
+  const n = items.length;
+  const word = n === 1 ? "продукт" : (n >= 2 && n <= 4 ? "продукта" : "продуктов");
+  return {
+    kind: "info", icon: "todo", title: "Учёт",
+    text: n + " " + word + " ждут решения",
+    key: onceKey, ttl: 15000, journal: true, proactive: true,
+    actions: [
+      { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
+      { label: "Ок", fn: () => {} },
+    ],
+  };
+}
 function expirePhrase(d){
   if (d < 0) return "просрочено";
   if (d === 0) return "истекает сегодня";
@@ -3431,6 +3590,9 @@ function smartProactiveTick(){
   if (ex) Notice.push(ex);
   const fd = buildFeedProactive();
   if (fd) Notice.push(fd);
+  const rn = buildRoutineNudge();
+  if (rn) Notice.push(rn);
+  routineEveningSummary();
 }
 let _prevHaTimers = null;
 function haTimerLabel(n){
@@ -3773,7 +3935,7 @@ function show(scr, opts){
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
   if (scr === "storage") { const f = $("#storageFrame"); if (f && !opts.keepFrame) f.src = "storage.html"; }
   if (scr === "media") renderMedia();
-  if (scr === "settings") { renderTplSettings(); renderFridgeSettings(); }
+  if (scr === "settings") { renderTplSettings(); renderRoutineSettings(); renderFridgeSettings(); }
   applyTpl();
   Mascot.sync();
 }
@@ -4795,6 +4957,7 @@ async function takeDecrementChip(p, st){
     if (!r.ok) throw new Error("webhook " + r.status);
     const out = await takeWhPoll(j => j.action === "consume" && (j.name === p.name || String(j.product_id) === String(p.id)), started);
     if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+    if (window.Routine && Routine.log) Routine.log("used");
     const left = out.left != null ? out.left : Math.max(0, prev - 1);
     takeMsg("✓ " + p.name + " −1 · осталось " + left, "ok");
     if (window.FX && FX.done) FX.done();
@@ -4861,6 +5024,7 @@ function expireSheetInit(){
     used.disabled = true;
     try {
       await expireStockAction(TAKE_WH_CONSUME, it);
+      if (window.Routine && Routine.log) Routine.log("used");
       toast("Использовано ✓");
       closeExpireSheet();
       if (window.FX && FX.done) FX.done();
@@ -4873,6 +5037,7 @@ function expireSheetInit(){
     thrown.disabled = true;
     try {
       await expireStockAction(EXPIRE_WH_SPOIL, it);
+      if (window.Routine && Routine.log) Routine.log("thrown");
       toast("Списано ✓");
       closeExpireSheet();
       if (window.FX && FX.done) FX.done();
@@ -4884,6 +5049,7 @@ function expireSheetInit(){
     const it = _expireSheetItem; if (!it) return;
     addShopText(it.name);
     _expireInList.add(stockRowKey(it));
+    if (window.Routine && Routine.log) Routine.log("shopped");
     toast("Добавлено в покупки ✓");
     closeExpireSheet();
     renderSmartList();
@@ -4895,7 +5061,10 @@ function takeInit(){
   sh.addEventListener("click", ev => { if (ev.target === sh) closeTakeSheet(); });
   sh.addEventListener("pointerdown", () => takeArmIdle());
   $("#takeClose").addEventListener("click", closeTakeSheet);
-  $("#takePut").addEventListener("click", () => { location.href = "scan.html?mode=put&loc=3"; });
+  $("#takePut").addEventListener("click", () => {
+    if (window.Routine && Routine.log) Routine.log("added");
+    location.href = "scan.html?mode=put&loc=3";
+  });
   $("#takeScan").addEventListener("click", () => { location.href = "scan.html?mode=take&loc=3"; });
   const pd = $("#pillDoor");
   if (pd) pd.addEventListener("click", e => { e.stopPropagation(); openTakeSheet(); if (window.FX && FX.tap) FX.tap(); });
@@ -5731,7 +5900,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-v";
+const WALL_VER = "2026-12-24-w";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
