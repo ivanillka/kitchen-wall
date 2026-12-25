@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v29</title>
+<title>Сканер v30</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -166,10 +166,11 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v29 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v30 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
+<button type="button" class="chip dc" id="draftChip" hidden style="position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.45)"></button>
 
 <button class="btn primary big" id="live">📷 Сканировать товар</button>
 <div class="row3">
@@ -401,6 +402,8 @@ setInterval(() => { if (Date.now() - lastTouch > 180000) location.href = "wall.h
 
 function initFridgeScanMode() {
   if (!FROM_FRIDGE) return;
+  scanFacing = "environment";
+  if ($("stock").classList.contains("on")) closeSheet({ keepDraft: true, keepAfter: true });
   const h1 = document.querySelector("h1");
   const strip = document.createElement("div");
   strip.id = "fridgeStrip";
@@ -595,14 +598,68 @@ function restoreScanState(){
 }
 function saveScanDraft(){
   try{
-    if (!current && !$('sname').value.trim() && !lastCode){ localStorage.removeItem(SD_KEY); return; }
-    localStorage.setItem(SD_KEY, JSON.stringify({
+    const draft = {
       ts: Date.now(), pid: current ? current.id : null, name: $('sname').value || '',
       qty: $('sqty').value, unit: newUnit, loc: chosenLoc, exp: $('sexp').value || '', code: lastCode || ''
-    }));
+    };
+    if (!scanDraftHasContent(draft)){ localStorage.removeItem(SD_KEY); hideDraftChip(); return; }
+    localStorage.setItem(SD_KEY, JSON.stringify(draft));
   }catch(e){}
 }
-function clearScanDraft(){ try{ localStorage.removeItem(SD_KEY); }catch(e){} }
+function clearScanDraft(){ try{ localStorage.removeItem(SD_KEY); }catch(e){} hideDraftChip(); }
+function scanCameraAutoMode(){ return FROM_FRIDGE || scanModePut || scanModeTake; }
+function scanDraftHasContent(d){
+  if (!d) return false;
+  return !!(d.pid || String(d.name || "").trim() || d.code);
+}
+function readScanDraft(){
+  try{
+    const d = JSON.parse(localStorage.getItem(SD_KEY) || "null");
+    if (!scanDraftHasContent(d)){ localStorage.removeItem(SD_KEY); return null; }
+    return d;
+  }catch(e){ try{ localStorage.removeItem(SD_KEY); }catch(e2){} return null; }
+}
+function draftChipLabel(d){
+  const nm = String(d.name || "").trim();
+  if (nm) return nm;
+  if (d.code) return String(d.code);
+  if (d.pid){
+    const p = PRODUCTS.find(x => x.id === d.pid);
+    if (p) return p.name;
+  }
+  return "продукт";
+}
+function hideDraftChip(){ const el = $("draftChip"); if (el) el.hidden = true; }
+function showDraftChip(d){
+  if (!d || !scanCameraAutoMode()){ hideDraftChip(); return; }
+  const el = $("draftChip");
+  if (!el) return;
+  el.textContent = "Черновик: " + draftChipLabel(d);
+  el.hidden = false;
+  el.onclick = () => { const cur = readScanDraft(); if (cur) openStoredScanDraft(cur); };
+}
+function openStoredScanDraft(d){
+  if (!d || !scanDraftHasContent(d)) return;
+  hideDraftChip();
+  if (loopOn) stopLive();
+  const prod = d.pid ? PRODUCTS.find(p => p.id === d.pid) : (String(d.name || "").trim() ? BY_NAME[String(d.name || "").trim().toLowerCase()] : null);
+  openSheet(prod || null, d.name || "", d.code || "");
+  if (d.qty) $("sqty").value = d.qty;
+  if (d.exp) $("sexp").value = d.exp;
+  if (d.loc) setLoc(d.loc);
+  if (!prod){
+    newUnit = d.unit || 2; renderUnitChips(); applyUnit(null);
+    if (d.name) $("sname").value = d.name;
+  }
+  saveScanDraft();
+}
+function maybeRestoreScanDraft(){
+  const d = readScanDraft();
+  if (!d || Date.now() - (d.ts || 0) >= 7200000){ if (d) clearScanDraft(); return; }
+  // from=fridge and put/take deep links must keep the live camera unobstructed
+  if (scanCameraAutoMode()){ showDraftChip(d); return; }
+  openStoredScanDraft(d);
+}
 
 async function loadProducts(){
   await Promise.all([loadStockNow(), loadHistoryNow()]);
@@ -1144,6 +1201,11 @@ async function openSheet(prod, nameOverride, code, off){
   applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
   $('stock').classList.add('on');
+  if (loopOn){
+    const cam = $('cam');
+    cam.hidden = true;
+    try{ cam.pause(); }catch(e){}
+  }
   await refreshSheetHero(prod, off);
   updateSheetGroupPill(prod);
   if (!prod && !String(nameOverride || '').trim() && lastCode){
@@ -1324,6 +1386,10 @@ async function openCam(f){
 }
 async function startLive(){
   if (loopOn) return;
+  if ($('stock').classList.contains('on')){
+    if (scanCameraAutoMode()) closeSheet({ keepDraft: true, keepAfter: true });
+    else closeSheet({ keepAfter: true });
+  }
   try{ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }catch(e){}
   try{
     stream = await openCam(scanFacing);
@@ -1748,7 +1814,18 @@ function closeSheet(opts){
   $('stock').classList.remove('sheet-more');
   if (!opts.keepAfter) $('after').hidden = true;
   $('sadd').disabled = false;
-  clearScanDraft();
+  if (!opts.keepDraft){
+    clearScanDraft();
+  } else {
+    const d = readScanDraft();
+    if (d && scanCameraAutoMode()) showDraftChip(d);
+    else hideDraftChip();
+  }
+  if (loopOn){
+    const cam = $('cam');
+    cam.hidden = false;
+    try{ cam.play(); }catch(e){}
+  }
   sheetEditOpen = false;
   resetRemoveConfirm();
 }
@@ -2370,23 +2447,8 @@ loadProducts().then(async () => {
   applyScanDeepLink();
   await initAuditMode();
   restoreScanState();
+  maybeRestoreScanDraft();
   initFridgeScanMode();
-  // reopen yesterday's half-filled sheet after a reload / a jump to another page (max 2 hours old)
-  try{
-    const d = JSON.parse(localStorage.getItem(SD_KEY) || 'null');
-    if (d && Date.now() - (d.ts || 0) < 7200000 && (d.pid || (d.name || '').trim() || d.code)){
-      const prod = d.pid ? PRODUCTS.find(p => p.id === d.pid) : ((d.name || '').trim() ? BY_NAME[(d.name || '').trim().toLowerCase()] : null);
-      openSheet(prod || null, d.name || '', d.code || '');
-      if (d.qty) $('sqty').value = d.qty;
-      if (d.exp) $('sexp').value = d.exp;
-      if (d.loc) setLoc(d.loc);
-      if (!prod){
-        newUnit = d.unit || 2; renderUnitChips(); applyUnit(null);
-        if (d.name) $('sname').value = d.name;
-      }
-      saveScanDraft();
-    }
-  }catch(e){}
 });
 ['sqty', 'sname', 'sexp'].forEach(id => { const el = $(id); if (el){ el.addEventListener('input', saveScanDraft); el.addEventListener('change', saveScanDraft); } });
 </script>
