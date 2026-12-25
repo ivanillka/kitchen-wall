@@ -1553,7 +1553,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-v"),
+        ("wall.html", "icons.js?v=2026-12-24-w"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1631,8 +1631,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-v"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-v")
+    if 'const WALL_VER = "2026-12-24-w"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-w")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1708,8 +1708,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-24-v"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-v (smart notices)")
+    if 'const WALL_VER = "2026-12-24-w"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-w (smart notices)")
     return errors
 
 
@@ -1745,6 +1745,31 @@ def check_stock_audit() -> list[str]:
     for needle in ("audit=1", "auditCard", "product_fix.json"):
         if needle not in scan:
             errors.append(f"www/scan.html: {needle} missing (audit review card)")
+    return errors
+
+
+def check_routine_layer() -> list[str]:
+    """Inventory routine: counters, streak, evening summary, settings, audit praise."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in (
+        "Routine.log",
+        "kw_routine_stats",
+        "kw_routine_summary_day",
+        "kw_routine_milestone",
+        "routineMilestoneCheck",
+        "День учёта",
+        "routineSettingsCard",
+        "buildRoutineNudge",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (routine layer)")
+    if 'const WALL_VER = "2026-12-24-w"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-w (routine layer)")
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    for needle in ("Routine.log", "kw_routine_stats", "Спасибо", "auditFixedCount"):
+        if needle not in scan:
+            errors.append(f"www/scan.html: {needle} missing (routine layer)")
     return errors
 
 
@@ -1838,6 +1863,7 @@ CHECKS = [
     ("scale-step-text", check_scale_step_text),
     ("staples-batches", check_staples_batches),
     ("stock-audit", check_stock_audit),
+    ("routine-layer", check_routine_layer),
 ]
 
 

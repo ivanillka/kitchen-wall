@@ -229,8 +229,8 @@
     <button class="btn ghost" id="auditSkip" type="button">Пропустить</button>
   </div>
   <div id="auditDone" hidden>
-    <div class="audit-done">Все товары заполнены ✓</div>
-    <button class="btn primary" id="auditFinish" type="button">Закрыть</button>
+    <div class="audit-done" id="auditDoneMsg">Спасибо! Все товары заполнены ✓</div>
+    <button class="btn primary big" id="auditFinish" type="button">Закрыть</button>
   </div>
 </div>
 
@@ -352,6 +352,43 @@
 <script src="/local/kitchen/zxing.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';document.head.appendChild(s);"></script>
 <script>
 const $ = id => document.getElementById(id);
+
+const ROUTINE_STATS_KEY = "kw_routine_stats";
+const ROUTINE_KINDS = ["added", "used", "thrown", "shopped", "opened", "fixed"];
+function routineTodayKey(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+const Routine = {
+  dayBlank(){ return { added: 0, used: 0, thrown: 0, shopped: 0, opened: 0, fixed: 0 }; },
+  read(){
+    try {
+      const j = JSON.parse(localStorage.getItem(ROUTINE_STATS_KEY) || "{}");
+      if (!j || typeof j !== "object") return { streak_last: "", days: {} };
+      if (!j.days || typeof j.days !== "object") j.days = {};
+      return j;
+    } catch(e){ return { streak_last: "", days: {} }; }
+  },
+  write(st){
+    try {
+      const days = st.days || {};
+      const keys = Object.keys(days).sort();
+      while (keys.length > 60) delete days[keys.shift()];
+      st.days = days;
+      localStorage.setItem(ROUTINE_STATS_KEY, JSON.stringify(st));
+    } catch(e){}
+  },
+  log(kind, n){
+    n = n == null ? 1 : Number(n) || 0;
+    if (ROUTINE_KINDS.indexOf(kind) < 0 || n <= 0) return;
+    const today = routineTodayKey();
+    const st = this.read();
+    if (!st.days[today]) st.days[today] = this.dayBlank();
+    st.days[today][kind] = (st.days[today][kind] || 0) + n;
+    st.streak_last = today;
+    this.write(st);
+  },
+};
 
 function showFatal(msg, extra){
   const el = document.getElementById('status');
@@ -1806,6 +1843,7 @@ async function doRemoveFromStock(){
     const out = await pollLastAdd(started, j => j.action === 'inventory');
     $('actRemove').disabled = false;
     if (!out || !out.ok){ res.textContent = 'Ошибка: ' + ((out && out.error) || 'нет ответа'); res.className = 'sres err'; return; }
+    Routine.log("thrown");
     await loadStockNow();
     loadExpiring();
     const rmsg = '✓ ' + barcodeName(out.name || current.name) + ' убрано из запаса';
@@ -1920,6 +1958,7 @@ async function saveStock(openMode, opts){
     const out = await pollLastAdd(started, j => openMode ? j.action === 'open' : (j.action !== 'undo' && j.action !== 'open'));
     if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
     if (out.ok){
+      Routine.log(openMode ? "opened" : "added");
       if (!openMode && current && productKind(current) === "batch") setLastAmt(current, amount);
       await loadStockNow();
       loadExpiring();
@@ -2069,6 +2108,7 @@ async function doConsume(amt){
     $('actEat').disabled = false;
     if (!out){ res.textContent = 'Ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
+      Routine.log("used");
       await loadStockNow();
       const emsg = '✓ ' + barcodeName(out.name) + ' −' + amt + (out.left !== null && out.left !== undefined ? ' · осталось ' + out.left : '');
       res.textContent = emsg;
@@ -2331,6 +2371,7 @@ const AUDIT_FIX_HOOK = "/api/webhook/kitchen_product_fix_87c2e4b6f1d9";
 let auditQueue = [];
 let auditIdx = 0;
 const auditSolved = new Set();
+let auditFixedCount = 0;
 let auditSelGroup = 11;
 
 function auditExit(){
@@ -2341,10 +2382,13 @@ function auditExit(){
   history.replaceState(null, "", "scan.html");
 }
 function auditShowDone(){
+  const total = auditQueue.length;
   $("auditFields").innerHTML = "";
   $("auditActions").hidden = true;
   $("auditDone").hidden = false;
-  $("auditCounter").textContent = "Готово";
+  $("auditCounter").textContent = total ? (total + " из " + total + " ✓") : "Готово";
+  const dm = $("auditDoneMsg");
+  if (dm) dm.textContent = "Спасибо! Все товары заполнены ✓ (исправлено " + auditFixedCount + ")";
 }
 function auditFmtFacts(item){
   const bits = [];
@@ -2465,6 +2509,8 @@ async function auditSave(){
       return;
     }
     auditSolved.add(item.id);
+    auditFixedCount++;
+    Routine.log("fixed");
     auditIdx++;
     $("auditSave").disabled = false;
     auditRender();
@@ -2492,6 +2538,7 @@ async function initAuditMode(){
     const j = await (await fetch("/local/kitchen/audit.json?ts=" + Date.now(), { cache: "no-store" })).json();
     auditQueue = (j.missing || []).filter(m => !auditSolved.has(m.id) && auditQueueItemOk(m));
     auditIdx = 0;
+    auditFixedCount = 0;
   }catch(e){ auditQueue = []; }
   document.body.classList.add("audit-on");
   const ac = $("auditCard");
