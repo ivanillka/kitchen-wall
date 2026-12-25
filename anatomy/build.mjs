@@ -544,6 +544,7 @@ function plural(n, one, few, many) {
 }
 function dueText(days) {
   if (days === null || days === undefined) return "нет сроков";
+  if (days < 0) { const n = Math.abs(Math.round(days)); return "просрочен " + n + " " + plural(n, "день", "дня", "дней"); }
   const d = Math.max(0, Math.round(days));
   if (d === 0) return "сегодня";
   if (d === 1) return "завтра";
@@ -724,7 +725,9 @@ async function load() {
     state.expiring = dated.filter((row) => Number(row.d) <= 2).length;
     const days = alive.map((row) => (row.d === null || row.d === undefined ? Infinity : Number(row.d)));
     state.minDays = alive.length && Number.isFinite(Math.min.apply(null, days)) ? Math.min.apply(null, days) : null;
-    state.gaps = audit && Array.isArray(audit.missing) ? audit.missing.length : 0;
+    const ACT = ["name", "group", "days", "expiry"];
+    const miss = audit && Array.isArray(audit.missing) ? audit.missing : [];
+    state.gaps = miss.filter((row) => Array.isArray(row.what) && row.what.some((w) => ACT.indexOf(w) !== -1)).length;
     state.demo = false;
     say("данные из stock.json и audit.json");
   } catch (error) {
