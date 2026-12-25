@@ -2768,7 +2768,10 @@ function applyHA() {
   if (_prevHaTimers) {
     nextTimers.forEach((t, i) => {
       const p = _prevHaTimers[i];
-      if (p && p.state === "active" && t.state === "idle") onKitchenTimerDone(t.n);
+      if (p && p.state === "active" && t.state === "idle") {
+        const fin = p.ends ? new Date(p.ends).getTime() : NaN;
+        if (!isNaN(fin) && fin <= Date.now()) onKitchenTimerDone(t.n);
+      }
     });
   }
   _prevHaTimers = nextTimers.map(t => Object.assign({}, t));
@@ -2978,6 +2981,13 @@ const Smart = (function(){
     if (!prev) return false;
     return Date.now() - new Date(prev).getTime() < Number(ttlHours || 2) * 3600000;
   }
+  function forget(key){
+    if (!key) return;
+    const m = mapRead();
+    if (m[key] == null) return;
+    delete m[key];
+    mapSave(m);
+  }
   function quiet(){ return !!(typeof SNAP !== "undefined" && SNAP.sleeping); }
   function cooking(){
     const c = typeof SNAP !== "undefined" && SNAP.cooking || {};
@@ -3023,7 +3033,7 @@ const Smart = (function(){
     if (opts.voice !== false) announce(spoken, opts.up);
     else mascotSay(spoken, opts);
   }
-  return { once: once, defer: defer, deferred: deferred, quiet: quiet, cooking: cooking, busy: busy, guestOrNight: guestOrNight, fmt: fmt, fmtCtx: fmtCtx, say: say };
+  return { once: once, defer: defer, deferred: deferred, forget: forget, quiet: quiet, cooking: cooking, busy: busy, guestOrNight: guestOrNight, fmt: fmt, fmtCtx: fmtCtx, say: say };
 })();
 window.Smart = Smart;
 
@@ -3340,11 +3350,13 @@ function smartTodayKey(){
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function expirePhrase(d){
+  if (d < 0) return "просрочено";
   if (d === 0) return "истекает сегодня";
   if (d === 1) return "истекает завтра";
   return "истекает через " + d + " дн";
 }
 function expireWhenShort(d){
+  if (d < 0) return "просрочено";
   if (d === 0) return "сегодня";
   if (d === 1) return "завтра";
   return "через " + d + " дн";
@@ -3409,7 +3421,7 @@ function buildFeedProactive(){
     key: noticeKey, ttl: 18000, journal: true, proactive: true,
     actions: [
       { label: "Покормили", primary: true, fn: () => { $("#btnFed").click(); } },
-      { label: "Позже", fn: () => { Smart.defer("feed-later-" + dayKey, 2); } },
+      { label: "Позже", fn: () => { Smart.defer("feed-later-" + dayKey, 2); Smart.forget(noticeKey); } },
     ],
   };
 }
@@ -3441,21 +3453,6 @@ function onKitchenTimerDone(n){
   const speech = (label && label !== ("Таймер " + n) ? label + " готов" : "Таймер готов");
   announceHA({ text: speech, chime: "up", category: "таймер" });
 }
-let _cookDueAnnounced = "";
-let _cookTimerBoot = true;
-function onCookTimerDone(label){
-  const name = label || "таймер";
-  if (Smart.quiet()) {
-    Notice.push({
-      kind: "ok", icon: "timer", title: "Таймер готов", text: name,
-      silent: true, ttl: 12000, journal: true,
-      key: "timer-done-c-" + Date.now(),
-    });
-    return;
-  }
-  announceHA({ text: name + " готов", chime: "up", category: "готовка" });
-}
-
 /* ---------- mascot companion (wall-only bubble / voice / cards) ---------- */
 let mascotAwake = false;
 let mascotSayT = null, mascotSayActive = false, announceActive = false;
@@ -4650,14 +4647,14 @@ function announceShow(opts){
 async function announceHA(payload) {
   const text = Smart.fmt(payload && payload.text ? String(payload.text) : "", Smart.fmtCtx(payload && payload.ctx));
   if (!text) return;
-  const ch = String((payload && payload.chime) || "up").toLowerCase();
-  const up = ch !== "down";
-  announceShow({ text: text, icon: "🔔", sub: payload.category || "", big: true });
   if (SNAP.sleeping) {
     Notice.push({ kind: "info", title: text.length > 48 ? text.slice(0, 48) + "…" : text, text: text,
       silent: true, ttl: 10000, journal: true, key: "ann-quiet-" + Date.now() });
     return;
   }
+  const ch = String((payload && payload.chime) || "up").toLowerCase();
+  const up = ch !== "down";
+  announceShow({ text: text, icon: "🔔", sub: payload.category || "", big: true });
   if (window.FX && FX.done) FX.done();
   if (ch !== "none") chime(up);
   try {
@@ -5041,19 +5038,6 @@ async function loadCookTimers(){
   try{
     const j = await fetch("/local/kitchen/cook_timers.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
     if (!j) return;
-    const due = j.due;
-    const now = Date.now();
-    if (due && due.id) {
-      const dk = String(due.id) + "|" + String(due.endsAt || "");
-      const expired = due.endsAt && Number(due.endsAt) <= now;
-      if (_cookTimerBoot) {
-        if (expired) _cookDueAnnounced = dk;
-        _cookTimerBoot = false;
-      } else if (expired && dk !== _cookDueAnnounced) {
-        _cookDueAnnounced = dk;
-        onCookTimerDone(due.label);
-      }
-    } else if (_cookTimerBoot) _cookTimerBoot = false;
     _cookTimers = j;
     renderCookTimerRow();
   } catch(e){}
