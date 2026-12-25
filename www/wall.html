@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-25-b">
-<link rel="stylesheet" href="mascot.css?v=2026-12-25-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-25-b">
+<link rel="stylesheet" href="ui.css?v=2026-12-25-c">
+<link rel="stylesheet" href="mascot.css?v=2026-12-25-c">
+<link rel="stylesheet" href="fx.css?v=2026-12-25-c">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1790,9 +1790,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-25-b"></script>
-<script src="fx.js?v=2026-12-25-b"></script>
-<script src="icons.js?v=2026-12-25-b"></script>
+<script src="mascot.js?v=2026-12-25-c"></script>
+<script src="fx.js?v=2026-12-25-c"></script>
+<script src="icons.js?v=2026-12-25-c"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1853,7 +1853,7 @@ const SNAP = {
     {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-b", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-c", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -3271,6 +3271,15 @@ const Notice = (function(){
 })();
 window.Notify = Notice;
 
+/* old journal rows kept only the action labels: map them back to live handlers */
+function legacyActId(title, label){
+  const t = String(title || ""), l = String(label || "");
+  if (t.indexOf("Аудит склада") === 0 || t === "Учёт") return l === "Разобрать" ? "audit-open" : null;
+  if (t === "Срок годности") return l === "Списать" ? "expire-consume" : null;
+  if (t === "Кормление") return l === "Покормили" ? "feed-done" : (l === "Позже" ? "feed-later" : null);
+  if (t === "Дверь холодильника") return l.indexOf("Взял") >= 0 ? "fridge-take" : (l.indexOf("Положил") >= 0 ? "fridge-put" : null);
+  return null;
+}
 function noticeLogRender(){
   const list = $("#noticeLogList"); if (!list) return;
   const items = Notice.read();
@@ -3281,12 +3290,12 @@ function noticeLogRender(){
   list.innerHTML = items.map(e => {
     const icon = e.icon && typeof ic === "function" ? ic(e.icon, "sm") : "";
     const acts = (e.actions || []).map(a => {
-      if (typeof a === "string") return '<span class="pill" style="font-size:11px;padding:2px 8px">' + esc(a) + "</span>";
-      const label = esc((a && a.label) || "");
-      if (a && a.id && Notice.actGet && Notice.actGet(a.id)) {
-        return '<button type="button" class="nl-act" data-actid="' + esc(a.id) + '">' + label + "</button>";
+      const label = typeof a === "string" ? a : ((a && a.label) || "");
+      let id = (a && typeof a === "object" && a.id) || legacyActId(e.title, label);
+      if (id && Notice.actGet && Notice.actGet(id)) {
+        return '<button type="button" class="nl-act" data-actid="' + esc(id) + '">' + esc(label) + "</button>";
       }
-      return '<span class="pill" style="font-size:11px;padding:2px 8px">' + label + "</span>";
+      return '<span class="pill" style="font-size:11px;padding:2px 8px">' + esc(label) + "</span>";
     }).join(" ");
     return '<div class="nl-row"><div class="nl-ic">' + (icon || "·") + '</div><div class="nl-body"><div class="nl-t">' + esc(e.title || "") +
       '</div>' + (e.text ? '<div class="nl-s">' + esc(e.text) + "</div>" : "") +
@@ -5939,7 +5948,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-25-b";
+const WALL_VER = "2026-12-25-c";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
