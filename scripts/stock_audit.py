@@ -20,6 +20,10 @@ from typing import Any
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
 OUT = pathlib.Path(os.environ.get("AUDIT_OUT", "/config/www/kitchen/audit.json"))
 LOG = pathlib.Path("/config/scripts/stock_audit.log")
+_SCRIPTS = pathlib.Path(__file__).resolve().parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+import nutrition_store  # noqa: E402
 
 GROUP_DAYS = {1: 7, 2: 3, 3: 14, 4: 14, 5: 180, 6: 730, 7: 365, 8: 365, 9: 365, 10: 730, 11: 30}
 
@@ -295,7 +299,7 @@ def main() -> int:
             continue
         bc_list = barcode_by_product.get(pid, [])
         bc = bc_list[0] if bc_list else (name if DIGIT_NAME.match(name.strip()) else "")
-        missing_candidates.append({
+        row = {
             "id": pid,
             "name": working.get("name") or name,
             "barcode": bc,
@@ -304,7 +308,16 @@ def main() -> int:
             "what": what,
             "priority": 0,
             "_in_stock": in_stock,
-        })
+        }
+        try:
+            nrec = nutrition_store.get(pid)
+            if nrec:
+                nutri = {k: nrec[k] for k in ("kcal", "p", "f", "c") if nrec.get(k) is not None}
+                if nutri:
+                    row["nutri"] = nutri
+        except Exception:
+            pass
+        missing_candidates.append(row)
 
     for m in missing_candidates:
         m["priority"] = priority_score(m, m.pop("_in_stock", False))
@@ -313,7 +326,10 @@ def main() -> int:
     limit = max(1, min(args.limit, 50))
     missing = []
     for m in missing_candidates[:limit]:
-        missing.append({k: m[k] for k in ("id", "name", "barcode", "stock", "due", "what", "priority")})
+        keys = ("id", "name", "barcode", "stock", "due", "what", "priority")
+        missing.append({k: m[k] for k in keys if k in m})
+        if "nutri" in m:
+            missing[-1]["nutri"] = m["nutri"]
 
     result = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),

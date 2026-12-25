@@ -12,6 +12,11 @@ Writes /config/www/kitchen/last_add.json so the page can show the result.
 """
 import base64, json, os, re, sys, time, urllib.parse, urllib.request, urllib.error, pathlib
 
+_SCRIPTS = pathlib.Path(__file__).resolve().parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+import nutrition_store  # noqa: E402
+
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
 OUT = pathlib.Path(os.environ.get("LAST_ADD_OUT", "/config/www/kitchen/last_add.json"))
 LOG = pathlib.Path("/config/scripts/stock_add.log")
@@ -332,6 +337,49 @@ def main():
                 api(f"userfields/products/{pid}", "PUT", off)
             except Exception:
                 pass
+        nut_src = "none"
+        try:
+            vnut = data.get("nutrition")
+            if not isinstance(vnut, dict):
+                vnut = {}
+            if vnut:
+                nutrition_store.upsert(
+                    pid,
+                    prod.get("name") or name,
+                    kcal=vnut.get("kcal"),
+                    protein=vnut.get("p"),
+                    fat=vnut.get("f"),
+                    carbs=vnut.get("c"),
+                    src="vision",
+                )
+                nut_src = "vision"
+            else:
+                existing = nutrition_store.get(pid)
+                if existing and any(existing.get(k) for k in ("kcal", "p", "f", "c")):
+                    nut_src = existing.get("src") or "mixed"
+                elif off:
+                    ok_off = nutrition_store.upsert(
+                        pid,
+                        prod.get("name") or name,
+                        kcal=off.get("kcal_100g"),
+                        protein=off.get("protein_100g"),
+                        fat=off.get("fat_100g"),
+                        carbs=off.get("carbs_100g"),
+                        sugar=off.get("sugar_100g"),
+                        salt=off.get("salt_100g"),
+                        src="off",
+                    )
+                    if ok_off:
+                        nut_src = "off"
+            merged = nutrition_store.get(pid) or {}
+            kcal_out = merged.get("kcal")
+            if kcal_out is not None:
+                try:
+                    api(f"objects/products/{pid}", "PUT", {"calories": float(kcal_out)})
+                except Exception:
+                    pass
+        except Exception:
+            pass
         out_group = vision_group_name
         gid_out = vision_group_id or ch.get("product_group_id") or (prod or {}).get("product_group_id")
         if not out_group and gid_out:
@@ -343,7 +391,8 @@ def main():
             except Exception:
                 pass
         return write_result(True, product_id=pid, name=prod["name"], amount=amount,
-                            created=created, expires=expires or None, nut=len(off), group=out_group or None,
+                            created=created, expires=expires or None, nut=len(off), nutrition=nut_src,
+                            group=out_group or None,
                             unit_id=unit_id if created else None, plan=plan_zone)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")

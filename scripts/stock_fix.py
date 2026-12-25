@@ -11,6 +11,11 @@ import sys
 import time
 import urllib.request
 
+_SCRIPTS = pathlib.Path(__file__).resolve().parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+import nutrition_store  # noqa: E402
+
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
 OUT = pathlib.Path(os.environ.get("PRODUCT_FIX_OUT", "/config/www/kitchen/product_fix.json"))
 LOG = pathlib.Path("/config/scripts/stock_add.log")
@@ -105,6 +110,19 @@ def main():
                 pass
 
         api(f"objects/products/{pid}", "PUT", body)
+        if any(k in req for k in ("calories", "protein", "fat", "carbs")):
+            try:
+                nutrition_store.upsert(
+                    pid,
+                    body.get("name") or prod.get("name") or "",
+                    kcal=req.get("calories"),
+                    protein=req.get("protein"),
+                    fat=req.get("fat"),
+                    carbs=req.get("carbs"),
+                    src="manual",
+                )
+            except Exception:
+                pass
         return write_result(True, id=pid, name=body.get("name") or prod.get("name"))
     except Exception as exc:
         return write_result(False, id=pid, error=str(exc))
