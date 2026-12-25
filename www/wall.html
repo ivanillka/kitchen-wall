@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-u">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-u">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-u">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-v">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-v">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-v">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1777,9 +1777,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-u"></script>
-<script src="fx.js?v=2026-12-24-u"></script>
-<script src="icons.js?v=2026-12-24-u"></script>
+<script src="mascot.js?v=2026-12-24-v"></script>
+<script src="fx.js?v=2026-12-24-v"></script>
+<script src="icons.js?v=2026-12-24-v"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1905,7 +1905,7 @@ const HA = {
       if (on && !wasOn) _doorSince = Date.now();
       if (wasOn && !on) {
         const dur = Date.now() - (_doorSince || Date.now());
-        if (dur >= 3000) maybeFridgeHint();
+        if (dur >= 3000) maybeFridgeHint(dur);
       }
       _fridgeDoorOn = on;
       // the voice line for this opening comes from HA (kitchen_fridge_franky_one -> kitchen_announce);
@@ -2612,13 +2612,33 @@ function fridgeHintPutAction(){
   location.href = "scan.html?mode=put&loc=3";
   if (window.FX && FX.tap) FX.tap();
 }
-function showFridgeHint(){
+function fridgeHintBodyText(durSec, lastName){
+  const bits = [];
+  if (lastName) bits.push("последнее: " + lastName);
+  if (durSec != null && durSec >= 3) {
+    const sec = Math.max(0, Math.floor(durSec / 1000));
+    const mins = Math.floor(sec / 60);
+    if (mins > 0) bits.push("была открыта " + mins + " мин");
+    else bits.push("была открыта " + sec + " с");
+  }
+  const lead = bits.length ? bits.join(" · ") + " · " : "";
+  return lead + "Взял или положил?";
+}
+async function showFridgeHint(durSec, lastName){
   const h = $("#fridgeHint"); if (h) { h.classList.remove("on"); }
   clearTimeout(_fridgeHintHideT);
+  if (lastName == null && /^https?:$/.test(location.protocol)) {
+    try {
+      const j = await fetch("/local/kitchen/last_add.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+      if (j && j.name) lastName = j.name;
+    } catch(e){}
+  }
+  const text = fridgeHintBodyText(durSec, lastName || "");
+  const dim = Smart.quiet();
   if (typeof Notice !== "undefined" && Notice.push) {
     Notice.push({
-      kind: "alert", icon: "fridge", title: "Дверь холодильника", text: "Взял или положил?",
-      key: "fridgehint", ttl: 12000, journal: true,
+      kind: "alert", icon: "fridge", title: "Дверь холодильника", text: text,
+      key: "fridgehint", ttl: dim ? 20000 : 12000, journal: true, silent: dim,
       actions: [
         { label: "− Взял", fn: fridgeHintTakeAction },
         { label: "＋ Положил", primary: true, fn: fridgeHintPutAction },
@@ -2641,7 +2661,7 @@ function fridgeHintRecord(kind){
   fridgeHintStatsSave(s);
   renderFridgeSettings();
 }
-function maybeFridgeHint(){
+function maybeFridgeHint(durMs){
   if (!fridgeHintEnabled()) return;
   if (current !== "kitchen" && current !== "idle") return;
   const guestHa = HA.states["input_boolean.kitchen_wall_guest"] && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
@@ -2657,7 +2677,7 @@ function maybeFridgeHint(){
   if (last && Date.now() - last < 240000) return;
   if (s.t.length >= 3) return;
   fridgeHintRecord("shown");
-  showFridgeHint();
+  showFridgeHint(durMs);
 }
 function renderFridgeSettings(){
   const box = $("#fridgeSettingsCard"); if (!box) return;
@@ -2744,11 +2764,23 @@ function applyHA() {
   const fd = S["input_boolean.baby_fed_today"]; if (fd) SNAP.fed = fd.state === "on";
   const fo = S["sensor.fridge_opens_today"]; if (fo && fo.state && fo.state !== "unknown") SNAP.fridgeOpens = fo.state;
   const fdu = S["binary_sensor.fridge_door_up"]; if (fdu) { _fridgeDoorOn = fdu.state === "on"; if (_fridgeDoorOn && !_doorSince) _doorSince = fdu.last_changed ? new Date(fdu.last_changed).getTime() : Date.now(); }
-  SNAP.timers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
+  const nextTimers = [1, 2, 3].map(i => { const t = S["timer.kitchen_" + i]; return { n: i, state: t ? t.state : "idle", ends: t && t.attributes ? (t.attributes.finishes_at || null) : null }; });
+  if (_prevHaTimers) {
+    nextTimers.forEach((t, i) => {
+      const p = _prevHaTimers[i];
+      if (p && p.state === "active" && t.state === "idle") {
+        const fin = p.ends ? new Date(p.ends).getTime() : NaN;
+        if (!isNaN(fin) && fin <= Date.now()) onKitchenTimerDone(t.n);
+      }
+    });
+  }
+  _prevHaTimers = nextTimers.map(t => Object.assign({}, t));
+  SNAP.timers = nextTimers;
   if (!window._ksEventMode) { const ku = ksActiveUser(); if (ku !== undefined) applyKsUser(ku); }
   driveGuestRender();
   renderVoicePill();
   renderStock(); renderRecipes(); renderShopExtras(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp();
+  smartProactiveTick();
 }
 
 const SHOP_META_WH = "/api/webhook/kitchen_shopping_meta_2f6d8a41c3b7";
@@ -2921,19 +2953,105 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const SMART_ONCE_KEY = "kw_smart_once";
+const Smart = (function(){
+  function mapRead(){
+    try { const j = JSON.parse(localStorage.getItem(SMART_ONCE_KEY) || "{}"); return j && typeof j === "object" ? j : {}; } catch(e){ return {}; }
+  }
+  function mapSave(m){ try { localStorage.setItem(SMART_ONCE_KEY, JSON.stringify(m)); } catch(e){} }
+  function once(key, ttlHours){
+    if (!key) return false;
+    const m = mapRead();
+    const prev = m[key];
+    const ttlMs = (ttlHours != null ? Number(ttlHours) : 24) * 3600000;
+    if (!prev) { m[key] = new Date().toISOString(); mapSave(m); return true; }
+    const age = Date.now() - new Date(prev).getTime();
+    if (age >= ttlMs) { m[key] = new Date().toISOString(); mapSave(m); return true; }
+    return false;
+  }
+  function defer(key, ttlHours){
+    if (!key) return;
+    const m = mapRead();
+    m[key] = new Date().toISOString();
+    mapSave(m);
+  }
+  function deferred(key, ttlHours){
+    const m = mapRead();
+    const prev = m[key];
+    if (!prev) return false;
+    return Date.now() - new Date(prev).getTime() < Number(ttlHours || 2) * 3600000;
+  }
+  function forget(key){
+    if (!key) return;
+    const m = mapRead();
+    if (m[key] == null) return;
+    delete m[key];
+    mapSave(m);
+  }
+  function quiet(){ return !!(typeof SNAP !== "undefined" && SNAP.sleeping); }
+  function cooking(){
+    const c = typeof SNAP !== "undefined" && SNAP.cooking || {};
+    if (c.active === true || c.active === 1) return true;
+    if (c.state === "cooking" && c.start) {
+      const age = Date.now() / 1000 - Number(c.start);
+      if (age >= 0 && age < 3 * 3600) return true;
+    }
+    return false;
+  }
+  function busy(){
+    const card = $("#card"); if (card && card.classList.contains("on")) return true;
+    const cz = $("#camZoom"); if (cz && cz.classList.contains("on")) return true;
+    const ann = $("#announce"); if (ann && ann.classList.contains("on")) return true;
+    return false;
+  }
+  function guestOrNight(){
+    if (new Date().getHours() >= 22) return true;
+    const guestHa = typeof HA !== "undefined" && HA.states && HA.states["input_boolean.kitchen_wall_guest"]
+      && HA.states["input_boolean.kitchen_wall_guest"].state === "on";
+    if (guestHa || (window.KS_USER && window.KS_USER.isGuest)) return true;
+    return false;
+  }
+  function fmtCtx(extra){
+    const f = (typeof SNAP !== "undefined" && SNAP.feeding) || {};
+    const c = (typeof SNAP !== "undefined" && SNAP.cooking) || {};
+    return Object.assign({
+      dish: f.dish || c.dish || "",
+      amount: f.amount || "",
+      days: "", n: "", label: "", name: "",
+    }, extra || {});
+  }
+  function fmt(template, ctx){ return String(template || "").replace(/\{(\w+)\}/g, (_, k) => { const v = (ctx || fmtCtx())[k]; return v != null ? String(v) : ""; }); }
+  function say(text, opts){
+    opts = opts || {};
+    const spoken = fmt(text, opts.ctx || fmtCtx());
+    if (quiet()) {
+      if (opts.notice !== false && typeof Notice !== "undefined" && Notice.push) {
+        Notice.push(Object.assign({ kind: "info", title: spoken, silent: true, ttl: 7000, journal: false }, opts.noticeOpts || {}));
+      }
+      return;
+    }
+    if (opts.voice !== false) announce(spoken, opts.up);
+    else mascotSay(spoken, opts);
+  }
+  return { once: once, defer: defer, deferred: deferred, forget: forget, quiet: quiet, cooking: cooking, busy: busy, guestOrNight: guestOrNight, fmt: fmt, fmtCtx: fmtCtx, say: say };
+})();
+window.Smart = Smart;
+
 const NOTICES_KEY = "kw_notices";
 const NOTICES_SEEN_KEY = "kw_notices_seen";
 const Notice = (function(){
   const q = [];
+  const holdQ = [];
   let cur = null, curEl = null, count = 1;
   let endAt = 0, ttlMs = 9000, paused = false, pauseLeft = 0, pauseT = 0;
   let barIv = null, hideT = null;
 
   function deckEl(){ return $("#noticeDeck"); }
-  function blocked(){
-    const card = $("#card"); if (card && card.classList.contains("on")) return true;
-    const cz = $("#camZoom"); if (cz && cz.classList.contains("on")) return true;
-    return false;
+  function blocked(){ return Smart.busy(); }
+  function drainHold(){
+    if (Smart.cooking() || Smart.busy() || !holdQ.length) return;
+    const batch = holdQ.splice(0, holdQ.length);
+    batch.forEach(o => { const c = Object.assign({}, o); delete c._held; push(c); });
   }
   function quietSync(){
     const d = deckEl(); if (!d) return;
@@ -3078,6 +3196,14 @@ const Notice = (function(){
   function push(o){
     o = Object.assign({ kind: "info", ttl: 9000 }, o || {});
     if (!o.title && !o.text) return;
+    if (o.proactive && !o._held) {
+      if (Smart.cooking() || Smart.busy()) {
+        if (o.key && !holdQ.some(x => x.key === o.key)) holdQ.push(Object.assign({}, o, { _held: true }));
+        return;
+      }
+      if (Smart.quiet() && o.kind !== "alert") return;
+    }
+    if (Smart.quiet() && o.silent !== false && o.kind !== "alert") o.silent = true;
     journalAdd(o);
     if (cur && o.key && cur.key === o.key) {
       count = (cur._count || 1) + 1;
@@ -3118,8 +3244,8 @@ const Notice = (function(){
     q.length = 0;
     hide();
   }
-  function tick(){ quietSync(); if (!cur && !blocked()) pump(); }
-  return { push: push, hide: hide, clear: clear, badgeSync: noticeBadgeSync, read: noticesRead, tick: tick };
+  function tick(){ quietSync(); drainHold(); if (!cur && !blocked()) pump(); }
+  return { push: push, hide: hide, clear: clear, badgeSync: noticeBadgeSync, read: noticesRead, tick: tick, drainHold: drainHold };
 })();
 window.Notify = Notice;
 
@@ -3204,11 +3330,12 @@ async function loadStockAudit(){
     else if (tallies.days) parts.push(tallies.days + " без срока хранения");
     const text = parts.length ? parts.join(" · ") : (actionable.length + " позиций ждут ввода");
     if (typeof Notice !== "undefined" && Notice.push){
+      const dim = Smart.quiet();
       Notice.push({
         kind: "info", icon: "todo",
         title: "Аудит склада: " + actionable.length + " товаров без данных",
         text: text,
-        key: "stock-audit", ttl: 14000, journal: true,
+        key: "stock-audit", ttl: dim ? 22000 : 14000, journal: true, silent: dim,
         actions: [
           { label: "Разобрать", primary: true, fn: () => { location.href = "scan.html?audit=1"; } },
           { label: "Позже", fn: () => {} }
@@ -3218,6 +3345,114 @@ async function loadStockAudit(){
   }catch(e){}
 }
 
+function smartTodayKey(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function expirePhrase(d){
+  if (d < 0) return "просрочено";
+  if (d === 0) return "истекает сегодня";
+  if (d === 1) return "истекает завтра";
+  return "истекает через " + d + " дн";
+}
+function expireWhenShort(d){
+  if (d < 0) return "просрочено";
+  if (d === 0) return "сегодня";
+  if (d === 1) return "завтра";
+  return "через " + d + " дн";
+}
+function expireQtyRu(n){
+  const a = Number(n) || 0;
+  if (a === 1) return "осталась 1 шт";
+  return "осталось " + a + " шт";
+}
+function buildExpireProactive(){
+  if (Smart.guestOrNight() || Smart.quiet()) return null;
+  const items = (SNAP.stock || []).filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 1)
+    .sort((a, b) => (a.d ?? 99) - (b.d ?? 99));
+  if (!items.length) return null;
+  const dayKey = smartTodayKey();
+  const onceKey = "expire-" + dayKey;
+  if (!Smart.once(onceKey, 24)) return null;
+  let text;
+  if (items.length === 1) {
+    const it = items[0];
+    text = it.name + " " + expirePhrase(it.d) + " · " + expireQtyRu(it.a);
+  } else {
+    const parts = items.slice(0, 5).map(it => it.name + " (" + expireWhenShort(it.d) + ")");
+    text = items.length + " продукта истекают: " + parts.join(", ");
+  }
+  const first = items[0];
+  return {
+    kind: "warn", icon: "fridge", title: "Срок годности", text: text,
+    key: onceKey, ttl: 16000, journal: true, proactive: true,
+    actions: [
+      { label: "Списать", primary: true, fn: async () => {
+        try { await expireStockAction(TAKE_WH_CONSUME, first); toast("Списано ✓"); if (window.FX && FX.done) FX.done(); } catch(e){ toast(String(e.message || e)); }
+      }},
+      { label: "Ок", fn: () => {} },
+    ],
+  };
+}
+function feedWindowBounds(timeStr){
+  const s = String(timeStr || "").trim();
+  const m = s.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  if (m) return { start: +m[1] * 60 + +m[2], end: +m[3] * 60 + +m[4] };
+  const m2 = s.match(/(\d{1,2}):(\d{2})/);
+  if (m2) return { start: +m2[1] * 60 + +m2[2], end: 24 * 60 };
+  return null;
+}
+function buildFeedProactive(){
+  if (SNAP.fed || Smart.guestOrNight() || Smart.quiet()) return null;
+  const f = SNAP.feeding || {};
+  if (!f.dish || !f.time) return null;
+  const dayKey = smartTodayKey();
+  if (Smart.deferred("feed-later-" + dayKey, 2)) return null;
+  const win = feedWindowBounds(f.time);
+  if (!win) return null;
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  if (nowMin < win.start) return null;
+  const noticeKey = "feed-" + dayKey + "-" + f.dish;
+  if (!Smart.once(noticeKey, 24)) return null;
+  const amt = f.amount ? String(f.amount).replace(/-/g, "–") : "";
+  const text = "Пора кормить: " + f.dish + (amt ? " · " + amt : "");
+  return {
+    kind: "warn", icon: "baby", title: "Кормление", text: text,
+    key: noticeKey, ttl: 18000, journal: true, proactive: true,
+    actions: [
+      { label: "Покормили", primary: true, fn: () => { $("#btnFed").click(); } },
+      { label: "Позже", fn: () => { Smart.defer("feed-later-" + dayKey, 2); Smart.forget(noticeKey); } },
+    ],
+  };
+}
+function smartProactiveTick(){
+  if (Notice.drainHold) Notice.drainHold();
+  const ex = buildExpireProactive();
+  if (ex) Notice.push(ex);
+  const fd = buildFeedProactive();
+  if (fd) Notice.push(fd);
+}
+let _prevHaTimers = null;
+function haTimerLabel(n){
+  const st = HA.states && HA.states["timer.kitchen_" + n];
+  const attrs = st && st.attributes;
+  if (attrs && attrs.friendly_name) return String(attrs.friendly_name).replace(/^kitchen\s*/i, "").trim();
+  return "Таймер " + n;
+}
+function onKitchenTimerDone(n){
+  const label = haTimerLabel(n);
+  if (Smart.quiet()) {
+    Notice.push({
+      kind: "ok", icon: "timer", title: "Таймер готов",
+      text: label && label !== ("Таймер " + n) ? label : "",
+      silent: true, ttl: 12000, journal: true,
+      key: "timer-done-k" + n + "-" + Date.now(),
+    });
+    return;
+  }
+  const speech = (label && label !== ("Таймер " + n) ? label + " готов" : "Таймер готов");
+  announceHA({ text: speech, chime: "up", category: "таймер" });
+}
 /* ---------- mascot companion (wall-only bubble / voice / cards) ---------- */
 let mascotAwake = false;
 let mascotSayT = null, mascotSayActive = false, announceActive = false;
@@ -4410,13 +4645,17 @@ function announceShow(opts){
   }
 }
 async function announceHA(payload) {
-  const text = payload && payload.text ? String(payload.text) : "";
+  const text = Smart.fmt(payload && payload.text ? String(payload.text) : "", Smart.fmtCtx(payload && payload.ctx));
   if (!text) return;
+  if (SNAP.sleeping) {
+    Notice.push({ kind: "info", title: text.length > 48 ? text.slice(0, 48) + "…" : text, text: text,
+      silent: true, ttl: 10000, journal: true, key: "ann-quiet-" + Date.now() });
+    return;
+  }
   const ch = String((payload && payload.chime) || "up").toLowerCase();
   const up = ch !== "down";
   announceShow({ text: text, icon: "🔔", sub: payload.category || "", big: true });
   if (window.FX && FX.done) FX.done();
-  if (SNAP.sleeping) { toast("Тихо: Малыш спит"); return; }
   if (ch !== "none") chime(up);
   try {
     const r = await fetch("/api/tts_get_url", { method: "POST", headers: { "Authorization": "Bearer " + HA.token, "Content-Type": "application/json" },
@@ -4448,9 +4687,14 @@ async function fetchAnnounce(){
   } catch (e) {}
 }
 function announce(text, up){
-  announceShow({ text: text, icon: "🔔", sub: "chime + голос · демо", big: true });
+  const spoken = Smart.fmt(text, Smart.fmtCtx());
+  announceShow({ text: spoken, icon: "🔔", sub: "chime + голос · демо", big: true });
+  if (SNAP.sleeping) {
+    Notice.push({ kind: "info", title: spoken, silent: true, ttl: 6000, journal: false });
+    return;
+  }
   chime(up !== false);
-  try { if ("speechSynthesis" in window){ const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; speechSynthesis.speak(u); } } catch(e){}
+  try { if ("speechSynthesis" in window){ const u = new SpeechSynthesisUtterance(spoken); u.lang = "ru-RU"; speechSynthesis.speak(u); } } catch(e){}
 }
 
 /* ---------- LIVE data (when served from HA) ---------- */
@@ -4490,6 +4734,7 @@ async function loadLive(){
     modePill(); renderStock(); renderRecipes(); renderShopExtras(); renderShopping(); renderIdleChips();
     if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) renderTakeList();
     loadCooking();
+    smartProactiveTick();
   } catch(e){ /* keep snapshot */ }
 }
 
@@ -4805,8 +5050,10 @@ async function loadCooking(){
     const j = await fetch("/local/kitchen/cooking.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
     if (!j) return;
     const prev = SNAP.cooking || {};
+    const wasCooking = cookBannerMode() === "cooking";
     SNAP.cooking = j;
     renderCookBanner();
+    if (wasCooking && cookBannerMode() !== "cooking" && Notice.drainHold) Notice.drainHold();
     if (j.state === "review"){
       const ts = Number(j.ts) || 0;
       const wasReview = prev.state === "review" && Number(prev.ts) === ts;
@@ -5384,6 +5631,11 @@ if (_annFbClose) _annFbClose.addEventListener("click", announceHide);
 $("#card-x").addEventListener("click", cardHide);
 $("#btnFed").addEventListener("click", () => {
   SNAP.fed = !SNAP.fed; renderBaby();
+  if (SNAP.fed) {
+    const f = SNAP.feeding || {};
+    const fk = "feed-" + smartTodayKey() + "-" + (f.dish || "");
+    if (Notice.hide) Notice.hide(fk);
+  }
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_fed_today" });
   toast(SNAP.fed ? "Отмечено: покормили сегодня" : "Снято: не покормили");
 });
@@ -5439,6 +5691,7 @@ loadStockAudit();
 setInterval(loadStockAudit, 900000);
 loadCooking();
 setInterval(loadCooking, 15000);
+setInterval(smartProactiveTick, 60000);
 loadBaby();
 if (typeof HA !== "undefined" && HA.connect) {
   HA.connect();
@@ -5478,7 +5731,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-u";
+const WALL_VER = "2026-12-24-v";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
