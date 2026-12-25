@@ -1553,7 +1553,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-z"),
+        ("wall.html", "icons.js?v=2026-12-25-a"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1631,8 +1631,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-z"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-z")
+    if 'const WALL_VER = "2026-12-25-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-25-a")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1708,8 +1708,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-24-z"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-z (smart notices)")
+    if 'const WALL_VER = "2026-12-25-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-25-a (smart notices)")
     return errors
 
 
@@ -1764,8 +1764,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-24-z"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-z (routine layer)")
+    if 'const WALL_VER = "2026-12-25-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-25-a (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -1839,6 +1839,8 @@ def check_anatomy_page() -> list[str]:
             ("audit.json", "audit.json fetch missing"),
             ('id="an-scan"', "СКАН button missing"),
             ('id="an-tick"', "ТИК button missing"),
+            ('id="an-back"', "back link to wall.html (an-back) missing"),
+            ('href="wall.html"', "back link target wall.html missing"),
             ("Кухонный комбайн", "figure title missing"),
             ('lang="ru"', "page language must be ru"),
         ):
