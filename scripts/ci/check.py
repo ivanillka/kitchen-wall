@@ -1542,7 +1542,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-t"),
+        ("wall.html", "icons.js?v=2026-12-24-u"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1620,8 +1620,22 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-t"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-t")
+    if 'const WALL_VER = "2026-12-24-u"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-u")
+    for needle in (
+        'id="purchasesModule"',
+        "renderSmartList",
+        'id="expireSheet"',
+        "kitchen_spoil_5e7c1a9b3d24",
+    ):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (smart shopping module)")
+    spoil_pkg = PACKAGES / "kitchen_stock.yaml"
+    if spoil_pkg.is_file() and "kitchen_stock_spoil" not in spoil_pkg.read_text(encoding="utf-8"):
+        errors.append("packages/kitchen_stock.yaml: kitchen_stock_spoil missing")
+    consume_py = SCRIPTS / "stock_consume.py"
+    if consume_py.is_file() and "spoiled" not in consume_py.read_text(encoding="utf-8"):
+        errors.append("scripts/stock_consume.py: spoiled missing")
     for needle in ('id="mascotToggle"', "kw_mascot_hidden", "mascot-off"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (mascot toggle)")

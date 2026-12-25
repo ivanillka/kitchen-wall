@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-24-t">
-<link rel="stylesheet" href="mascot.css?v=2026-12-24-t">
-<link rel="stylesheet" href="fx.css?v=2026-12-24-t">
+<link rel="stylesheet" href="ui.css?v=2026-12-24-u">
+<link rel="stylesheet" href="mascot.css?v=2026-12-24-u">
+<link rel="stylesheet" href="fx.css?v=2026-12-24-u">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -989,19 +989,94 @@
   .ct-val-lamp{font-size:34px; font-weight:600; line-height:1.1; margin-top:auto;}
   .ct-pills-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; flex:0 0 auto;}
   #scr-kitchen{overflow:hidden; padding:0; gap:0;}
+  #scr-kitchen #cookTimerRow{display:none !important;}
   #scr-kitchen .k-mid{
-    flex:1 1 auto; min-height:0;
-    grid-template-columns:1.5fr 1fr 1fr; grid-template-rows:0.92fr 1.08fr 56px;
-    gap:10px; padding:8px 16px 4px; align-content:stretch;
+    flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+    padding:10px 16px 6px; gap:0; align-content:stretch;
   }
+  #scr-kitchen .k-mid > #menuHero,
+  #scr-kitchen .k-mid > .k-exp-panel,
+  #scr-kitchen .k-mid > .k-rec-col,
+  #scr-kitchen .k-mid > .k-shop-panel,
+  #scr-kitchen .k-mid > .k-lamp-tile,
+  #scr-kitchen .k-mid > .k-foot-tile{display:none !important;}
+  #purchasesModule{
+    flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+    border-radius:26px; border:1px solid rgba(255,255,255,.07);
+    padding:14px 16px 12px; background:var(--ct-chip);
+  }
+  #purchasesModule .pm-head{
+    display:flex; align-items:center; gap:10px; flex:0 0 auto; margin-bottom:8px; min-width:0;
+  }
+  #purchasesModule .pm-head-l{flex:1 1 auto; min-width:0; flex-wrap:wrap; max-height:none; margin-bottom:0;}
+  #purchasesModule .pm-head-l h3{font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--ct-mut); font-weight:500; margin:0;}
+  #purchasesModule .pm-head-l .n{font-size:12px; color:var(--ct-dim); font-weight:500;}
+  #purchasesModule .pm-head-l .pm-exp{margin-left:4px;}
+  #purchasesModule .pm-head-l .shopclear{margin-left:auto;}
+  #purchasesModule .pm-hint{flex:0 0 auto; font-size:11px; color:var(--ct-dim); white-space:nowrap;}
+  #smartList{
+    flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:thin;
+    display:flex; flex-direction:column; gap:0; margin:0 -2px;
+  }
+  #smartList .smart-empty{
+    flex:1 1 auto; display:flex; align-items:center; justify-content:center; text-align:center;
+    font-size:13.5px; color:var(--ct-mut); padding:24px 12px; line-height:1.4;
+  }
+  .srow{
+    display:flex; align-items:center; gap:10px; height:52px; min-height:52px; flex:0 0 auto;
+    border-bottom:1px solid var(--ct-line); padding:0 2px;
+  }
+  .srow:last-child{border-bottom:0;}
+  .srow.dimmed{opacity:.48;}
+  .srow-tick{
+    flex:0 0 44px; width:44px; height:44px; border-radius:50%; padding:0; cursor:pointer;
+    border:2px solid rgba(255,255,255,.22); background:transparent; color:var(--fg); font:inherit;
+  }
+  .srow-tick:disabled{opacity:.35; cursor:default;}
+  .srow-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .srow-title{font-size:16px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .srow-meta{font-size:11.5px; color:var(--ct-mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .srow-pill{
+    flex:0 0 auto; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px;
+    border:0; white-space:nowrap;
+  }
+  .srow-pill.hot{background:rgba(255,120,110,.22); color:#ffc4bf;}
+  .srow-pill.warn{background:rgba(255,170,90,.2); color:#ffd7ad;}
+  .srow-pill.buy{background:rgba(96,146,226,.22); color:#b8d4ff;}
+  .srow-pill.done-buy{background:rgba(140,220,170,.18); color:#c7f2d8;}
+  #purchasesModule .k-shopadd{
+    margin-top:8px; height:36px; min-height:36px; flex:0 0 auto; gap:6px;
+  }
+  #purchasesModule .k-shopadd input{
+    height:36px; min-height:36px; border-radius:999px;
+    background:rgba(255,255,255,.06); border:1px solid var(--ct-line); font-size:13px;
+  }
+  #purchasesModule .k-shopadd button{
+    width:36px; height:36px; min-height:36px; border-radius:999px;
+    background:var(--ct-chip); border:0; color:var(--fg); font-size:17px;
+  }
+  #expireSheet{position:fixed; inset:0; z-index:83; display:flex; align-items:center; justify-content:center; background:rgba(4,7,11,.62); pointer-events:none; opacity:0;}
+  #expireSheet.on{pointer-events:auto; opacity:1;}
+  #expireSheet .expire-card{
+    width:min(420px, 92vw); border-radius:22px; border:1px solid var(--ct-line);
+    background:radial-gradient(120% 140% at 85% 15%, rgba(96,146,226,.22) 0%, rgba(24,27,32,.98) 72%);
+    padding:18px 18px 14px; box-shadow:0 18px 40px rgba(0,0,0,.45);
+  }
+  #expireSheet .expire-title{font-size:17px; font-weight:650; line-height:1.25;}
+  #expireSheet .expire-meta{font-size:12.5px; color:var(--ct-mut); margin-top:4px; margin-bottom:12px;}
+  #expireSheet .expire-acts{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:10px;}
+  #expireSheet .expire-act{
+    min-height:46px; height:46px; border-radius:999px; border:1px solid var(--ct-line);
+    background:var(--ct-chip); color:var(--fg); font:inherit; font-size:12.5px; font-weight:600;
+    cursor:pointer; padding:0 8px;
+  }
+  #expireSheet .expire-act.sage{background:rgba(140,220,170,.14); border-color:rgba(140,220,170,.35); color:#c7f2d8;}
+  #expireSheet .expire-act.red{background:rgba(255,120,110,.14); border-color:rgba(255,120,110,.35); color:#ffc4bf;}
+  #expireSheet .expire-act.blue{background:rgba(96,146,226,.16); border-color:rgba(96,146,226,.4); color:#b8d4ff;}
+  #expireSheet .expire-cancel{width:100%; min-height:40px; border-radius:999px; border:0; background:transparent; color:var(--ct-dim); font:inherit; font-size:13px; cursor:pointer;}
   #scr-kitchen .ct-tile{padding:12px 14px;}
   #scr-kitchen .k-shop-panel.ct-tile{padding:14px 16px;}
   #scr-kitchen #menuHero{display:none;}
-  #scr-kitchen .k-rec-col{grid-column:1 / span 2; grid-row:1;}
-  #scr-kitchen .k-exp-panel{grid-column:3; grid-row:1;}
-  #scr-kitchen .k-shop-panel{grid-column:1 / span 2; grid-row:2;}
-  #scr-kitchen .k-lamp-tile{grid-column:3; grid-row:2;}
-  #scr-kitchen .k-foot-tile{grid-column:1 / -1; grid-row:3;}
   #scr-kitchen .menu-hero{
     flex-direction:column; align-items:stretch; gap:0;
     background:transparent; border:0; border-radius:26px; padding:14px 16px;
@@ -1277,6 +1352,30 @@
       <div id="stock-list" class="kw-hide" aria-hidden="true"></div>
       <div id="kitchen-stats" class="kw-hide" aria-hidden="true"></div>
       <div class="k-mid">
+        <div id="purchasesModule" class="ct-tile ct-dim">
+          <div class="pm-head">
+            <div class="pm-head-l ct-kicker k-sec">
+              <span class="ct-sq" data-ic="todo"></span><h3>Покупки и сроки</h3>
+              <span class="n" id="shop-count">0 купить</span>
+              <span class="n pm-exp" id="expSoonCount">0 истекает</span>
+              <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
+            </div>
+            <span class="pm-hint">тап по ○: действие</span>
+          </div>
+          <div id="shopExtras" class="shop-extras" hidden>
+            <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
+            <select id="shopRecipe" class="ui-field" aria-label="Рецепт">
+              <option value="">без рецепта</option>
+            </select>
+          </div>
+          <div id="smartList" aria-label="Список покупок и сроки"></div>
+          <div id="shopping-list" class="kw-hide" aria-hidden="true"></div>
+          <div class="k-muted kw-hide" id="shop-more" aria-hidden="true"></div>
+          <div class="k-shopadd shopadd">
+            <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
+            <button id="shopAdd" type="button" title="Добавить">＋</button>
+          </div>
+        </div>
         <div class="menu-hero ct-tile ct-warm" id="menuHero" hidden>
           <svg class="ct-deco" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zm7 13 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></svg>
           <div class="ct-kicker"><span class="ct-sq" data-ic="pot"></span><span class="mh-kick">Сегодня по меню</span></div>
@@ -1297,24 +1396,7 @@
           <div class="k-list" id="recipes-list"></div>
           <div class="k-muted" id="recipes-more"></div>
         </div>
-        <div class="k-panel k-shop-panel ct-tile ct-blue">
-          <div class="ct-kicker k-sec">
-            <span class="ct-sq" data-ic="todo"></span><h3>Список покупок</h3><span class="n" id="shop-count">…</span>
-            <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
-          </div>
-          <div id="shopExtras" class="shop-extras" hidden>
-            <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
-            <select id="shopRecipe" class="ui-field" aria-label="Рецепт">
-              <option value="">без рецепта</option>
-            </select>
-          </div>
-          <div id="shopping-list"></div>
-          <div class="k-shopadd shopadd">
-            <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
-            <button id="shopAdd" type="button" title="Добавить">＋</button>
-          </div>
-          <div class="k-muted" id="shop-more"></div>
-        </div>
+        <div class="k-panel k-shop-panel ct-tile ct-blue" aria-hidden="true"></div>
         <div class="ct-tile ct-warm k-lamp-tile">
           <div class="ct-kicker"><span class="ct-sq" data-ic="lamp"></span><span>Гостиная</span></div>
           <div class="k-lamp">
@@ -1636,6 +1718,19 @@
     </div>
   </div>
 
+  <div id="expireSheet" aria-hidden="true">
+    <div class="expire-card" role="dialog" aria-labelledby="expireSheetTitle">
+      <div class="expire-title" id="expireSheetTitle">…</div>
+      <div class="expire-meta" id="expireSheetMeta"></div>
+      <div class="expire-acts">
+        <button type="button" class="expire-act sage" id="expireUsed">✓ Использовано</button>
+        <button type="button" class="expire-act red" id="expireThrown">🗑 Выброшено</button>
+        <button type="button" class="expire-act blue" id="expireShop">🛒 В список покупок</button>
+      </div>
+      <button type="button" class="expire-cancel" id="expireCancel">Отмена</button>
+    </div>
+  </div>
+
   <div id="takeSheet" aria-hidden="true">
     <div class="take-box" role="dialog" aria-label="Что взял из холодильника">
       <div class="take-head">
@@ -1682,9 +1777,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-24-t"></script>
-<script src="fx.js?v=2026-12-24-t"></script>
-<script src="icons.js?v=2026-12-24-t"></script>
+<script src="mascot.js?v=2026-12-24-u"></script>
+<script src="fx.js?v=2026-12-24-u"></script>
+<script src="icons.js?v=2026-12-24-u"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -2776,6 +2871,13 @@ function findItems(o) {
   for (const k in o) { const r = findItems(o[k]); if (r) return r; }
   return null;
 }
+function addShopText(t){
+  const text = String(t || "").trim();
+  if (!text) return;
+  const inp = $("#shopNew");
+  if (inp) inp.value = text;
+  addShopItem();
+}
 function addShopItem(){
   const inp = $("#shopNew"); if (!inp) return;
   const t = (inp.value || "").trim(); if (!t) return;
@@ -3748,6 +3850,7 @@ function renderStock(){
     });
   }
   $("#kpi-stock").textContent = SNAP.stock.length;
+  renderSmartList();
 }
 function shortName(t){
   return String(t || "").replace(/\s*[\(\[].*?[\)\]]/g, "").replace(/\s*[—–-]\s*по[\s\u2011-].*$/i, "").replace(/\s*—.*$/, "").trim() || String(t || "");
@@ -3839,11 +3942,17 @@ function renderRecipes(){
     else more.innerHTML = "<a href=\"cook.html\">все рецепты →</a>";
   }
 }
+function completeShopItem(s){
+  if (HA.connected && s.uid) {
+    if (window.FX && FX.tap) FX.tap();
+    HA.call("todo", "update_item", { entity_id: "todo.shopping_list", item: s.uid, status: "completed" }).then(() => refreshShopping());
+  } else { s.done = true; renderShopping(); }
+}
 function renderShopping(){
   const box = $("#shopping-list"); box.innerHTML = "";
   const active = SNAP.shopping.filter(s => !s.done);
   const sc = $("#shop-count");
-  if (sc) sc.textContent = String(active.length);
+  if (sc) sc.textContent = active.length ? (active.length + " купить") : "0 купить";
   const showN = 5;
   let shown = 0;
   if (!SNAP.shopping.length) box.appendChild(el("div", "empty", "список пуст"));
@@ -3876,10 +3985,12 @@ function renderShopping(){
     del.addEventListener("click", (ev) => { ev.stopPropagation(); removeShopItem(s); });
     row.appendChild(del);
     row.addEventListener("click", () => {
-      if (HA.connected && s.uid) {
-        if (window.FX && FX.tap) FX.tap();
-        HA.call("todo", "update_item", { entity_id: "todo.shopping_list", item: s.uid, status: s.done ? "needs_action" : "completed" }).then(() => refreshShopping());
-      } else { s.done = !s.done; renderShopping(); }
+      if (s.done) {
+        if (HA.connected && s.uid) {
+          if (window.FX && FX.tap) FX.tap();
+          HA.call("todo", "update_item", { entity_id: "todo.shopping_list", item: s.uid, status: "needs_action" }).then(() => refreshShopping());
+        } else { s.done = false; renderShopping(); }
+      } else completeShopItem(s);
     });
     box.appendChild(row);
   });
@@ -3905,7 +4016,109 @@ function renderShopping(){
     tc.appendChild(c);
   });
   updateHeaderTimer();
+  renderSmartList();
 }
+
+let _expireInList = new Set();
+let _expireSheetItem = null;
+
+function stockRowKey(it){ return String(it.id != null ? it.id : (it.name || "")); }
+function stockBarcodeFor(it){
+  if (it && it.b) return String(it.b);
+  const p = stockProdById(it && it.id);
+  if (p && p.b && p.b[0]) return String(p.b[0]);
+  return "";
+}
+function smartAmtLine(it){
+  const amt = it.a != null ? (Number(it.a) % 1 === 0 ? Number(it.a) : Number(it.a).toFixed(1)) + " " + (it.u || "") : "";
+  let line = amt.trim();
+  if (it.due) line = (line ? line + " · " : "") + "до " + fmtDueChip(it.due);
+  return line;
+}
+function expireRowPill(d){
+  if (d == null) return { cls: "hot", t: "" };
+  if (d < 0) return { cls: "hot", t: "просрочен" };
+  if (d === 0) return { cls: "hot", t: "сегодня" };
+  if (d === 1) return { cls: "hot", t: "завтра" };
+  if (d === 2) return { cls: "warn", t: "через 2 дн" };
+  return { cls: "hot", t: dueLabel(d) };
+}
+function renderSmartList(){
+  const box = $("#smartList"); if (!box) return;
+  box.innerHTML = "";
+  const expire = SNAP.stock.filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 2)
+    .sort((a, b) => (a.d ?? 99) - (b.d ?? 99));
+  const shop = SNAP.shopping.filter(s => !s.done);
+  const ec = $("#expSoonCount");
+  if (ec) ec.textContent = (expire.length ? expire.length + " истекает" : "0 истекает");
+  if (!expire.length && !shop.length) {
+    box.appendChild(el("div", "smart-empty", "Всё в порядке: ничего не истекает, список пуст"));
+    return;
+  }
+  expire.forEach(it => {
+    const key = stockRowKey(it);
+    const inList = _expireInList.has(key);
+    const row = el("div", "srow" + (inList ? " dimmed" : ""));
+    const tick = el("button", "srow-tick");
+    tick.type = "button";
+    tick.title = inList ? "Уже в списке покупок" : "Отметить";
+    if (inList) tick.disabled = true;
+    else tick.addEventListener("click", (ev) => { ev.stopPropagation(); openExpireSheet(it); if (window.FX && FX.tap) FX.tap(); });
+    row.appendChild(tick);
+    const body = el("div", "srow-body");
+    body.appendChild(el("div", "srow-title", esc(it.name)));
+    body.appendChild(el("div", "srow-meta", esc(smartAmtLine(it))));
+    row.appendChild(body);
+    const pill = expireRowPill(it.d);
+    if (inList) row.appendChild(el("span", "srow-pill done-buy", "в списке ✓"));
+    else row.appendChild(el("span", "srow-pill " + pill.cls, esc(pill.t)));
+    box.appendChild(row);
+  });
+  shop.forEach(s => {
+    const row = el("div", "srow");
+    const tick = el("button", "srow-tick");
+    tick.type = "button";
+    tick.title = "Отметить купленным";
+    tick.addEventListener("click", (ev) => { ev.stopPropagation(); completeShopItem(s); });
+    row.appendChild(tick);
+    const body = el("div", "srow-body");
+    body.appendChild(el("div", "srow-title", esc(s.t)));
+    if (s.due) {
+      const d0 = new Date(s.due); const today = new Date(); today.setHours(0, 0, 0, 0);
+      const days = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - today) / 86400000);
+      const dueTxt = isFinite(days) && days >= 0 ? ("до " + fmtDueChip(String(s.due).slice(0, 10))) : "";
+      if (dueTxt) body.appendChild(el("div", "srow-meta", esc(dueTxt)));
+    }
+    row.appendChild(body);
+    let buyLbl = "купить";
+    if (s.due) buyLbl += " · " + fmtDueChip(String(s.due).slice(0, 10));
+    row.appendChild(el("span", "srow-pill buy", esc(buyLbl)));
+    box.appendChild(row);
+  });
+}
+function openExpireSheet(it){
+  _expireSheetItem = it;
+  const sh = $("#expireSheet"); if (!sh) return;
+  const t = $("#expireSheetTitle");
+  const m = $("#expireSheetMeta");
+  if (t) t.textContent = it.name || "";
+  if (m) m.textContent = smartAmtLine(it);
+  sh.classList.add("on");
+  sh.setAttribute("aria-hidden", "false");
+}
+function closeExpireSheet(){
+  const sh = $("#expireSheet"); if (!sh) return;
+  sh.classList.remove("on");
+  sh.setAttribute("aria-hidden", "true");
+  _expireSheetItem = null;
+}
+async function refreshStockFromHa(){
+  try{
+    const fresh = await fetch("/local/kitchen/stock.json?ts=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.json() : null);
+    if (fresh) { SNAP.stock = fresh; renderStock(); }
+  } catch(e){}
+}
+
 function fmtLeft(ms){ if (!isFinite(ms) || ms < 0) ms = 0; const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function timerLabel(t){
   const ti = ic("timer", "sm") + " ";
@@ -4281,6 +4494,7 @@ async function loadLive(){
 }
 
 const TAKE_WH_CONSUME = "/api/webhook/kitchen_consume_c082cf02bfd9";
+const EXPIRE_WH_SPOIL = "/api/webhook/kitchen_spoil_5e7c1a9b3d24";
 const TAKE_WH_INV = "/api/webhook/kitchen_inventory_aaf6ee7f08c2";
 const FRIDGE_LOC_ID = 3;
 let _takeIdleT = null, _takeUndoT = null, _takeUndoFn = null;
@@ -4381,6 +4595,55 @@ function closeTakeSheet(){
   sh.setAttribute("aria-hidden", "true");
   clearTimeout(_takeIdleT);
   clearTimeout(_takeUndoT);
+}
+async function expireStockAction(url, it){
+  const started = Date.now();
+  const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ barcode: stockBarcodeFor(it), name: it.name, amount: 1 }) });
+  if (!r.ok) throw new Error("webhook " + r.status);
+  const out = await takeWhPoll(j => j.action === "consume" && j.ok && (j.name === it.name || String(j.product_id) === String(it.id)), started);
+  if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+  await refreshStockFromHa();
+}
+function expireSheetInit(){
+  const sh = $("#expireSheet"); if (!sh) return;
+  sh.addEventListener("click", ev => { if (ev.target === sh) closeExpireSheet(); });
+  const cancel = $("#expireCancel");
+  if (cancel) cancel.addEventListener("click", () => { closeExpireSheet(); if (window.FX && FX.tap) FX.tap(); });
+  const used = $("#expireUsed");
+  if (used) used.addEventListener("click", async () => {
+    const it = _expireSheetItem; if (!it) return;
+    used.disabled = true;
+    try {
+      await expireStockAction(TAKE_WH_CONSUME, it);
+      toast("Использовано ✓");
+      closeExpireSheet();
+      if (window.FX && FX.done) FX.done();
+    } catch(e){ toast(String(e.message || e)); }
+    used.disabled = false;
+  });
+  const thrown = $("#expireThrown");
+  if (thrown) thrown.addEventListener("click", async () => {
+    const it = _expireSheetItem; if (!it) return;
+    thrown.disabled = true;
+    try {
+      await expireStockAction(EXPIRE_WH_SPOIL, it);
+      toast("Списано ✓");
+      closeExpireSheet();
+      if (window.FX && FX.done) FX.done();
+    } catch(e){ toast(String(e.message || e)); }
+    thrown.disabled = false;
+  });
+  const shopBtn = $("#expireShop");
+  if (shopBtn) shopBtn.addEventListener("click", () => {
+    const it = _expireSheetItem; if (!it) return;
+    addShopText(it.name);
+    _expireInList.add(stockRowKey(it));
+    toast("Добавлено в покупки ✓");
+    closeExpireSheet();
+    renderSmartList();
+    if (window.FX && FX.tap) FX.tap();
+  });
 }
 function takeInit(){
   const sh = $("#takeSheet"); if (!sh) return;
@@ -5164,6 +5427,7 @@ renderStock(); renderRecipes(); renderShopping(); renderIdleChips(); renderBaby(
 lampInit();
 medInit();
 tplInit();
+expireSheetInit();
 takeInit();
 cookReviewInit();
 fridgeHintInit();
@@ -5214,7 +5478,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-24-t";
+const WALL_VER = "2026-12-24-u";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
@@ -5285,6 +5549,7 @@ document.addEventListener("keydown", e => {
   if ($("#babyReactionSheet") && !$("#babyReactionSheet").hidden) { babyCloseReaction(); return; }
   if ($("#kitchenTimerPop") && !$("#kitchenTimerPop").hidden) { $("#kitchenTimerPop").hidden = true; return; }
   if ($("#cookReview") && $("#cookReview").classList.contains("on")) { closeCookReview(); return; }
+  if ($("#expireSheet") && $("#expireSheet").classList.contains("on")) { closeExpireSheet(); return; }
   if ($("#takeSheet") && $("#takeSheet").classList.contains("on")) { closeTakeSheet(); return; }
   if ($("#card").classList.contains("on")) { cardHide(); return; }
   if (announceActive || ($("#announce") && $("#announce").classList.contains("on"))) { announceHide(); return; }
