@@ -638,7 +638,7 @@ function step(dt) {
       scan.at = 0;
     } else if (scan.phase === "back" && scan.x === LIVE.scan.home) {
       scan.phase = "idle";
-      state.scanned += 1;
+      if (state.scanned < 9) state.scanned += 1;
       paint();
       say("СКАН: позиция снята, в наличии " + (state.inStock + state.scanned));
     }
@@ -756,6 +756,7 @@ document.addEventListener("keydown", (event) => {
   const key = String(event.key).toLowerCase();
   if (key === "s" || key === "ы") pressScan();
   else if (key === "t" || key === "е") pressTick();
+  else if (key === "escape") location.href = "wall.html";
 });
 setRow(tick.action);
 paint();
@@ -781,6 +782,7 @@ const DEMO_READOUT = "в наличии 17 · истекает 3 · ближай
 const STAGE =
   `<div class="an-stage" data-solids="${SOLIDS}">${SVG}` +
   `<div class="an-controls">` +
+  `<a class="an-btn an-back" id="an-back" href="wall.html" aria-label="Назад на стену">← Стена</a>` +
   `<button type="button" class="an-btn" id="an-scan">СКАН</button>` +
   `<button type="button" class="an-btn" id="an-tick">ТИК</button>` +
   `<span class="an-sr" role="status" aria-live="polite" data-status></span>` +
@@ -811,6 +813,7 @@ const FRAME_CSS = `
 .an-btn:hover{border-color:var(--anatomy-mid)}
 .an-btn:active{transform:translateY(1px)}
 .an-btn:focus-visible{outline:2px solid var(--anatomy-hi);outline-offset:2px}
+.an-btn.an-back{text-decoration:none;display:inline-flex;align-items:center}
 .an-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .an-stage svg [data-hit]{cursor:pointer}
 .an-lamp{fill:var(--anatomy-red);opacity:.18;transition:opacity .5s var(--anatomy-ease)}
