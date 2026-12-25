@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Consume (eat) a product in Grocy — feeds real usage statistics.
 
-Called by HA shell_command kitchen_stock_consume with 3 positional args:
-  barcode  name  amount
+Called by HA shell_command kitchen_stock_consume with 3–4 positional args:
+  barcode  name  amount  [spoiled]
 
 Finds the product by barcode (product_barcodes) or exact name, POSTs
 /api/stock/products/{id}/consume, then reads back what is left in stock.
@@ -67,6 +67,9 @@ def main():
         amount = 1.0
     if amount <= 0:
         return write_result(False, error="amount must be > 0")
+    spoiled = False
+    if len(sys.argv) > 4:
+        spoiled = str(sys.argv[4]).strip().lower() in ("1", "true", "yes")
 
     try:
         prod = None
@@ -86,7 +89,7 @@ def main():
         if prod is None:
             return write_result(False, error="продукт не найден в Grocy — сначала «В запас»")
         pid = prod["id"]
-        api(f"stock/products/{pid}/consume", "POST", {"amount": amount, "spoiled": False})
+        api(f"stock/products/{pid}/consume", "POST", {"amount": amount, "spoiled": spoiled})
         # read back what is left of this product
         left = None
         try:
@@ -94,7 +97,7 @@ def main():
             left = round(sum(float(r_.get("amount") or 0) for r_ in (rows or [])), 3)
         except Exception:
             pass
-        return write_result(True, product_id=pid, name=prod["name"], amount=amount, left=left)
+        return write_result(True, product_id=pid, name=prod["name"], amount=amount, left=left, spoiled=spoiled)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
     except Exception as e:
