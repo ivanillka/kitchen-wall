@@ -1553,7 +1553,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-24-x"),
+        ("wall.html", "icons.js?v=2026-12-24-y"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1631,8 +1631,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-24-x"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-x")
+    if 'const WALL_VER = "2026-12-24-y"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-y")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1708,8 +1708,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-24-x"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-x (smart notices)")
+    if 'const WALL_VER = "2026-12-24-y"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-y (smart notices)")
     return errors
 
 
@@ -1764,8 +1764,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-24-x"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-24-x (routine layer)")
+    if 'const WALL_VER = "2026-12-24-y"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-24-y (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -1820,6 +1820,43 @@ def check_unified_style() -> list[str]:
     return errors
 
 
+def check_anatomy_page() -> list[str]:
+    """Generated isometric explainer (www/anatomy.html) and its build inputs."""
+    errors: list[str] = []
+    page_path = WWW / "anatomy.html"
+    build = ROOT / "anatomy" / "build.mjs"
+    kit = ROOT / "anatomy" / "kit" / "iso-kit.mjs"
+    for path, what in ((page_path, "www/anatomy.html"), (build, "anatomy/build.mjs"), (kit, "anatomy/kit/iso-kit.mjs")):
+        if not path.is_file():
+            errors.append(f"{what}: missing")
+    if not (ROOT / "anatomy" / "kit" / "LICENSE").is_file():
+        errors.append("anatomy/kit/LICENSE: missing (MIT, wheresryan22/anatomy)")
+    if page_path.is_file():
+        page = page_path.read_text(encoding="utf-8")
+        for needle, why in (
+            ("an-readout", "live readout slot missing"),
+            ("stock.json", "stock.json fetch missing"),
+            ("audit.json", "audit.json fetch missing"),
+            ('id="an-scan"', "СКАН button missing"),
+            ('id="an-tick"', "ТИК button missing"),
+            ("Кухонный комбайн", "figure title missing"),
+            ('lang="ru"', "page language must be ru"),
+        ):
+            if needle not in page:
+                errors.append(f"www/anatomy.html: {why}")
+        solids = re.search(r'data-solids="(\d+)"', page)
+        if not solids:
+            errors.append("www/anatomy.html: data-solids marker missing")
+        elif int(solids.group(1)) < 45:
+            errors.append(f"www/anatomy.html: only {solids.group(1)} solids (Figure tier needs >= 45)")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    if 'url:"anatomy.html"' not in wall.replace(" ", ""):
+        errors.append("www/wall.html: apps tile for anatomy.html missing")
+    if 't:"Анатомия"' not in wall:
+        errors.append("www/wall.html: apps tile title «Анатомия» missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -1866,6 +1903,7 @@ CHECKS = [
     ("staples-batches", check_staples_batches),
     ("stock-audit", check_stock_audit),
     ("routine-layer", check_routine_layer),
+    ("anatomy-page", check_anatomy_page),
 ]
 
 
