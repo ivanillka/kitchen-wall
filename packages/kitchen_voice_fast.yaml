@@ -155,3 +155,149 @@ automation:
             {% endif %}
           {% endfor %}
           {% if ns.p %}Таймеры: {{ ns.p | join(', ') }}.{% else %}Таймеры не запущены.{% endif %}
+
+  # --- weather now ---------------------------------------------------------
+  - id: kitchen_voice_fast_weather
+    alias: "Voice fast: погода сейчас"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "какая [сейчас] погода"
+          - "какая погода [сейчас]"
+          - "что [там] с погодой"
+          - "сколько [сейчас] градусов на улице"
+          - "какая температура на улице"
+          - "какая погода на улице"
+          - "тепло ли [сейчас] на улице"
+          - "холодно ли [сейчас] на улице"
+    actions:
+      - set_conversation_response: >-
+          {% set w = states('weather.forecast_home') %}
+          {% set t = state_attr('weather.forecast_home', 'temperature') %}
+          {% set cond = {'clear-night':'ясно','cloudy':'облачно','exceptional':'аномальная погода','fog':'туман','hail':'град','lightning':'гроза','lightning-rainy':'гроза с дождём','partlycloudy':'переменная облачность','pouring':'ливень','rainy':'дождь','snowy':'снег','snowy-rainy':'мокрый снег','sunny':'ясно','windy':'ветрено','windy-variant':'ветрено'}.get(w, w) %}
+          {% if w in ['unknown','unavailable'] or t is none %}Погода недоступна.
+          {% else %}На улице {{ t | round(0) | int }}°, {{ cond }}.{% endif %}
+
+  # --- weather tomorrow ----------------------------------------------------
+  - id: kitchen_voice_fast_weather_tomorrow
+    alias: "Voice fast: погода завтра"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "какая погода завтра"
+          - "какая [будет] погода [будет] завтра"
+          - "что с погодой завтра"
+          - "какая погода будет завтра"
+          - "прогноз [погоды] на завтра"
+          - "погода на завтра"
+    actions:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: daily
+        response_variable: fc
+      - set_conversation_response: >-
+          {% set f = (fc['weather.forecast_home'].forecast | default([])) if fc is defined else [] %}
+          {% if f | length < 2 %}Прогноза на завтра нет.
+          {% else %}
+            {% set d = f[1] %}
+            {% set cond = {'clear-night':'ясно','cloudy':'облачно','exceptional':'аномальная погода','fog':'туман','hail':'град','lightning':'гроза','lightning-rainy':'гроза с дождём','partlycloudy':'переменная облачность','pouring':'ливень','rainy':'дождь','snowy':'снег','snowy-rainy':'мокрый снег','sunny':'ясно','windy':'ветрено','windy-variant':'ветрено'}.get(d.condition, d.condition) %}
+            Завтра {{ cond }}, {{ d.temperature | round(0) | int }}°{% if d.templow is defined and d.templow is not none %}, ночью {{ d.templow | round(0) | int }}°{% endif %}.
+          {% endif %}
+
+  # --- room temperature and living humidity --------------------------------
+  - id: kitchen_voice_fast_room_temp
+    alias: "Voice fast: температура в комнате"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "какая температура в гостиной"
+          - "какая температура в зале"
+          - "сколько градусов в гостиной"
+          - "сколько градусов в зале"
+          - "какая температура в спальне"
+          - "сколько градусов в спальне"
+          - "какая влажность в гостиной"
+          - "какая влажность в зале"
+          - "какая влажность в спальне"
+          - "какая влажность воздуха в гостиной"
+    actions:
+      - set_conversation_response: >-
+          {% set q = trigger.sentence | default('') | lower %}
+          {% set hum = 'влажност' in q %}
+          {% if 'спал' in q %}
+            {% set ct = state_attr('climate.sonoff_trv_zbt_thermostat', 'current_temperature') %}
+            {% if hum %}
+              {% set h = states('sensor.bedroom_humidity_corrected') %}
+              {% if h in ['unknown','unavailable'] %}Датчик влажности в спальне сейчас недоступен.{% else %}В спальне влажность {{ h | float | round(0) | int }}%.{% endif %}
+            {% elif ct is none %}Датчик температуры в спальне недоступен.{% else %}В спальне {{ ct | round(0) | int }}°.{% endif %}
+          {% else %}
+            {% set lt = states('sensor.living_room_esp32_s3_box_3_d65914_box_3_temperature') %}
+            {% set lh = states('sensor.living_humidity_corrected') %}
+            {% if hum %}
+              {% if lh in ['unknown','unavailable'] %}Датчик влажности в гостиной недоступен.{% else %}В гостиной влажность {{ lh | float | round(0) | int }}%.{% endif %}
+            {% elif lt in ['unknown','unavailable'] %}Датчик температуры в гостиной недоступен.{% else %}В гостиной {{ lt | float | round(0) | int }}°.{% endif %}
+          {% endif %}
+
+  # --- fridge door ---------------------------------------------------------
+  - id: kitchen_voice_fast_fridge_door
+    alias: "Voice fast: дверь холодильника"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "открыт ли холодильник"
+          - "холодильник открыт"
+          - "дверь холодильника открыта"
+          - "холодильник закрыт"
+          - "дверь холодильника закрыта"
+    actions:
+      - set_conversation_response: >-
+          {% set s = states('binary_sensor.fridge_door_up') %}
+          {% if s == 'on' %}Холодильник открыт.{% elif s == 'off' %}Холодильник закрыт.{% else %}Датчик двери недоступен.{% endif %}
+
+  # --- who is home ---------------------------------------------------------
+  - id: kitchen_voice_fast_who_home
+    alias: "Voice fast: кто дома"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "кто [сейчас] дома"
+          - "дома кто[-нибудь] [есть]"
+          - "есть кто дома"
+          - "кто [сейчас] в доме"
+    actions:
+      - set_conversation_response: >-
+          {% set here = states.person | selectattr('state', 'eq', 'home') | map(attribute='name') | list %}
+          {% if not here %}Дома никого.
+          {% elif here | length == 1 %}Дома {{ here[0] }}.
+          {% else %}Дома {{ here[:-1] | join(', ') }} и {{ here[-1] }}.{% endif %}
+
+  # --- what is on the TV ---------------------------------------------------
+  - id: kitchen_voice_fast_tv
+    alias: "Voice fast: что на телевизоре"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [сейчас] (играет|включено) на телевизоре"
+          - "что [сейчас] по телевизору"
+          - "что на телевизоре"
+          - "телевизор включён"
+    actions:
+      - set_conversation_response: >-
+          {% set e = 'media_player.smart_tv_pro' %}
+          {% set st = states(e) %}
+          {% set app = (state_attr(e, 'app_name') or '') | string %}
+          {% set title = (state_attr(e, 'media_title') or '') | string %}
+          {% set al = app | lower %}
+          {% set an = 'SmartTube' if 'smarttube' in al else ('YouTube' if 'youtube' in al else app) %}
+          {% if st in ['off','standby','unknown','unavailable'] %}Телевизор выключен.
+          {% elif st == 'playing' %}{% if title %}На телевизоре {{ an }}: {{ title }}.{% elif an %}На телевизоре {{ an }}.{% else %}Телевизор играет.{% endif %}
+          {% elif st == 'paused' %}Телевизор на паузе{% if title %}: {{ title }}{% endif %}.
+          {% else %}Телевизор включён{% if an %}, {{ an }}{% endif %}.{% endif %}
