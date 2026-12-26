@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-26-b">
-<link rel="stylesheet" href="mascot.css?v=2026-12-26-b">
-<link rel="stylesheet" href="fx.css?v=2026-12-26-b">
+<link rel="stylesheet" href="ui.css?v=2026-12-26-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-26-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-26-e">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1050,7 +1050,7 @@
   #nowModule .nw-timers[hidden]{display:none !important;}
   #nowModule .nw-timers .timer-chips{flex-direction:column; margin-top:0;}
   #nowModule .nw-timers .tchip{width:100%; text-align:left; min-height:38px; font-size:13px; cursor:pointer;}
-  #scr-kitchen #cookBanner:has(.cook-banner-inner){display:none !important;}
+  #scr-kitchen #cookBanner{display:none !important;}
   #purchasesModule{
     flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
     border-radius:26px; border:1px solid rgba(255,255,255,.07);
@@ -1793,7 +1793,7 @@
       </div>
       <div class="cr-list" id="cookReviewList"></div>
       <div class="cr-foot">
-        <button type="button" class="ui-btn primary" id="cookReviewDone">Готово</button>
+        <button type="button" class="ui-btn primary" id="cookReviewDone">Списать и закрыть</button>
         <button type="button" class="ui-btn ghost" id="cookReviewLater">Позже</button>
       </div>
     </div>
@@ -1858,9 +1858,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-26-b"></script>
-<script src="fx.js?v=2026-12-26-b"></script>
-<script src="icons.js?v=2026-12-26-b"></script>
+<script src="mascot.js?v=2026-12-26-e"></script>
+<script src="fx.js?v=2026-12-26-e"></script>
+<script src="icons.js?v=2026-12-26-e"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1921,7 +1921,7 @@ const SNAP = {
     {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-26-b", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-26-e", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4626,7 +4626,13 @@ function renderNowModule(){
   const mr = nowMenuRecipe();
   let stateTxt = "", stateCls = "", titleHtml = "", metaTxt = "", actsHtml = "";
 
-  if (cookMode === "cooking") {
+  if (cookMode === "review") {
+    stateTxt = "разобрать"; stateCls = "warm";
+    ti.textContent = c.dish || c.key || "Приготовили";
+    me.textContent = "Приготовили: отметь, что использовал, и спишем со склада";
+    ac.innerHTML = '<button class="nw-btn primary" type="button" id="nowReviewOpen">' + ic("todo", "sm") + ' Разобрать ингредиенты</button>';
+    const b = $("#nowReviewOpen"); if (b) b.onclick = () => openCookReview();
+  } else if (cookMode === "cooking") {
     const key = encodeURIComponent(String(c.key || ""));
     const sec = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
     stateTxt = "готовим"; stateCls = "warm";
@@ -5625,6 +5631,7 @@ async function openCookReview(){
         consumeAmt = parsed != null ? parsed : (String(prod.u || "").toLowerCase() === "кг" || String(prod.u || "").toLowerCase() === "kg" ? 0.1 : 100);
       }
       const eatLbl = bulk ? ("🍽 −" + consumeAmt) : "🍽 −1";
+      row._consume = { barcode: bc, name: prod.name, amount: consumeAmt };
       const mk = (label, fn) => { const b = el("button", "", esc(label)); b.type = "button"; b.onclick = fn; return b; };
       acts.appendChild(mk(eatLbl, () => cookReviewAction(row, () =>
         fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -5667,10 +5674,7 @@ async function cookReviewAction(row, fn){
   try{
     const r = await fn();
     if (r && !r.ok) throw new Error("webhook " + r.status);
-    try{
-      const fresh = await fetch("stock.json", { cache: "no-store" }).then(x => x.ok ? x.json() : null);
-      if (fresh) { SNAP.stock = fresh; renderStock(); }
-    } catch(e){}
+    try{ await refreshStockFromHa(); } catch(e){}
     row.classList.add("done");
     row.querySelectorAll(".cr-acts button").forEach(b => { b.disabled = true; });
     const inv = row.querySelector(".cr-inv"); if (inv) inv.remove();
@@ -5690,11 +5694,26 @@ function cookReviewInit(){
   $("#cookReviewClose").addEventListener("click", closeCookReview);
   $("#cookReviewLater").addEventListener("click", closeCookReview);
   $("#cookReviewDone").addEventListener("click", async () => {
-    try{
+    const list = $("#cookReviewList");
+    const btn = $("#cookReviewDone");
+    const rows = list ? [...list.querySelectorAll(".cr-row")].filter(r => !r.classList.contains("done") && r._consume) : [];
+    if (btn) btn.disabled = true;
+    let applied = 0;
+    for (const r of rows) {
+      try {
+        const res = await fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r._consume) });
+        if (res && res.ok) applied++;
+      } catch(e){}
+      r.classList.add("done");
+      r.querySelectorAll(".cr-acts button").forEach(b => { b.disabled = true; });
+    }
+    if (btn) btn.disabled = false;
+    try { await refreshStockFromHa(); } catch(e){}
+    try {
       await fetch(COOK_WH_CLEAR, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     } catch(e){}
     closeCookReview();
-    toast("Ингредиенты разобраны ✓");
+    toast(applied ? ("Списано со склада: " + applied + " ✓") : "Списывать нечего: склад не менялся");
     setTimeout(loadCooking, 500);
   });
 }
@@ -6171,7 +6190,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-26-b";
+const WALL_VER = "2026-12-26-e";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
