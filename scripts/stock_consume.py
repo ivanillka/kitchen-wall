@@ -43,7 +43,38 @@ def api(path, method="GET", payload=None):
         return json.loads(body) if body.strip() else None
 
 
+
+STOCK = pathlib.Path(os.environ.get("STOCK_JSON_OUT", "/config/www/kitchen/stock.json"))
+
+
+def patch_stock(pid, left):
+    """Update the wall snapshot immediately (build_match only runs every 15 min)."""
+    try:
+        if pid is None or left is None or not STOCK.exists():
+            return
+        data = json.loads(STOCK.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return
+        out, hit = [], False
+        for x in data:
+            if isinstance(x, dict) and str(x.get("id")) == str(pid):
+                hit = True
+                if float(left) > 0:
+                    y = dict(x)
+                    y["a"] = left
+                    out.append(y)
+            else:
+                out.append(x)
+        if hit:
+            tmp = STOCK.with_suffix(".tmp")
+            tmp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, STOCK)
+    except Exception:
+        pass
+
 def write_result(ok, **kw):
+    if ok and kw.get("left") is not None and kw.get("product_id") is not None:
+        patch_stock(kw.get("product_id"), kw.get("left"))
     res = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "action": "consume", "ok": ok, **kw}
     try:
         OUT.write_text(json.dumps(res, ensure_ascii=False))
