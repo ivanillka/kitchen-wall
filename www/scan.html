@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v31</title>
+<title>Сканер v32</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -167,7 +167,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v31 · delight</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v32 · backfill</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -1400,13 +1400,18 @@ async function lookup(code){
   if (known){ $('status').textContent = '\u0423\u0437\u043d\u0430\u043b: ' + barcodeName(known.name); openSheet(known, null, code); return; }
   $('status').textContent = '\u041d\u0435\u0442 \u0432 \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0435 \u2014 \u0441\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u044e Open Food Facts\u2026';
   try{
-    const fields = 'product_name,product_name_ru,brands,quantity,product_quantity,categories_tags,image_front_url,image_url';
+    const fields = 'product_name,product_name_ru,product_name_fr,product_name_en,brands,quantity,product_quantity,categories_tags,image_front_small_url,image_front_url,image_url';
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`, {cache:'no-store'});
     const d = await r.json();
     let nm = '', off = null;
     if (d.status === 1){
       const p = d.product || {};
-      nm = p.product_name_ru || p.product_name || '';
+      nm = p.product_name_ru || p.product_name || p.product_name_fr || p.product_name_en || '';
+      if (!nm) {
+        const br = String(p.brands || '').split(',')[0].trim();
+        const q = String(p.quantity || '').trim();
+        nm = (br + (q ? ' ' + q : '')).trim();
+      }
       const grp = offGroup(p.categories_tags);
       const qty = parseOffQty(p.quantity) || (p.product_quantity ? {amount: +p.product_quantity, unit: 4} : null);
       off = {qty, group: grp, img: p.image_front_url || p.image_url || '', brand: (p.brands || '').split(',')[0].trim(), sim: findSimilar(nm)};
