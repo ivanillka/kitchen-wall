@@ -914,7 +914,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v31", "v31 · delight"):
+        for needle in ("Сканер v32", "v32 · backfill"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
         for needle in ("visionNutrition", "auditProteinIn"):
@@ -1553,7 +1553,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-26-e"),
+        ("wall.html", "icons.js?v=2026-12-26-f"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1631,8 +1631,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-26-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-e")
+    if 'const WALL_VER = "2026-12-26-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-f")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1717,8 +1717,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-26-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-e (smart notices)")
+    if 'const WALL_VER = "2026-12-26-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-f (smart notices)")
     return errors
 
 
@@ -1773,8 +1773,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-26-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-e (routine layer)")
+    if 'const WALL_VER = "2026-12-26-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-f (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -1925,6 +1925,33 @@ def check_stock_patch() -> list[str]:
     return errors
 
 
+def check_stock_backfill() -> list[str]:
+    """OFF backfill script + scanner name fallback (barcode-named products)."""
+    errors: list[str] = []
+    p = ROOT / "scripts" / "stock_backfill.py"
+    if not p.is_file():
+        errors.append("scripts/stock_backfill.py: missing")
+    else:
+        body = p.read_text(encoding="utf-8")
+        for needle, why in (
+            ("product_name_fr", "localized OFF name fallback missing"),
+            ("energy-kcal_100g", "kcal backfill missing"),
+            ("files/productpictures/", "picture upload missing"),
+            ("picture_file_name", "picture_file_name missing"),
+            ("429", "OFF rate limit handling missing"),
+        ):
+            if needle not in body:
+                errors.append(f"scripts/stock_backfill.py: {why}")
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    for needle, why in (
+        ("product_name_fr,product_name_en", "scanner OFF fields lack localized names"),
+        ("p.product_name_fr || p.product_name_en", "scanner name fallback missing"),
+    ):
+        if needle not in scan:
+            errors.append(f"www/scan.html: {why}")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -1974,6 +2001,7 @@ CHECKS = [
     ("anatomy-page", check_anatomy_page),
     ("voice-fast", check_voice_fast),
     ("stock-patch", check_stock_patch),
+    ("stock-backfill", check_stock_backfill),
 ]
 
 
