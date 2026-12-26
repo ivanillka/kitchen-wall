@@ -1864,6 +1864,37 @@ def check_anatomy_page() -> list[str]:
     return errors
 
 
+def check_voice_fast() -> list[str]:
+    """Instant local voice answers for routine kitchen questions."""
+    errors: list[str] = []
+    pkg = ROOT / "packages" / "kitchen_voice_fast.yaml"
+    script = ROOT / "scripts" / "kitchen_expiring.py"
+    for path, what in ((pkg, "packages/kitchen_voice_fast.yaml"), (script, "scripts/kitchen_expiring.py")):
+        if not path.is_file():
+            errors.append(f"{what}: missing")
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        for needle, why in (
+            ("trigger: conversation", "local conversation triggers missing"),
+            ("set_conversation_response", "set_conversation_response missing"),
+            ("sensor.kitchen_expiring_text", "expiring sensor missing"),
+            ("todo.get_items", "shopping list lookup missing"),
+            ("script.kitchen_recipe_find", "recipe search call missing"),
+            ("sensor.kitchen_menu_today", "menu sensor missing"),
+            ("((у нас )?)", "hassil optional must use [..], not (..)?"),
+        )[:-1]:
+            if needle not in text:
+                errors.append(f"packages/kitchen_voice_fast.yaml: {why}")
+        if "(у нас )?" in text or "(сегодня )?" in text:
+            errors.append("packages/kitchen_voice_fast.yaml: hassil optionals must be written as [word], not (word)?")
+    if script.is_file():
+        body = script.read_text(encoding="utf-8")
+        for needle in ("stock.json", "[:250]"):
+            if needle not in body:
+                errors.append(f"scripts/kitchen_expiring.py: {needle} missing")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -1911,6 +1942,7 @@ CHECKS = [
     ("stock-audit", check_stock_audit),
     ("routine-layer", check_routine_layer),
     ("anatomy-page", check_anatomy_page),
+    ("voice-fast", check_voice_fast),
 ]
 
 
