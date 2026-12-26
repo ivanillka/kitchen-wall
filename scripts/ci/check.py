@@ -1889,8 +1889,12 @@ def check_voice_fast() -> list[str]:
         )[:-1]:
             if needle not in text:
                 errors.append(f"packages/kitchen_voice_fast.yaml: {why}")
-        if "(у нас )?" in text or "(сегодня )?" in text:
-            errors.append("packages/kitchen_voice_fast.yaml: hassil optionals must be written as [word], not (word)?")
+        if re.search(r"\([^)]*\)\?", text):
+            errors.append("packages/kitchen_voice_fast.yaml: hassil optionals must be written as [word], not (word)? (silently never matches)")
+        for needle in ("weather.get_forecasts", "binary_sensor.fridge_door_up", "states.person", "media_title",
+                       "current_temperature"):
+            if needle not in text:
+                errors.append(f"packages/kitchen_voice_fast.yaml: {needle} missing (housey fast intents)")
     if script.is_file():
         body = script.read_text(encoding="utf-8")
         for needle in ("stock.json", "[:250]"):
