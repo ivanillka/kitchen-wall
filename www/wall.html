@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-25-i">
-<link rel="stylesheet" href="mascot.css?v=2026-12-25-i">
-<link rel="stylesheet" href="fx.css?v=2026-12-25-i">
+<link rel="stylesheet" href="ui.css?v=2026-12-26-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-26-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-26-b">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1002,8 +1002,12 @@
   #scr-kitchen{overflow:hidden; padding:0; gap:0;}
   #scr-kitchen #cookTimerRow{display:none !important;}
   #scr-kitchen .k-mid{
-    flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
-    padding:10px 16px 6px; gap:0; align-content:stretch;
+    flex:1 1 auto; min-height:0; display:grid;
+    grid-template-columns:392px minmax(0,1fr); gap:12px;
+    padding:10px 16px 6px; align-content:stretch; align-items:stretch;
+  }
+  @media (max-width:860px){
+    #scr-kitchen .k-mid{grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); overflow-y:auto;}
   }
   #scr-kitchen .k-mid > #menuHero,
   #scr-kitchen .k-mid > .k-exp-panel,
@@ -1011,6 +1015,42 @@
   #scr-kitchen .k-mid > .k-shop-panel,
   #scr-kitchen .k-mid > .k-lamp-tile,
   #scr-kitchen .k-mid > .k-foot-tile{display:none !important;}
+  #scr-kitchen .k-mid > #nowModule{
+    min-height:0; display:flex; flex-direction:column; gap:8px;
+    border-radius:26px; border:1px solid rgba(255,255,255,.07);
+    padding:14px 16px 12px; background:var(--ct-chip);
+  }
+  #nowModule .nw-head{display:flex; align-items:center; gap:8px; flex:0 0 auto; min-width:0;}
+  #nowModule .nw-head .ct-kicker{min-width:0;}
+  #nowModule .nw-head h3{margin:0; font-size:12px; font-weight:500; color:var(--ct-mut); letter-spacing:.02em;}
+  #nowModule .nw-state{margin-left:auto; font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.07); color:var(--ct-dim); white-space:nowrap;}
+  #nowModule .nw-state.hot{background:rgba(255,120,110,.22); color:#ffc4bf;}
+  #nowModule .nw-state.warm{background:rgba(255,170,90,.2); color:#ffd7ad;}
+  #nowModule .nw-state.blue{background:rgba(96,146,226,.22); color:#b8d4ff;}
+  #nowModule .nw-state.ok{background:rgba(140,220,170,.18); color:#c7f2d8;}
+  #nowModule .nw-body{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:8px; overflow:hidden;}
+  #nowModule .nw-title{font-size:30px; font-weight:700; line-height:1.08; letter-spacing:-0.01em; color:var(--fg); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  #nowModule .nw-title.num{font-variant-numeric:tabular-nums;}
+  #nowModule .nw-meta{font-size:13.5px; line-height:1.32; color:var(--ct-mut); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  #nowModule .nw-acts{display:flex; gap:8px; flex-wrap:wrap; flex:0 0 auto;}
+  #nowModule .nw-acts[hidden]{display:none !important;}
+  #nowModule .nw-btn{min-height:44px; padding:0 18px; border-radius:999px; border:0; background:rgba(255,255,255,.08); color:var(--fg); font:inherit; font-size:14px; font-weight:650; cursor:pointer; display:inline-flex; align-items:center; gap:6px; text-decoration:none;}
+  #nowModule .nw-btn.primary{background:#f3f4f6; color:#14171b;}
+  #nowModule .nw-btn svg{width:16px; height:16px;}
+  #nowModule .nw-menu{flex:0 0 auto; border-top:1px solid var(--ct-line); padding-top:9px; display:flex; align-items:center; gap:10px; min-width:0;}
+  #nowModule .nw-menu[hidden]{display:none !important;}
+  #nowModule .nw-menu .k{font-size:11.5px; color:var(--ct-dim); flex:0 0 auto;}
+  #nowModule .nw-menu .t{font-size:13.5px; font-weight:600; color:var(--fg); flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #nowModule .nw-menu a{flex:0 0 auto; font-size:12.5px; font-weight:600; color:#93c5fd; text-decoration:none; padding:10px 4px;}
+  #nowModule .nw-quick{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; flex:0 0 auto;}
+  #nowModule .nw-q{min-height:54px; border-radius:14px; border:0; background:rgba(255,255,255,.06); color:var(--fg); font:inherit; font-size:11.5px; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; text-decoration:none; padding:0 2px; text-align:center;}
+  #nowModule .nw-q svg{width:18px; height:18px;}
+  #nowModule .nw-q.on{background:rgba(96,146,226,.22); color:#dbeafe;}
+  #nowModule .nw-timers{display:flex; flex-direction:column; gap:6px; flex:0 0 auto;}
+  #nowModule .nw-timers[hidden]{display:none !important;}
+  #nowModule .nw-timers .timer-chips{flex-direction:column; margin-top:0;}
+  #nowModule .nw-timers .tchip{width:100%; text-align:left; min-height:38px; font-size:13px; cursor:pointer;}
+  #scr-kitchen #cookBanner:has(.cook-banner-inner){display:none !important;}
   #purchasesModule{
     flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
     border-radius:26px; border:1px solid rgba(255,255,255,.07);
@@ -1363,6 +1403,31 @@
       <div id="stock-list" class="kw-hide" aria-hidden="true"></div>
       <div id="kitchen-stats" class="kw-hide" aria-hidden="true"></div>
       <div class="k-mid">
+        <div id="nowModule" class="ct-tile ct-dim" aria-label="Сейчас">
+          <div class="nw-head">
+            <div class="ct-kicker"><span class="ct-sq" data-ic="pot"></span><h3>Сейчас</h3></div>
+            <span class="nw-state" id="nowState">…</span>
+          </div>
+          <div class="nw-body">
+            <div class="nw-title" id="nowTitle">…</div>
+            <div class="nw-meta" id="nowMeta"></div>
+          </div>
+          <div class="nw-acts" id="nowActs" hidden></div>
+          <div class="nw-menu" id="nowMenu" hidden>
+            <span class="k">По меню</span>
+            <span class="t" id="nowMenuT"></span>
+            <a id="nowMenuGo" href="cook.html">Готовить ›</a>
+          </div>
+          <div class="nw-quick">
+            <a class="nw-q" id="nowQCook" href="cook.html"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html"></a>
+            <button class="nw-q" id="nowQTimers" type="button"></button>
+            <button class="nw-q" id="nowQLamp" type="button"></button>
+          </div>
+          <div class="nw-timers" id="nowTimers" hidden>
+            <div class="timer-chips" id="nowTimersChips"></div>
+          </div>
+        </div>
         <div id="purchasesModule" class="ct-tile ct-dim">
           <div class="pm-head">
             <div class="pm-head-l ct-kicker k-sec">
@@ -1793,9 +1858,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-25-i"></script>
-<script src="fx.js?v=2026-12-25-i"></script>
-<script src="icons.js?v=2026-12-25-i"></script>
+<script src="mascot.js?v=2026-12-26-b"></script>
+<script src="fx.js?v=2026-12-26-b"></script>
+<script src="icons.js?v=2026-12-26-b"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1856,7 +1921,7 @@ const SNAP = {
     {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-i", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-26-b", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -1964,8 +2029,11 @@ function handleAnnounceMailbox(st) {
 let _cmdLast = null;
 function handleWallCmd(st) {
   if (!st || typeof st.state !== "string" || !st.state) return;
-  if (st.state === _cmdLast) return;
+  let seen = _cmdLast || "";
+  try { seen = localStorage.getItem("kw_cmd_seen") || seen; } catch(e){}
+  if (st.state === seen) { _cmdLast = st.state; return; }
   _cmdLast = st.state;
+  try { localStorage.setItem("kw_cmd_seen", st.state); } catch(e){}
   const raw = (st.state.split("|")[0] || "").trim();
   const i = raw.indexOf(":");
   const cmd = (i < 0 ? raw : raw.slice(0, i)).toLowerCase();
@@ -2798,7 +2866,7 @@ function applyHA() {
   if (!window._ksEventMode) { const ku = ksActiveUser(); if (ku !== undefined) applyKsUser(ku); }
   driveGuestRender();
   renderVoicePill();
-  renderStock(); renderRecipes(); renderShopExtras(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp();
+  renderStock(); renderRecipes(); renderShopExtras(); renderIdleChips(); renderBaby(); renderShopping(); renderLamp(); renderNowModule();
   smartProactiveTick();
 }
 
@@ -3969,6 +4037,7 @@ function tickClock(){
   const d = now.toLocaleDateString("ru-RU", {weekday:"long", day:"numeric", month:"long"});
   $("#date").textContent = d;
   $("#idle-date").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  if (typeof nowTick === "function") nowTick();
 }
 
 /* ---------- screens ---------- */
@@ -4491,7 +4560,146 @@ function expireRowPill(d){
   if (d === 2) return { cls: "warn", t: "через 2 дн" };
   return { cls: "hot", t: dueLabel(d) };
 }
+/* ---------- NOW module: the main card on the kitchen tab ---------- */
+function nowExpireList(){
+  return (SNAP.stock || []).filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 1)
+    .sort((a, b) => (a.d ?? 99) - (b.d ?? 99));
+}
+function nowMenuRecipe(){
+  const key = (typeof menuTodayKey === "function") ? menuTodayKey() : "";
+  if (!key) return null;
+  let r = null;
+  try { r = recipeRowFromKey(key); } catch(e){}
+  if (!r && SNAP.recipes) r = SNAP.recipes.find(x => x.k === key) || null;
+  return r || null;
+}
+function renderNowTimersChips(){
+  const box = $("#nowTimersChips"); if (!box) return;
+  box.innerHTML = "";
+  (SNAP.timers || []).forEach(t => {
+    const c = el("button", "tchip" + (t.state === "active" ? " run" : ""), timerLabel(t));
+    c.type = "button";
+    c.addEventListener("click", () => {
+      if (HA.connected) {
+        if (t.state === "active") HA.call("timer", "cancel", { entity_id: "timer.kitchen_" + t.n });
+        else HA.call("timer", "start", { entity_id: "timer.kitchen_" + t.n, duration: "00:10:00" });
+      } else { toast("Таймер " + t.n + " · 10 мин"); }
+      setTimeout(renderNowModule, 600);
+    });
+    box.appendChild(c);
+  });
+}
+function nowTick(){
+  const c = SNAP.cooking || {};
+  if ((typeof cookBannerMode === "function") && cookBannerMode() === "cooking") {
+    const e2 = $("#nowClockVal");
+    if (e2) {
+      const sec = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
+      e2.textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    }
+  }
+  const tv = $("#nowTimerVal");
+  if (tv) {
+    const tm = nextTimer();
+    if (tm && tm.left != null) tv.textContent = tm.left > 0 ? fmtLeft(tm.left) : "готово";
+  }
+}
+function renderNowModule(){
+  const box = $("#nowModule"); if (!box) return;
+  const st = $("#nowState"), ti = $("#nowTitle"), me = $("#nowMeta"), ac = $("#nowActs"), mn = $("#nowMenu");
+  if (!st || !ti || !me || !ac) return;
+  const qc = $("#nowQCook"), qs = $("#nowQScan"), qt = $("#nowQTimers"), ql = $("#nowQLamp");
+  if (qc && !qc.dataset.done) { qc.innerHTML = ic("pot", "sm") + "<span>Поварёнок</span>"; qc.dataset.done = "1"; }
+  if (qs && !qs.dataset.done) { qs.innerHTML = ic("scan", "sm") + "<span>Сканер</span>"; qs.dataset.done = "1"; }
+  if (qt && !qt.dataset.done) { qt.innerHTML = ic("timer", "sm") + "<span>Таймеры</span>"; qt.dataset.done = "1"; }
+  if (ql && !ql.dataset.done) { ql.innerHTML = ic("lamp", "sm") + "<span>Свет</span>"; ql.dataset.done = "1"; }
+  if ($("#nowTimers") && !$("#nowTimers").hidden) renderNowTimersChips();
+
+  const c = SNAP.cooking || {};
+  const cookMode = (typeof cookBannerMode === "function") ? cookBannerMode() : "";
+  const tm = (typeof nextTimer === "function") ? nextTimer() : null;
+  const f = SNAP.feeding || {};
+  const win = (typeof feedWindowBounds === "function") ? feedWindowBounds(f.time) : null;
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const feedDue = !SNAP.fed && f.dish && f.time && win && nowMin >= win.start;
+  const exp = nowExpireList();
+  const mr = nowMenuRecipe();
+  let stateTxt = "", stateCls = "", titleHtml = "", metaTxt = "", actsHtml = "";
+
+  if (cookMode === "cooking") {
+    const key = encodeURIComponent(String(c.key || ""));
+    const sec = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
+    stateTxt = "готовим"; stateCls = "warm";
+    titleHtml = esc(c.dish || c.key || "блюдо");
+    metaTxt = "";
+    ac.innerHTML = '<a class="nw-btn primary" href="cook.html?cook=1#' + key + '">' + ic("pot", "sm") + ' Открыть готовку</a>' +
+      '<button class="nw-btn" type="button" id="nowCookDone">Готово</button>';
+    ti.textContent = c.dish || c.key || "блюдо";
+    me.innerHTML = 'идёт <span id="nowClockVal">' + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") + '</span> · шаги в Поварёнке';
+    const b = $("#nowCookDone"); if (b) b.onclick = () => cookBannerDone();
+    stateCls = "warm"; stateTxt = "готовим";
+  } else if (tm) {
+    const leftMs = (tm.left != null) ? tm.left : (tm.ends ? new Date(tm.ends).getTime() - Date.now() : null);
+    stateTxt = "таймер"; stateCls = "blue";
+    ti.innerHTML = 'Таймер <span id="nowTimerVal">' + (leftMs != null ? fmtLeft(leftMs) : "идёт") + '</span>';
+    ac.innerHTML = '<button class="nw-btn" type="button" id="nowTimerStop">' + ic("x", "sm") + ' Стоп</button>';
+    const b = $("#nowTimerStop");
+    if (b) b.onclick = () => {
+      if (HA.connected) HA.call("timer", "cancel", { entity_id: "timer.kitchen_" + tm.n });
+      toast("Таймер " + tm.n + " снят");
+      setTimeout(renderNowModule, 800);
+    };
+    me.textContent = "кухонный таймер " + tm.n + " · нажми «Таймеры», чтобы завести ещё";
+  } else if (feedDue) {
+    stateTxt = "кормление"; stateCls = "warm";
+    ti.textContent = "Пора кормить";
+    const am = String(f.amount || "").split(" (")[0];
+    me.textContent = [f.dish, am, f.time ? "по плану " + f.time : ""].filter(Boolean).join(" · ");
+    ac.innerHTML = '<button class="nw-btn primary" type="button" id="nowFedDone">Покормили</button>' +
+      '<button class="nw-btn" type="button" id="nowFeedLater">Позже</button>';
+    const b1 = $("#nowFedDone"); if (b1) b1.onclick = () => { const fb = $("#btnFed"); if (fb) fb.click(); renderNowModule(); };
+    const b2 = $("#nowFeedLater"); if (b2) b2.onclick = () => { Smart.defer("feed-later-" + smartTodayKey(), 2); renderNowModule(); };
+  } else if (exp.length) {
+    stateTxt = "сроки"; stateCls = "hot";
+    const n = exp.length;
+    if (n === 1) ti.textContent = exp[0].name + " " + expirePhrase(exp[0].d);
+    else ti.textContent = n + " " + (n < 5 ? "товара" : "товаров") + " " + (n < 5 ? "истекают" : "истекают");
+    const parts = exp.slice(0, 3).map(it => it.name + " (" + expireWhenShort(it.d) + ")");
+    me.textContent = parts.join(", ") + (n > 3 ? " и ещё " + (n - 3) : "");
+    ac.innerHTML = '<button class="nw-btn primary" type="button" id="nowExpireOpen">Разобрать</button>';
+    const b = $("#nowExpireOpen"); if (b) b.onclick = () => openExpireSheet(exp[0]);
+  } else if (mr) {
+    stateTxt = "меню"; stateCls = "";
+    ti.textContent = mr.t || mr.k;
+    me.textContent = (typeof recipeMetaLine === "function") ? recipeMetaLine(mr) : "";
+    ac.innerHTML = '<a class="nw-btn primary" href="cook.html?cook=1#' + encodeURIComponent(String(mr.k || "")) + '">' + ic("pot", "sm") + ' Готовить</a>';
+  } else {
+    stateTxt = "спокойно"; stateCls = "ok";
+    ti.textContent = "На кухне спокойно";
+    const bits = [];
+    if (f.time) bits.push("кормление по плану: " + f.time);
+    const shopN = (SNAP.shopping || []).filter(s => !s.done).length;
+    if (shopN) bits.push("купить: " + shopN);
+    me.textContent = bits.join(" · ");
+  }
+
+  st.textContent = stateTxt;
+  st.className = "nw-state" + (stateCls ? " " + stateCls : "");
+  if (metaTxt) me.textContent = metaTxt;
+  const showActs = (ac.innerHTML || "").trim().length > 0;
+  ac.hidden = !showActs;
+  if (mn) {
+    const other = mr && stateTxt !== "меню" && !(cookMode === "cooking" && mr.k === c.key);
+    mn.hidden = !other;
+    if (other) {
+      const mt = $("#nowMenuT"); if (mt) mt.textContent = mr.t || mr.k;
+      const mg = $("#nowMenuGo"); if (mg) mg.href = "cook.html?cook=1#" + encodeURIComponent(String(mr.k || ""));
+    }
+  }
+  nowTick();
+}
 function renderSmartList(){
+  renderNowModule();
   const box = $("#smartList"); if (!box) return;
   box.innerHTML = "";
   const expire = SNAP.stock.filter(s => (s.a || 0) > 0 && s.d != null && s.d <= 2)
@@ -5171,6 +5379,7 @@ function renderCookBanner(){
     const strip = box.querySelector(".cook-review-strip");
     if (strip) strip.onclick = () => openCookReview();
   }
+  renderNowModule();
 }
 function tickCookBanner(){
   if (cookBannerMode() !== "cooking") return;
@@ -5850,7 +6059,7 @@ const _annFbClose = $("#ann-fb-close");
 if (_annFbClose) _annFbClose.addEventListener("click", announceHide);
 $("#card-x").addEventListener("click", cardHide);
 $("#btnFed").addEventListener("click", () => {
-  SNAP.fed = !SNAP.fed; renderBaby();
+  SNAP.fed = !SNAP.fed; renderBaby(); renderNowModule();
   if (SNAP.fed) {
     const f = SNAP.feeding || {};
     const fk = "feed-" + smartTodayKey() + "-" + (f.dish || "");
@@ -5859,10 +6068,21 @@ $("#btnFed").addEventListener("click", () => {
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_fed_today" });
   toast(SNAP.fed ? "Отмечено: покормили сегодня" : "Снято: не покормили");
 });
+(function(){
+  const qt = $("#nowQTimers"), tw = $("#nowTimers"), ql = $("#nowQLamp");
+  if (qt && tw) qt.addEventListener("click", () => {
+    tw.hidden = !tw.hidden;
+    qt.classList.toggle("on", !tw.hidden);
+    if (!tw.hidden) renderNowTimersChips();
+    if (window.FX && FX.tap) FX.tap();
+  });
+  if (ql) ql.addEventListener("click", () => { if (typeof lampOpenPanel === "function") lampOpenPanel(); if (window.FX && FX.tap) FX.tap(); });
+})();
 $("#btnSleepGab").addEventListener("click", () => {
   SNAP.sleeping = !SNAP.sleeping;
   if (window.FX && FX.setQuiet) FX.setQuiet(!!SNAP.sleeping);
   renderBaby();
+  renderNowModule();
   if (HA.connected) HA.call("input_boolean", "toggle", { entity_id: "input_boolean.baby_sleeping" });
   toast(SNAP.sleeping ? "Малыш спит — звук приглушён" : "Малыш не спит");
   if (Notice.tick) Notice.tick();
@@ -5911,7 +6131,7 @@ loadStockAudit();
 setInterval(loadStockAudit, 900000);
 loadCooking();
 setInterval(loadCooking, 15000);
-setInterval(smartProactiveTick, 60000);
+setInterval(() => { smartProactiveTick(); renderNowModule(); }, 60000);
 loadBaby();
 if (typeof HA !== "undefined" && HA.connect) {
   HA.connect();
@@ -5951,7 +6171,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-25-i";
+const WALL_VER = "2026-12-26-b";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
