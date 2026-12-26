@@ -1,0 +1,157 @@
+# Kitchen - instant voice answers for the routine kitchen questions
+#
+# Home Assistant tries local conversation triggers BEFORE handing the phrase to
+# the OpenClaw agent (prefer_local_intents is on for the OpenClaw pipelines),
+# so these answers arrive in 0.05-0.3 s instead of 5-10 s of LLM generation.
+#
+# Data sources (all already live on HA Green):
+#   /config/www/kitchen/stock.json  -> command_line sensor kitchen_expiring_text
+#   todo.shopping_list              -> todo.get_items (response)
+#   sensor.kitchen_menu_today       -> week menu sensor
+#   script.kitchen_recipe_find      -> input_text.kitchen_recipe_answer
+#   timer.kitchen_1..3              -> remaining time
+#
+# The helper script runs inside HA core (the ssh add-on has no python3).
+
+command_line:
+  - sensor:
+      name: "Kitchen expiring text"
+      unique_id: kitchen_expiring_text
+      command: "python3 /config/scripts/kitchen_expiring.py"
+      scan_interval: 300
+      command_timeout: 15
+      value_template: "{{ value }}"
+
+automation:
+  # --- what expires / what to eat first -----------------------------------
+  - id: kitchen_voice_fast_expiring
+    alias: "Voice fast: сроки продуктов"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [у нас] (истекает|портится|просрочено|просрочилось)"
+          - "что скоро (испортится|пропадёт|пропадет)"
+          - "какие [у нас] сроки годности"
+          - "сроки годности"
+          - "что (съесть|использовать) (в первую очередь|быстрее|срочно)"
+          - "что надо (съесть|использовать) (в первую очередь|быстрее|срочно)"
+          - "что нужно (съесть|использовать) (в первую очередь|быстрее|срочно)"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.kitchen_expiring_text
+        continue_on_error: true
+      - set_conversation_response: "{{ states('sensor.kitchen_expiring_text') | replace('unknown','') | replace('unavailable','') | trim or 'Данных о сроках нет.' }}"
+
+  # --- fridge / pantry summary --------------------------------------------
+  - id: kitchen_voice_fast_stock
+    alias: "Voice fast: что в холодильнике"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [у нас] в холодильнике"
+          - "что [у нас] есть (в холодильнике|в запасах|на кухне|поесть)"
+          - "что [у нас] осталось (в холодильнике|в запасах|поесть)"
+          - "сколько [у нас] продуктов"
+          - "что в запасах"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.kitchen_expiring_text
+        continue_on_error: true
+      - set_conversation_response: >-
+          {% set n = states('sensor.grocy_stock') %}
+          {% set e = states('sensor.kitchen_expiring_text') | replace('unknown','') | replace('unavailable','') | trim %}
+          В запасах {{ n }} позиций.{% if e %} {{ e }}{% endif %}
+
+  # --- today's menu --------------------------------------------------------
+  - id: kitchen_voice_fast_menu
+    alias: "Voice fast: меню на сегодня"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [сегодня] готовим"
+          - "что [сегодня] (на ужин|на обед|на завтрак|по меню)"
+          - "меню на сегодня"
+          - "что готовить сегодня"
+    actions:
+      - set_conversation_response: >-
+          {% set m = states('sensor.kitchen_menu_today') %}
+          {% if m in ['unknown','unavailable','','none'] %}Меню на сегодня нет.
+          {% else %}Сегодня по меню: {{ m }}.{% endif %}
+
+  # --- recipe search -------------------------------------------------------
+  - id: kitchen_voice_fast_recipe
+    alias: "Voice fast: что приготовить из ..."
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [можно] (приготовить|сделать|поесть) из {what}"
+          - "что [можно] (приготовить|сделать) с {what}"
+          - "что вкусного (из|с) {what}"
+          - "найди рецепт {what}"
+          - "рецепт (из|с|со) {what}"
+    actions:
+      - action: script.kitchen_recipe_find
+        data:
+          query: "{{ trigger.slots.what | default('') }}"
+      - set_conversation_response: "{{ states('input_text.kitchen_recipe_answer') | trim or 'Ничего не нашла.' }}"
+
+  # --- shopping list -------------------------------------------------------
+  - id: kitchen_voice_fast_shopping
+    alias: "Voice fast: список покупок"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "что [нам] (нужно|надо) купить"
+          - "что [нам] купить"
+          - "что в списке [покупок]"
+          - "список покупок"
+          - "что купить в магазине"
+    actions:
+      - action: todo.get_items
+        target:
+          entity_id: todo.shopping_list
+        data:
+          status: needs_action
+        response_variable: r
+      - variables:
+          items: "{{ (r['todo.shopping_list']['items'] | default([])) | map(attribute='summary') | list }}"
+      - set_conversation_response: >-
+          {% if not items %}Список покупок пуст.
+          {% elif items | length <= 6 %}В списке: {{ items | join(', ') }}.
+          {% else %}В списке {{ items | length }} позиций: {{ items[:5] | join(', ') }} и ещё {{ items | length - 5 }}.{% endif %}
+
+  # --- timers --------------------------------------------------------------
+  - id: kitchen_voice_fast_timers
+    alias: "Voice fast: кухонные таймеры"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "какие [у нас] таймеры"
+          - "какие таймеры (включены|идут|стоят)"
+          - "что [у нас] с таймерами"
+          - "сколько осталось на таймере"
+          - "сколько осталось на таймерах"
+    actions:
+      - set_conversation_response: >-
+          {% set ns = namespace(p=[]) %}
+          {% for i in [1, 2, 3] %}
+            {% set e = 'timer.kitchen_' ~ i %}
+            {% if is_state(e, 'active') %}
+              {% set fin = state_attr(e, 'finishes_at') %}
+              {% if fin %}
+                {% set left = [(as_timestamp(fin) - as_timestamp(now())) | int, 0] | max %}
+                {% set ns.p = ns.p + [i | string ~ ': ' ~ (left // 60) ~ ' мин ' ~ (left % 60) ~ ' с'] %}
+              {% else %}
+                {% set ns.p = ns.p + [i | string ~ ': идёт'] %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.p %}Таймеры: {{ ns.p | join(', ') }}.{% else %}Таймеры не запущены.{% endif %}
