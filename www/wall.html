@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-25-c">
-<link rel="stylesheet" href="mascot.css?v=2026-12-25-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-25-c">
+<link rel="stylesheet" href="ui.css?v=2026-12-25-i">
+<link rel="stylesheet" href="mascot.css?v=2026-12-25-i">
+<link rel="stylesheet" href="fx.css?v=2026-12-25-i">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -97,7 +97,7 @@
   #scr-storage{padding:0;}
   #scr-storage iframe{width:100%;height:100%;border:0;background:#0b0f14;}
   /* ---------- SETTINGS / TEMPLATES ---------- */
-  #scr-settings{padding:8px 16px 6px; overflow:hidden; gap:var(--sp-2); min-height:0;}
+  #scr-settings{padding:8px 16px 10px; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; gap:var(--sp-2); min-height:0;}
   .tpl-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; flex:0 0 auto;}
   #scr-settings h2{margin:0; font-size:var(--fs-md); letter-spacing:-0.01em; font-family:var(--font); font-weight:600;}
   .tpl-mode{display:flex; margin-left:auto; flex-wrap:wrap; padding:3px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); gap:0;}
@@ -135,7 +135,7 @@
   #scr-settings .mascot-set .ms-t b{font-size:var(--fs-sm); font-weight:600; letter-spacing:-0.01em;}
   #scr-settings .mascot-set .ms-t span{font-size:11.5px; color:var(--dim); line-height:1.25;}
   #scr-settings .mascot-set .ms-sw{
-    flex:0 0 auto; min-width:52px; height:34px; padding:0 14px; border-radius:999px;
+    flex:0 0 auto; min-width:52px; height:40px; padding:0 14px; border-radius:999px;
     border:0; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
     background:rgba(255,255,255,.07); color:var(--mut);
   }
@@ -339,13 +339,13 @@
   .k-sec{display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 8px; margin-bottom:4px; flex:0 0 auto;}
   .k-sec h3{margin:0; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); font-weight:600; font-family:var(--font);}
   .k-sec .n{font-size:12px; color:var(--dim); font-weight:500; letter-spacing:0; text-transform:none;}
-  #scr-kitchen .k-sec .shopclear{margin-left:auto; min-height:28px; padding:3px 9px; border-radius:999px; border:0; background:transparent; color:#93c5fd; font:inherit; font-size:12px; cursor:pointer; font-weight:500;}
+  #scr-kitchen .k-sec .shopclear{margin-left:auto; min-height:36px; padding:3px 10px; display:inline-flex; align-items:center; border-radius:999px; border:0; background:transparent; color:#93c5fd; font:inherit; font-size:12.5px; cursor:pointer; font-weight:500;}
   #scr-kitchen .k-sec .shopclear[hidden]{display:none;}
   .k-list{flex:0 0 auto; display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden;}
   #scr-kitchen #recipes-list{flex:0 0 auto; min-height:0; overflow:hidden;}
   #scr-kitchen #shopping-list{flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:thin;}
-  #scr-kitchen .todo-row{display:flex; align-items:center; gap:10px; padding:0; min-height:34px; height:34px; font-size:14.5px; border:0;}
-  #scr-kitchen .todo-row .x{min-width:28px; min-height:28px; opacity:.6;}
+  #scr-kitchen .todo-row{display:flex; align-items:center; gap:10px; padding:0; min-height:40px; height:40px; font-size:14.5px; border:0;}
+  #scr-kitchen .todo-row .x{min-width:40px; min-height:40px; opacity:.6;}
   .k-rec{display:flex; align-items:center; gap:10px; padding:0 12px; height:46px; border-radius:11px; background:var(--card); border:1px solid var(--line); cursor:pointer; min-height:46px;}
   .k-rec .t{flex:1 1 auto; font-size:15px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .k-rec .m{flex:0 0 auto; font-size:12px; color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap;}
@@ -546,7 +546,10 @@
   .fridge-set h3{margin:0 0 10px; font-size:16px;}
   .fridge-set .fr-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
   .fridge-set .fr-stats{font-size:13px; color:var(--dim); margin-top:8px;}
-  .fridge-set .fr-reset{margin-top:8px; font-size:12.5px; color:var(--mut); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline;}
+  .fridge-set .fr-reset{position:relative; margin-top:8px; font-size:12.5px; color:var(--mut); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline;}
+  .fridge-set .fr-reset::after{content:""; position:absolute; left:-8px; right:-8px; top:-12px; bottom:-12px;}
+  #calToggle{position:relative;}
+  #calToggle::after{content:""; position:absolute; left:-8px; right:-8px; top:-12px; bottom:-12px;}
   .lamp-fx-list{
     overflow:auto; min-height:0; flex:1 1 auto; display:grid; gap:8px;
     grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); align-content:start; scrollbar-width:thin;
@@ -692,7 +695,7 @@
   .bcal-row:last-child{border-bottom:0;}
   .bcal-row .day{width:74px; flex:none; font-size:12.5px; color:var(--mut);}
   .bcal-row .dish{flex:1 1 auto; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
-  .bcal-row .amt{flex:none; font-size:11.5px; color:var(--mut);}
+  .bcal-row .amt{flex:0 1 auto; min-width:0; max-width:30%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--mut);}
   .bcal-row.today{background:#12233a; border:1px solid #1d4f70; border-radius:11px; padding:0 10px; height:44px; margin:0 -2px;}
   .bcal-row.past{display:none;}
   #gab-cal:not(.expanded) .bcal-row.today{display:none;}
@@ -1021,7 +1024,7 @@
   #purchasesModule .pm-head-l .n{font-size:12px; color:var(--ct-dim); font-weight:500;}
   #purchasesModule .pm-head-l .pm-exp{margin-left:4px;}
   #purchasesModule .pm-head-l .shopclear{margin-left:auto;}
-  #purchasesModule .pm-hint{flex:0 0 auto; font-size:11px; color:var(--ct-dim); white-space:nowrap;}
+  #purchasesModule .pm-hint{flex:0 0 auto; font-size:12px; color:var(--ct-dim); white-space:nowrap;}
   #smartList{
     flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:thin;
     display:flex; flex-direction:column; gap:0; margin:0 -2px;
@@ -1045,7 +1048,7 @@
   .srow-title{font-size:16px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .srow-meta{font-size:11.5px; color:var(--ct-mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .srow-pill{
-    flex:0 0 auto; font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px;
+    flex:0 0 auto; font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px;
     border:0; white-space:nowrap;
   }
   .srow-pill.hot{background:rgba(255,120,110,.22); color:#ffc4bf;}
@@ -1053,14 +1056,14 @@
   .srow-pill.buy{background:rgba(96,146,226,.22); color:#b8d4ff;}
   .srow-pill.done-buy{background:rgba(140,220,170,.18); color:#c7f2d8;}
   #purchasesModule .k-shopadd{
-    margin-top:8px; height:36px; min-height:36px; flex:0 0 auto; gap:6px;
+    margin-top:8px; height:40px; min-height:40px; flex:0 0 auto; gap:6px;
   }
   #purchasesModule .k-shopadd input{
-    height:36px; min-height:36px; border-radius:999px;
+    height:40px; min-height:40px; border-radius:999px;
     background:rgba(255,255,255,.06); border:1px solid var(--ct-line); font-size:13px;
   }
   #purchasesModule .k-shopadd button{
-    width:36px; height:36px; min-height:36px; border-radius:999px;
+    width:40px; height:40px; min-height:40px; border-radius:999px;
     background:var(--ct-chip); border:0; color:var(--fg); font-size:17px;
   }
   #expireSheet{position:fixed; inset:0; z-index:83; display:flex; align-items:center; justify-content:center; background:rgba(4,7,11,.62); pointer-events:none; opacity:0;}
@@ -1122,13 +1125,13 @@
   }
   #scr-kitchen .k-shop-panel{display:flex; flex-direction:column; min-height:0;}
   #scr-kitchen .k-shop-panel .ct-kicker.k-sec{
-    flex-wrap:nowrap; max-height:26px; margin-bottom:4px; gap:8px; min-width:0;
+    flex-wrap:nowrap; max-height:34px; margin-bottom:4px; gap:8px; min-width:0;
   }
   #scr-kitchen .k-shop-panel .ct-kicker .n{margin-left:6px; flex:0 0 auto;}
   #scr-kitchen .k-shop-panel .k-sec .shopclear,#scr-kitchen .k-shop-panel #shopClear{
     margin-left:auto; flex:0 0 auto; white-space:nowrap;
     color:rgba(241,243,246,.56); font-size:11.5px; font-weight:500;
-    min-height:0; padding:0; border-radius:0;
+    min-height:34px; padding:0 6px; border-radius:0; display:inline-flex; align-items:center;
   }
   #scr-kitchen .k-sec{margin-bottom:6px;}
   #scr-kitchen .k-sec h3{font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--ct-mut); font-weight:500;}
@@ -1176,7 +1179,7 @@
     font-size:13px;
   }
   #scr-kitchen .k-shopadd button{
-    width:32px; height:32px; min-height:32px; border-radius:999px;
+    width:40px; height:40px; min-height:40px; border-radius:999px;
     background:var(--ct-chip); border:0; color:var(--fg); font-size:17px;
   }
   #scr-kitchen .k-lamp-tile .k-lamp{
@@ -1252,7 +1255,7 @@
     background:rgba(255,170,90,.18); color:#ffd7ad; font-size:12px;
   }
   #scr-baby #gab-actions .actbtn{
-    height:34px; min-height:34px; border-radius:999px; font-size:12.5px; font-weight:650;
+    height:40px; min-height:40px; border-radius:999px; font-size:12.5px; font-weight:650;
     border:0; background:var(--ct-chip); color:var(--fg); flex:0 1 auto;
   }
   #scr-baby #btnFed.actbtn.primary{background:#f3f4f6; color:#14171b;}
@@ -1790,9 +1793,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-25-c"></script>
-<script src="fx.js?v=2026-12-25-c"></script>
-<script src="icons.js?v=2026-12-25-c"></script>
+<script src="mascot.js?v=2026-12-25-i"></script>
+<script src="fx.js?v=2026-12-25-i"></script>
+<script src="icons.js?v=2026-12-25-i"></script>
 <script>
 /* Audio capture (mic) needs a secure context — on the LAN http URL hop to the Nabu Casa HTTPS URL.
    If the tunnel is unreachable we simply stay on http (page still works, mic stays off). */
@@ -1853,7 +1856,7 @@ const SNAP = {
     {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-23-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-c", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-25-i", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -5948,7 +5951,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-25-c";
+const WALL_VER = "2026-12-25-i";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
