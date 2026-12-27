@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v33</title>
+<title>Сканер v34</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -168,6 +168,25 @@
   #camQuick .cq-t .q{position:absolute;top:4px;right:6px;font-size:10px;color:#9fb3cc}
   #camQuick .cq-t.soon{border-color:rgba(240,180,80,.65)}
   #camQuick .cq-empty{font-size:12px;color:#cbd5e1;padding:4px 2px}
+  /* stock state colours: green = in stock, yellow = not in the database yet, red = known but 0 on hand */
+  .st-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);margin:0 0 8px;background:var(--bg2);color:var(--fg)}
+  .st-pill.in{color:#86efac;border-color:#1e5c47;background:rgba(30,92,71,.24)}
+  .st-pill.new{color:#fde68a;border-color:#6b5616;background:rgba(107,86,22,.28)}
+  .st-pill.out{color:#fecaca;border-color:#6b1e2b;background:rgba(107,30,43,.28)}
+  #stock.st-in{border-top:2px solid #2f8f6d}
+  #stock.st-new{border-top:2px solid #b8862b}
+  #stock.st-out{border-top:2px solid #a33a4a}
+  .tile.st-in{border-color:#1e5c47}
+  .tile.st-new{border-color:#6b5616}
+  .tile.st-out{border-color:#6b1e2b}
+  .tile .sdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
+  .tile.st-in .sdot{background:#34d399}
+  .tile.st-new .sdot{background:#fbbf24}
+  .tile.st-out .sdot{background:#f87171}
+  #stateLegend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);margin:6px 0 4px}
+  #stateLegend .lg{display:inline-flex;align-items:center;gap:4px}
+  #stateLegend .lg i{display:inline-block;width:8px;height:8px;border-radius:50%}
+  #stateLegend .lg.in i{background:#34d399} #stateLegend .lg.new i{background:#fbbf24} #stateLegend .lg.out i{background:#f87171}
   body.audit-on > *:not(#auditCard){display:none !important}
   body.audit-on #auditCard{display:block !important}
   #auditCard{position:fixed;inset:12px 12px max(12px, env(safe-area-inset-bottom));z-index:500;max-height:none;border-radius:20px;border:1px solid var(--line);overflow-y:auto}
@@ -183,7 +202,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v33 · selfie + quick pick</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v34 · stock colors</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -225,6 +244,7 @@
 <div class="chips" id="topused" hidden></div>
 
 <div class="sec">Без штрихкода</div>
+<div id="stateLegend"><span class="lg in"><i></i>есть в запасе</span><span class="lg new"><i></i>нет в базе</span><span class="lg out"><i></i>в базе, 0 в запасе</span></div>
 <div class="tiles" id="tiles"></div>
 <button type="button" id="scanMore">Ещё ▾</button>
 
@@ -257,6 +277,7 @@
 
 <div class="stock" id="stock">
   <button class="xclose" id="xclose" type="button" aria-label="Закрыть">✕</button>
+  <div id="sheetState" class="st-pill" hidden></div>
   <div id="sheetHero" hidden>
     <img id="sheetHeroImg" alt="" hidden>
     <div id="sheetHeroEmoji" class="sheet-hero-emoji ct-dim" hidden>🍽️</div>
@@ -549,6 +570,7 @@ async function loadStockNow(){
   try{ STOCK = await (await fetch('/local/kitchen/stock.json?ts=' + Date.now(), {cache:'no-store'})).json() || []; }
   catch(e){ STOCK = []; }
   if (typeof renderCamQuick === 'function') renderCamQuick();
+  if (typeof renderTiles === 'function' && PRODUCTS.length) renderTiles();
 }
 async function loadHistoryNow(){
   try{
@@ -941,9 +963,35 @@ function updateSheetGroupPill(prod){
   } else pill.hidden = true;
 }
 
+function stockStateOf(prod){
+  if (!prod) return { k: 'new', text: 'нет в базе: новый продукт', tile: 'нет в базе' };
+  const st = stockOf(prod);
+  const a = st ? Number(st.a) || 0 : 0;
+  if (a > 0){
+    const u = st.u || prod.u || 'шт';
+    return { k: 'in', text: 'в базе · в запасе ' + a + ' ' + u };
+  }
+  return { k: 'out', text: 'в базе · в запасе 0' };
+}
+function applySheetState(prod){
+  const el = $('sheetState'), sh = $('stock');
+  if (!el || !sh) return;
+  const s = stockStateOf(prod);
+  sh.classList.remove('st-in', 'st-new', 'st-out');
+  sh.classList.add('st-' + s.k);
+  el.className = 'st-pill ' + s.k;
+  el.textContent = (s.k === 'in' ? '✓ ' : (s.k === 'new' ? '＋ ' : '✕ ')) + s.text;
+  el.hidden = false;
+}
 function renderTiles(){
-  $('tiles').innerHTML = TILES.map(([nm,e]) => `<div class="tile" data-name="${nm}"><span class="e">${e}</span>${nm}</div>`).join('')
-    + `<div class="tile" data-other="1"><span class="e">✏️</span>Другое</div>`;
+  const tileState = (nm) => {
+    const p = BY_NAME[String(nm || '').trim().toLowerCase()];
+    if (!p) return 'new';
+    const st = stockOf(p);
+    return (st && Number(st.a) > 0) ? 'in' : 'out';
+  };
+  $('tiles').innerHTML = TILES.map(([nm,e]) => `<div class="tile st-${tileState(nm)}" data-name="${nm}"><span class="e">${e}</span><span class="tn"><span class="sdot"></span>${nm}</span></div>`).join('')
+    + `<div class="tile st-new" data-other="1"><span class="e">✏️</span><span class="tn"><span class="sdot"></span>Другое</span></div>`;
   document.querySelectorAll('.tile').forEach(t => t.onclick = () => {
     if (t.dataset.other){ openSheet(null, ''); return; }
     const p = BY_NAME[(t.dataset.name || '').trim().toLowerCase()];
@@ -1286,6 +1334,7 @@ function applyDecisionCard(prod){
     updateSheetGroupPill(null);
   }
   updDueIn();
+  if (typeof applySheetState === 'function') applySheetState(prod);
 }
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
@@ -1362,6 +1411,7 @@ async function openSheet(prod, nameOverride, code, off){
   setDateLabel(prod);
   applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
+  applySheetState(prod);
   $('stock').classList.add('on');
   if (loopOn){
     const cam = $('cam');
@@ -2202,6 +2252,11 @@ async function doConsume(amt){
   touchActivity();
   const res = $('sres');
   if (!isFinite(amt) || amt <= 0){ res.textContent = 'Количество должно быть больше 0'; res.className = 'sres err'; return; }
+  // stock can never go below zero: cap the write-off at what is actually on hand
+  const stc = stockOf(current);
+  const avail = stc ? (Number(stc.a) || 0) : 0;
+  if (avail <= 0){ res.textContent = 'В запасе 0: списывать нечего'; res.className = 'sres err'; return; }
+  if (amt > avail) amt = avail;
   res.className = 'sres'; res.textContent = 'Списываю…';
   $('actEat').disabled = true;
   const started = Date.now();
@@ -2238,6 +2293,7 @@ $('editSave').onclick = async () => {
   const st = stockOf(current);
   const res = $('sres');
   let qty = parseFloat(String($('sqty').value || '').replace(',', '.'));
+  if (!isFinite(qty) || qty < 0) qty = 0;
   const exp = $('sexp').value || '';
   const dueWas = st && st.due ? String(st.due).slice(0, 10) : '';
   let did = false;
