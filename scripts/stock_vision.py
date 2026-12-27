@@ -12,8 +12,8 @@ SECRETS = pathlib.Path("/config/secrets.yaml")
 OR_BASE = "https://openrouter.ai/api/v1/chat/completions"
 OR_MODEL = "qwen/qwen3-vl-30b-a3b-instruct"
 OC_MODEL = "openclaw/eyes"
-OC_TIMEOUT = 25
-OR_TIMEOUT = 25
+OC_TIMEOUT = 12
+OR_TIMEOUT = 20
 
 ALLOWED_LOCATIONS = [
     "Холодильник", "Морозилка", "Шкаф 2 \u2014 завтраки, чай, кофе", "Шкаф 3 \u2014 консервы, масла",
@@ -281,6 +281,33 @@ def main():
         ],
     }
     t0 = time.time()
+
+    # OpenRouter goes first: direct vision call, usually 2-5 s. The OpenClaw "eyes" agent runs a full
+    # agent turn (bootstrap + tools) and takes 13-40+ s, so it is only a fallback with a short budget.
+    or_err = ""
+    or_content = ""
+    key = secrets_lookup("openrouter_vision_key")
+    if key:
+        try:
+            body_or = dict(body)
+            body_or["model"] = OR_MODEL
+            body_or["max_tokens"] = 300
+            or_content = chat_completion(
+                OR_BASE, key, body_or, OR_TIMEOUT, {"X-Title": "ha-green-kitchen"}
+            )
+            fields, data = fields_from_content(or_content, groups)
+            if valid_name(data, or_content) and fields[0]:
+                return write_result(**success_payload(fields, or_content, t0, "openrouter", data))
+            or_err = "openrouter: invalid or empty name from model"
+        except urllib.error.HTTPError as e:
+            or_err = f"openrouter: HTTP {e.code}: {e.read().decode()[:200]}"
+        except json.JSONDecodeError as e:
+            or_err = f"openrouter: JSON parse: {e}"
+        except Exception as e:
+            or_err = f"openrouter: {type(e).__name__}: {e}"
+    else:
+        or_err = "openrouter: no openrouter key in secrets"
+
     oc_err = ""
     oc_content = ""
     oc_url = secrets_lookup("openclaw_vision_url")
@@ -299,35 +326,6 @@ def main():
             oc_err = f"openclaw: {type(e).__name__}: {e}"
     else:
         oc_err = "openclaw: missing openclaw_vision_url or openclaw_vision_token"
-
-    key = secrets_lookup("openrouter_vision_key")
-    if not key:
-        note = oc_err or "no openrouter key in secrets"
-        return write_result(
-            False,
-            error=note,
-            ms=round((time.time() - t0) * 1000),
-            raw=(oc_content or "")[:300],
-        )
-    or_err = ""
-    or_content = ""
-    try:
-        body_or = dict(body)
-        body_or["model"] = OR_MODEL
-        body_or["max_tokens"] = 300
-        or_content = chat_completion(
-            OR_BASE, key, body_or, OR_TIMEOUT, {"X-Title": "ha-green-kitchen"}
-        )
-        fields, data = fields_from_content(or_content, groups)
-        if valid_name(data, or_content) and fields[0]:
-            return write_result(**success_payload(fields, or_content, t0, "openrouter", data))
-        or_err = "openrouter: invalid or empty name from model"
-    except urllib.error.HTTPError as e:
-        or_err = f"openrouter: HTTP {e.code}: {e.read().decode()[:200]}"
-    except json.JSONDecodeError as e:
-        or_err = f"openrouter: JSON parse: {e}"
-    except Exception as e:
-        or_err = f"openrouter: {type(e).__name__}: {e}"
 
     return write_result(
         False,
