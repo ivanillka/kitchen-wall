@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v39</title>
+<title>Сканер v41</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -91,6 +91,9 @@
   #stock:not(.sheet-more) #sheetExtra{display:none !important}
   .cardHead.no-side-emoji .emoji{display:none}
   .actionZone{margin-top:8px}
+  /* the action row stays reachable while the sheet scrolls: the main button is always on screen */
+  #stock:not(.edit-open) #actionZone{position:sticky; bottom:-10px; z-index:5; padding-bottom:8px;
+    background:linear-gradient(180deg, rgba(20,24,34,0) 0%, var(--card) 24%, var(--card) 100%)}
   .actionChips{margin-top:10px}
   .openToggle{margin-top:10px;width:100%;text-align:center;padding:10px 14px;border-radius:999px}
   .takeNostock{text-align:center;color:var(--muted);font-size:15px;margin:12px 0 4px}
@@ -223,7 +226,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v39 · clean scan sheet</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v41 · sticky add</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -1198,7 +1201,9 @@ function refreshOpenToggle(){
 function setEditPanel(open, opts){
   const ret = _setEditPanelInner(open, opts);
   const ep0 = $('editPanel');
-  if (ep0) $('stock').classList.toggle('edit-open', !ep0.hidden);
+  // a new product keeps the name/date panel open all the time: only a KNOWN product in edit/recount
+  // mode hides the big action buttons
+  if (ep0) $('stock').classList.toggle('edit-open', !ep0.hidden && !!current);
   return ret;
 }
 function _setEditPanelInner(open, opts){
