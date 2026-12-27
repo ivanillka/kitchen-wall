@@ -857,6 +857,9 @@ def check_scan_flow() -> list[str]:
     for needle in ('id="camQuick"', "function renderCamQuick", "function fridgeQuickPick", 'scanFacing = "user"', 'id="cqRow"'):
         if needle not in body:
             errors.append(f"www/scan.html: {needle} missing (fridge quick pick on the live camera)")
+    for needle in ('id="sheetState"', "function stockStateOf", "function applySheetState", "В запасе 0: списывать нечего", "stateLegend"):
+        if needle not in body:
+            errors.append(f"www/scan.html: {needle} missing (stock state colours / zero floor)")
     if not (SCRIPTS / "stock_redate.py").is_file():
         errors.append("scripts/stock_redate.py: missing")
     else:
@@ -916,7 +919,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v33", "v33 · selfie + quick pick"):
+        for needle in ("Сканер v34", "v34 · stock colors"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
         for needle in ("visionNutrition", "auditProteinIn"):
@@ -1555,7 +1558,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-26-g"),
+        ("wall.html", "icons.js?v=2026-12-26-h"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1633,8 +1636,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-26-g"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-g")
+    if 'const WALL_VER = "2026-12-26-h"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-h")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1647,8 +1650,12 @@ def check_dashboard_redesign() -> list[str]:
     if spoil_pkg.is_file() and "kitchen_stock_spoil" not in spoil_pkg.read_text(encoding="utf-8"):
         errors.append("packages/kitchen_stock.yaml: kitchen_stock_spoil missing")
     consume_py = SCRIPTS / "stock_consume.py"
-    if consume_py.is_file() and "spoiled" not in consume_py.read_text(encoding="utf-8"):
-        errors.append("scripts/stock_consume.py: spoiled missing")
+    if consume_py.is_file():
+        ct = consume_py.read_text(encoding="utf-8")
+        if "spoiled" not in ct:
+            errors.append("scripts/stock_consume.py: spoiled missing")
+        if "capped" not in ct or "avail" not in ct:
+            errors.append("scripts/stock_consume.py: stock zero-floor (avail clamp / capped) missing")
     for needle in ('id="mascotToggle"', "kw_mascot_hidden", "mascot-off"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (mascot toggle)")
@@ -1719,8 +1726,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-26-g"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-g (smart notices)")
+    if 'const WALL_VER = "2026-12-26-h"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-h (smart notices)")
     return errors
 
 
@@ -1775,8 +1782,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-26-g"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-g (routine layer)")
+    if 'const WALL_VER = "2026-12-26-h"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-h (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
