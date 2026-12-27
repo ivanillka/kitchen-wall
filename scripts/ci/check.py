@@ -1568,7 +1568,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-26-m"),
+        ("wall.html", "icons.js?v=2026-12-26-n"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1646,8 +1646,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-26-m"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-m")
+    if 'const WALL_VER = "2026-12-26-n"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-n")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1736,8 +1736,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-26-m"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-m (smart notices)")
+    if 'const WALL_VER = "2026-12-26-n"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-n (smart notices)")
     return errors
 
 
@@ -1792,8 +1792,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-26-m"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-26-m (routine layer)")
+    if 'const WALL_VER = "2026-12-26-n"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-26-n (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -1975,6 +1975,41 @@ def check_stock_backfill() -> list[str]:
     return errors
 
 
+def check_recipe_idea() -> list[str]:
+    """Recipe idea pipeline: scripts, HA package, wall card, commit callback."""
+    errors: list[str] = []
+    for name, needles in (
+        ("scripts/recipe_idea.py", ("def pick_from_library", "def generate", "COVERAGE_MIN = 0.8", "def cmd_mark")),
+        ("scripts/recipe_commit.py", ("def build_note", "def run_sync", "kitchen_recipe_idea_done_61f4a8c2e7b3", "sync_recipes.py")),
+    ):
+        p = ROOT / name
+        if not p.is_file():
+            errors.append(f"{name}: missing")
+            continue
+        body = p.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in body:
+                errors.append(f"{name}: {needle} missing (recipe idea)")
+    wall_p = WWW / "wall.html"
+    if wall_p.is_file():
+        wt = wall_p.read_text(encoding="utf-8")
+        for needle in ("kitchen_recipe_idea_new_5e7a1c9b3d24", "kitchen_recipe_idea_approve_8f2d4a6c1e90",
+                       "kitchen_recipe_idea_reject_c3b9e2a7d501", "ideaCheckPending", 'id="nowQIdea"'):
+            if needle not in wt:
+                errors.append(f"www/wall.html: {needle} missing (recipe idea card)")
+    pkg = PACKAGES / "kitchen_recipe_idea.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_recipe_idea.yaml: missing")
+    else:
+        body = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_recipe_idea_new_5e7a1c9b3d24", "kitchen_recipe_idea_approve_8f2d4a6c1e90",
+                       "kitchen_recipe_idea_reject_c3b9e2a7d501", "kitchen_recipe_idea_done_61f4a8c2e7b3",
+                       "придумай [новый] рецепт"):
+            if needle not in body:
+                errors.append(f"packages/kitchen_recipe_idea.yaml: {needle} missing (recipe idea)")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -2023,9 +2058,11 @@ CHECKS = [
     ("routine-layer", check_routine_layer),
     ("anatomy-page", check_anatomy_page),
     ("voice-fast", check_voice_fast),
+    ("recipe-idea", check_recipe_idea),
     ("stock-patch", check_stock_patch),
     ("stock-backfill", check_stock_backfill),
 ]
+
 
 
 def main(argv: list[str]) -> int:
