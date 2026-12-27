@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v43</title>
+<title>Сканер v44</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -30,6 +30,7 @@
   .sec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:6px 0 4px;font-weight:600}
   .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .tiles > *:nth-child(n+11){display:none}
+  body.scan-more .tiles > *:nth-child(n+11){display:flex}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:11px;color:var(--fg);line-height:1.15;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .tile .e{font-size:22px;display:block;margin-bottom:1px}
   .tile:active{background:#16243a}
@@ -50,8 +51,44 @@
 
   /* bottom sheet */
   .stock{position:fixed;left:0;right:0;bottom:0;z-index:300;display:none;background:var(--card);
-    border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));
-    box-shadow:0 -16px 50px rgba(0,0,0,.65);max-height:min(94vh,602px);overflow-y:auto}
+    border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:12px 14px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -16px 50px rgba(0,0,0,.65);max-height:min(96vh, var(--vvh, 100vh));overflow-y:auto}
+  /* one-screen scan sheet: header + two columns, fits 1007x602 without scrolling */
+  .shHead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+  .shInfo{flex:1;min-width:0}
+  .shTags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+  .shTags .st-pill{margin:0;padding:4px 10px;font-size:12.5px}
+  .shTags .group-pill{margin:0;padding:4px 10px;font-size:11.5px}
+  #stock .cardHead{margin-bottom:2px;gap:10px;align-items:center}
+  #stock .pname{font-size:20px}
+  #stock .facts{font-size:12.5px;line-height:1.3;margin-top:2px}
+  #stock #sheetHero{flex:0 0 auto;width:92px;height:92px;border-radius:16px;overflow:hidden;margin:0;position:relative}
+  #stock #sheetHeroImg{width:100%;height:100%;object-fit:cover;display:block}
+  #stock .sheet-hero-emoji{width:92px;height:92px;border-radius:16px;display:grid;place-items:center;font-size:40px;line-height:1}
+  .shCols{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:start}
+  #stock.st-in .shCols{grid-template-columns:1fr}
+  .shCol{min-width:0}
+  #stock .lbl{margin:6px 0 4px;font-size:11.5px}
+  #stock #nameWrap .lbl{margin-top:0}
+  #stock input{min-height:42px}
+  #stock #sname{font-size:17px}
+  #sphoto.photo-primary{min-height:40px;font-size:15px;margin-top:8px;padding:8px 12px}
+  .qtyrow{grid-template-columns:56px 1fr 56px;gap:8px}
+  .qtyrow button{font-size:26px}
+  .qwrap input{font-size:22px;min-height:42px}
+  .packrow{margin-top:6px;gap:6px}
+  .packrow .chip{min-height:34px;padding:5px 13px;font-size:14.5px}
+  .datechips{margin-top:6px;gap:6px}
+  .datechips .chip{min-height:32px;padding:5px 11px;font-size:12.5px}
+  .heroRow{margin-top:6px}
+  .quickActs{margin-top:6px;gap:6px}
+  .quickActs .chip{min-height:36px;padding:7px 13px;font-size:14px}
+  #sheetAll{margin-top:6px;min-height:32px;padding:5px 13px;font-size:12.5px}
+  #stock .sres{margin-top:4px;min-height:16px;font-size:12.5px}
+  /* on-screen keyboard: shrink the sheet to the visual viewport and hide the extras while typing */
+  body.kbd .stock{max-height:calc(var(--vvh, 100vh) - 4px)}
+  body.kbd #stock #sheetHero, body.kbd #stock .packrow, body.kbd #stock .datechips,
+  body.kbd #stock .quickActs, body.kbd #stock #sheetAll{display:none !important}
   .stock.on{display:block}
   .cardHead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
   .cardHead .emoji{font-size:44px;line-height:1;flex:0 0 auto}
@@ -83,17 +120,15 @@
   .ct-violet{background:radial-gradient(120% 130% at 85% 20%, rgba(150,120,220,.38) 0%, rgba(98,78,160,.22) 36%, rgba(26,24,40,.94) 80%)}
   .ct-dim{background:radial-gradient(120% 130% at 80% 10%, rgba(120,130,146,.16) 0%, rgba(26,29,34,.92) 70%)}
   #sheetGroupPill{display:inline-block;margin:0 0 10px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted)}
-  #sheetAll,#sheetMore{display:inline-block;margin-top:10px;padding:10px 16px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:13px}
+  #sheetAll,#sheetMore{display:inline-block;margin-top:6px;padding:5px 13px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:12.5px}
   #heroRow .btn.hero,#heroRow .btn.primary.hero{min-height:46px;padding:12px 10px;font-size:15px}
-  #sphoto.photo-primary{min-height:46px;font-size:17px;margin-top:10px}
+  #sphoto.photo-primary{min-height:40px;font-size:15px;margin-top:8px;padding:8px 12px}
   @keyframes kwPopIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   .actionZone.delight-pop .heroRow{animation:kwPopIn .35s ease-out}
   #stock:not(.sheet-more) #sheetExtra{display:none !important}
   .cardHead.no-side-emoji .emoji{display:none}
   .actionZone{margin-top:8px}
-  /* the action row stays reachable while the sheet scrolls: the main button is always on screen */
-  #stock:not(.edit-open) #actionZone{position:sticky; bottom:-10px; z-index:5; padding-bottom:8px;
-    background:linear-gradient(180deg, rgba(20,24,34,0) 0%, var(--card) 24%, var(--card) 100%)}
+  .actionZone{position:relative}
   .actionChips{margin-top:10px}
   .openToggle{margin-top:10px;width:100%;text-align:center;padding:10px 14px;border-radius:999px}
   .takeNostock{text-align:center;color:var(--muted);font-size:15px;margin:12px 0 4px}
@@ -226,7 +261,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v43 · meat not fish</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v44 · one-screen sheet</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -301,90 +336,94 @@
 
 <div class="stock" id="stock">
   <button class="xclose" id="xclose" type="button" aria-label="Закрыть">✕</button>
-  <div id="sheetState" class="st-pill" hidden></div>
-  <div id="sheetHero" hidden>
-    <img id="sheetHeroImg" alt="" hidden>
-    <div id="sheetHeroEmoji" class="sheet-hero-emoji ct-dim" hidden>🍽️</div>
-  </div>
-  <div class="cardHead no-side-emoji">
-    <div class="emoji" id="sheetEmoji">🍅</div>
-    <div>
-      <div class="pname" id="sheetName">—</div>
-      <div class="sheet-code" id="sheetCode" hidden></div>
-      <div class="facts" id="sheetFacts"></div>
+  <div class="shHead">
+    <div class="shInfo">
+      <div class="shTags"><div id="sheetState" class="st-pill" hidden></div><div id="sheetGroupPill" class="chip group-pill" hidden></div></div>
+      <div class="cardHead no-side-emoji">
+        <div class="emoji" id="sheetEmoji">🍅</div>
+        <div class="shNameWrap">
+          <div class="pname" id="sheetName">—</div>
+          <div class="sheet-code" id="sheetCode" hidden></div>
+          <div class="facts" id="sheetFacts"></div>
+        </div>
+        <img id="sheetImg" hidden alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:0 0 auto;margin-left:auto;border:1px solid var(--line)">
+      </div>
+      <div class="simhint" id="simHint" hidden></div>
     </div>
-    <img id="sheetImg" hidden alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;margin-left:auto;border:1px solid var(--line)">
+    <div id="sheetHero" hidden>
+      <img id="sheetHeroImg" alt="" hidden>
+      <div id="sheetHeroEmoji" class="sheet-hero-emoji ct-dim" hidden>🍽️</div>
+    </div>
   </div>
-  <div id="sheetGroupPill" class="chip group-pill" hidden></div>
-  <div class="simhint" id="simHint" hidden></div>
-  <button class="locbtn" id="locbtn" type="button">📍 Куда: <span class="ln" id="locname">Холодильник</span><span class="arrow">▾</span></button>
-  <div class="chips locquick" id="locquick" hidden></div>
-
-  <div id="nameWrap" hidden>
-    <div class="lbl">Название продукта</div>
-    <input id="sname" list="prodnames" placeholder="например, Творог" autocomplete="off">
-    <button class="btn primary photo-primary" id="sphoto" type="button">📷 Распознать по фото</button>
-    <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">наведите на упаковку — инфо с этикетки подставится сама</div>
-    <div class="sres" id="snameMsg"></div>
-    <div id="unitWrap" hidden>
-      <div class="lbl">Единица</div>
-      <div class="chips" id="unitChips">
-        <button class="chip uc sel" data-u="2" type="button">шт</button>
-        <button class="chip uc" data-u="6" type="button">мл</button>
-        <button class="chip uc" data-u="4" type="button">г</button>
+  <div class="shCols">
+    <div class="shCol shColL">
+      <button class="locbtn" id="locbtn" type="button">📍 Куда: <span class="ln" id="locname">Холодильник</span><span class="arrow">▾</span></button>
+      <div class="chips locquick" id="locquick" hidden></div>
+      <div id="nameWrap" hidden>
+        <div class="lbl">Название продукта</div>
+        <input id="sname" list="prodnames" placeholder="например, Творог" autocomplete="off">
+        <div id="unitWrap" hidden>
+          <div class="lbl" style="margin:8px 0 4px">Единица</div>
+          <div class="chips" id="unitChips">
+            <button class="chip uc sel" data-u="2" type="button">шт</button>
+            <button class="chip uc" data-u="6" type="button">мл</button>
+            <button class="chip uc" data-u="4" type="button">г</button>
+          </div>
+        </div>
+        <button class="btn primary photo-primary" id="sphoto" type="button">📷 Распознать по фото</button>
+        <div class="sres" id="snameMsg"></div>
       </div>
     </div>
-  </div>
-
-  <div id="qtyMain">
-    <div class="lbl" id="qtyLbl">Сколько</div>
-    <div class="qtyrow">
-      <button id="qminus" type="button" aria-label="Меньше">−</button>
-      <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0" step="1" autocomplete="off"><span class="unit" id="qunit"></span></div>
-      <button id="qplus" type="button" aria-label="Больше">＋</button>
-    </div>
-    <div class="chips packrow" id="packChips"></div>
-  </div>
-
-  <div id="editPanel" hidden>
-    <div id="dateBlock">
-      <div class="lbl" id="dateLbl">Годен до</div>
-      <div class="daterow">
-        <input id="sexp" type="date">
-        <span class="duein" id="duein"></span>
+    <div class="shCol shColR">
+      <div id="qtyMain">
+        <div class="lbl" id="qtyLbl">Сколько</div>
+        <div class="qtyrow">
+          <button id="qminus" type="button" aria-label="Меньше">−</button>
+          <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0" step="1" autocomplete="off"><span class="unit" id="qunit"></span></div>
+          <button id="qplus" type="button" aria-label="Больше">＋</button>
+        </div>
+        <div class="chips packrow" id="packChips"></div>
       </div>
-      <div class="chips datechips" id="datechips">
-        <button class="chip dc" data-d="3" type="button">+3 дн</button>
-        <button class="chip dc" data-d="7" type="button">+7 дн</button>
-        <button class="chip dc" data-d="14" type="button">+14 дн</button>
-        <button class="chip dc" data-d="30" type="button">+1 мес</button>
+      <div id="editPanel" hidden>
+        <div id="dateBlock">
+          <div class="lbl" id="dateLbl">Годен до</div>
+          <div class="daterow">
+            <input id="sexp" type="date">
+            <span class="duein" id="duein"></span>
+          </div>
+          <div class="chips datechips" id="datechips">
+            <button class="chip dc" data-d="3" type="button">+3 дн</button>
+            <button class="chip dc" data-d="7" type="button">+7 дн</button>
+            <button class="chip dc" data-d="14" type="button">+14 дн</button>
+            <button class="chip dc" data-d="30" type="button">+1 мес</button>
+          </div>
+        </div>
+        <button class="btn primary" id="editSave" type="button">Сохранить</button>
       </div>
-    </div>
-    <button class="btn primary" id="editSave" type="button" style="margin-top:12px">Сохранить</button>
-  </div>
-
-  <div class="actionZone" id="actionZone">
-    <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
-    <div class="heroRow" id="heroRow">
-      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 Взял</button>
-      <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавил</button>
-      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавил</button>
-    </div>
-    <div class="chips quickActs" id="quickActs">
-      <button class="chip" id="actOpen" type="button" hidden>📂 Открыл</button>
-      <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
-      <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
-      <button class="chip" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
-    </div>
-    <button type="button" id="sheetAll">Ещё ⌄</button>
-    <button type="button" id="sheetMore" hidden aria-hidden="true">Ещё…</button>
-    <div id="sheetExtra">
-      <button class="btn" id="actRemove" type="button" hidden>🗑 Убрать совсем</button>
-      <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
-      <div class="chips actionChips" id="actionChips">
-        <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
-        <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
-        <button class="chip" id="actEditDate" type="button" hidden>✏ Дата</button>
+      <div class="actionZone" id="actionZone">
+        <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
+        <div class="heroRow" id="heroRow">
+          <button class="btn primary hero" id="actEat" type="button" hidden>🍽 Взял</button>
+          <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавил</button>
+          <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавил</button>
+        </div>
+        <div class="chips quickActs" id="quickActs">
+          <button class="chip" id="actOpen" type="button" hidden>📂 Открыл</button>
+          <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
+          <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
+          <button class="chip" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
+        </div>
+        <button type="button" id="sheetAll">Ещё ⌄</button>
+        <button type="button" id="sheetMore" hidden aria-hidden="true">Ещё…</button>
+        <div id="sheetExtra">
+          <button class="btn" id="actRemove" type="button" hidden>🗑 Убрать совсем</button>
+          <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
+          <div class="chips actionChips" id="actionChips">
+            <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
+            <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
+            <button class="chip" id="actEditDate" type="button" hidden>✏ Дата</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -476,9 +515,23 @@ let detector = null, stream = null, loopOn = false;
 
 // ---------- data ----------
 let PRODUCTS = [], BY_BC = {}, BY_NAME = {};
-const TILES = [["Яйца","🥚"],["Помидор","🍅"],["Огурец","🥒"],["Картофель","🥔"],["Морковь","🥕"],
-  ["Лук репчатый","🧅"],["Лук красный","🧅"],["Чеснок","🧄"],["Лимон","🍋"],["Зелень","🌿"],
-  ["Петрушка","🌿"],["Кинза","🌿"],["Цветная капуста","🥬"],["Грибы","🍄"],["Хлеб","🍞"]];
+const TILES = [
+  // basics first (shown without "Ещё")
+  ["Яйца","🥚"],["Помидор","🍅"],["Огурец","🥒"],["Картофель","🥔"],["Морковь","🥕"],
+  ["Лук репчатый","🧅"],["Чеснок","🧄"],["Лимон","🍋"],["Зелень","🌿"],["Хлеб","🍞"],
+  ["Молоко","🥛"],["Сыр","🧀"],["Творог","🧀"],["Масло сливочное","🧈"],["Курица","🥩"],
+  // vegetables
+  ["Капуста","🥬"],["Цветная капуста","🥬"],["Брокколи","🥦"],["Салат","🥬"],["Шпинат","🥬"],
+  ["Кабачок","🥒"],["Баклажан","🍆"],["Перец","🫑"],["Кукуруза","🌽"],["Горошек","🫛"],
+  ["Фасоль","🫘"],["Тыква","🎃"],["Свёкла","🍠"],["Редис","🔴"],["Грибы","🍄"],
+  ["Петрушка","🌿"],["Кинза","🌿"],["Укроп","🌿"],["Базилик","🌿"],["Имбирь","🫚"],["Лук красный","🧅"],
+  // fruit
+  ["Яблоко","🍎"],["Банан","🍌"],["Груша","🍐"],["Апельсин","🍊"],["Мандарин","🍊"],
+  ["Виноград","🍇"],["Клубника","🍓"],["Голубика","🫐"],["Вишня","🍒"],["Персик","🍑"],
+  ["Абрикос","🍑"],["Ананас","🍍"],["Киви","🥝"],["Манго","🥭"],["Авокадо","🥑"],
+  ["Арбуз","🍉"],["Дыня","🍈"],["Лайм","🍋"],["Оливки","🫒"],
+  // extras
+  ["Рис","🍚"],["Макароны","🍝"],["Мука","🌾"],["Сахар","🍬"],["Мёд","🍯"],["Кофе","☕"],["Чай","🍵"]];
 let current = null;
 let lastCode = '';
 let qstep = 1, qmin = 0.5, qbulk = false;
@@ -866,12 +919,37 @@ async function loadExpiring(){
   }catch(e){ $('expWrap').hidden = true; $('expiring').hidden = true; }
 }
 
+const PRODUCE_EMOJI = [
+  [/брокколи|broccoli/, '🥦'], [/капуст|zelí|zeli|cabbage| sala?t|салат|шпинат|spinát|spin|руккола|rukola|лист/, '🥬'],
+  [/кабач|цуккини|zucchini|cuketa|okurk|огур/, '🥒'], [/баклажан|eggplant|lilek/, '🍆'],
+  [/кукуруз|kukur|corn/, '🌽'], [/горош|hrášek|hrasek|pea/, '🫛'], [/фасол|fazole|bean/, '🫘'],
+  [/томат|помидор|rajčat|rajcat/, '🍅'], [/картоф|brambor|potato/, '🥔'], [/морков|mrkev|carrot/, '🥕'],
+  [/чеснок|česnek|cesnek|garlic/, '🧄'], [/лук|cibul|onion/, '🧅'], [/перец|paprik|pepper|chilli/, '🫑'],
+  [/тыкв|dýn|dyne|pumpkin/, '🎃'], [/свёкл|свекл|řepa|repa|beet/, '🍠'], [/редис|ředk|redk|radish/, '🔴'],
+  [/гриб|houb|mushroom/, '🍄'], [/имбир|zázvor|zazvor|ginger/, '🫚'], [/оливк|oliv|olive/, '🫒'],
+  [/зелень|петрушк|кинз|укроп|базилик|тимьян|розмарин|kopr|petržel|bazalk|máta/, '🌿'],
+  [/авокадо|avocado/, '🥑'], [/яблок|jablk|apple/, '🍎'], [/банан|banán|banan/, '🍌'],
+  [/груш|hrušk|hrusk|pear/, '🍐'], [/апельсин|pomeranč|pomeranc|orange/, '🍊'], [/мандарин|mandarink/, '🍊'],
+  [/лимон|citron|lemon/, '🍋'], [/лайм|lime/, '🍋'], [/виноград|hrozn|grape/, '🍇'],
+  [/клубник|jahod|strawberr/, '🍓'], [/голубик|borůvk|boruvk|blueberr/, '🫐'],
+  [/вишн|třešn|tresn|cherry|черешн/, '🍒'], [/персик|brosk|peach|нектар/, '🍑'],
+  [/абрикос|meruňk|merunk|apricot/, '🍑'], [/ананас|ananas|pineapple/, '🍍'], [/киви|kiwi/, '🥝'],
+  [/манго|mango/, '🥭'], [/арбуз|meloun|watermelon/, '🍉'], [/дын|meloun|melon/, '🍈'],
+  [/мёд|мед|honey/, '🍯'], [/молок|mléko|mleko|milk|йогурт|jogurt|smetan|сметан|кефир|kefir/, '🥛'],
+  [/сыр|sýr|syr|cheese|творог|tvaroh/, '🧀'], [/масл|máslo|maslo|butter/, '🧈'],
+  [/хлеб|chleb|bread|батон|baget/, '🍞'], [/рис|rýž|ryz|rice/, '🍚'],
+  [/макарон|těstovin|testovin|pasta|spaget|penne|noodle/, '🍝'], [/мук|mouk|flour/, '🌾'],
+  [/сахар|cukr|sugar/, '🍬'], [/кофе|káv|kav|coffee/, '☕'], [/ча[йя]|čaj|caj|tea/, '🍵'],
+  [/яйц|vejc|vajec|egg/, '🥚'], [/соевый|sojov|soy/, '🥫'], [/паста|protlak|passata|кетчуп|kecup/, '🥫'],
+  [/майонез|majonez|mayo|горчиц|horcic|mustard/, '🥫'], [/консерв|консерв|plechovk|can/, '🥫']
+];
 function emojiFor(p){
   for (const [nm,e] of TILES) if (nm === p.name) return e;
   const g = (p.g || '').toLowerCase();
   const nmLow = String(p.name || '').toLowerCase();
   if (/рыб|лосос|тунец|сардин|сард|сельд|треск|каперс|анчоус|мидии|кревет|морепродукт|sardink|sardine|sled|losos|tuna|salmon|anchov|makrel|herring|dorsch|fish/.test(nmLow)) return '🐟';
   if (/мясо|куриц|курин|говяд|свин|индейк|баран|beef|chicken|pork|колбас|сосиск|пат[еи]|paté|pate|ветчин/.test(nmLow)) return '🥩';
+  for (const [re, e] of PRODUCE_EMOJI) if (re.test(nmLow)) return e;
   if (g.includes('молоч')) return '🥛';
   if (g.includes('мясо')) return '🥩';
   if (g.includes('рыб')) return '🐟';
@@ -1397,6 +1475,13 @@ function applyDecisionCard(prod){
   updDueIn();
   updateQtyLabels();
   if (typeof applySheetState === 'function') applySheetState(prod);
+  updateSheetAll();
+}
+function updateSheetAll(){
+  const anyExtra = ['actRemove','openToggle','actMore','actRefill','actEditDate'].some(id => { const el = $(id); return el && !el.hidden; });
+  const sa = $('sheetAll');
+  if (sa) sa.hidden = !anyExtra;
+  if (!anyExtra) $('stock').classList.remove('sheet-more');
 }
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
@@ -1509,7 +1594,7 @@ $('sname').addEventListener('input', () => {
   const p = BY_NAME[($('sname').value || '').trim().toLowerCase()];
   if (p){ const nm = $('sname').value; openSheet(p, null, lastCode); $('sname').value = nm; }
 });
-$('sphoto').onclick = () => $('vpfile').click();
+$('sphoto').onclick = pickPhoto;
 
 // ---------- lookup ----------
 function vibrate(ms){ try{ navigator.vibrate && navigator.vibrate(ms || 35); }catch(e){} }
@@ -1776,7 +1861,7 @@ function flipCam(){
   if (loopOn) stopLive();
   startLive();
 }
-$('live').onclick = () => { if (loopOn){ stopLive(); } else { startLive(); } };
+$('live').onclick = () => { if (loopOn){ stopLive(); } else { $('status').textContent = 'Открываю камеру…'; startLive(); } };
 $('nextscan').onclick = () => { clearTimeout(afterHideTimer); $('after').hidden = true; closeSheet(); startLive(); };
 $('cam').onclick = flipCam;
 $('camBack').onclick = () => { if (loopOn) stopLive(); location.href = 'wall.html'; };
@@ -1854,7 +1939,7 @@ $('file').onchange = async (ev) => {
 };
 
 // ---------- photo product recognition ----------
-$('vphoto').onclick = () => $('vpfile').click();
+$('vphoto').onclick = pickPhoto;
 function applyVisionExtras(v){
   if (!v) return;
   if (v.nutrition && typeof v.nutrition === 'object'){
@@ -2042,7 +2127,16 @@ function toggleSheetMore(){
 }
 $('sheetAll').onclick = toggleSheetMore;
 $('sheetMore').onclick = toggleSheetMore;
-$('actMorePhoto').onclick = () => $('vpfile').click();
+$('actMorePhoto').onclick = pickPhoto;
+function pickPhoto(){
+  try{ $('status').textContent = 'Выберите фото…'; }catch(e){}
+  try{ if (document.getElementById('stock').classList.contains('on')) $('snameMsg').textContent = 'Выберите фото…'; }catch(e){}
+  $('vpfile').click();
+}
+$('vpfile').addEventListener('cancel', () => {
+  try{ $('status').textContent = 'Наведите на штрихкод или ткните плитку ниже.'; }catch(e){}
+  try{ if (document.getElementById('stock').classList.contains('on')) $('snameMsg').textContent = ''; }catch(e){}
+});
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
 $('actAdd').onclick = () => {
@@ -2864,5 +2958,31 @@ loadProducts().then(async () => {
 <script src="mascot.js?v=2026-12-23-q"></script>
 <script src="fx.js?v=2026-12-23-q"></script>
 <script>Mascot.mount({});</script>
+
+<script>
+(function(){
+  function vvUpdate(){
+    const h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--vvh', Math.round(h) + 'px');
+    const kbd = window.innerHeight - h > 120 || h < 380;
+    document.body.classList.toggle('kbd', kbd);
+  }
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', vvUpdate);
+    window.visualViewport.addEventListener('scroll', vvUpdate);
+  }
+  window.addEventListener('resize', vvUpdate);
+  window.addEventListener('orientationchange', () => setTimeout(vvUpdate, 250));
+  vvUpdate();
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '')) return;
+    setTimeout(() => { try { el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (_) {} }, 220);
+    setTimeout(vvUpdate, 250);
+  });
+  document.addEventListener('focusout', () => setTimeout(vvUpdate, 150));
+})();
+</script>
+
 </body>
 </html>
