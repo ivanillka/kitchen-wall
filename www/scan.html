@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v36</title>
+<title>Сканер v38</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -202,7 +202,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v36 · vision fields</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v38 · auto photo id</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -1398,6 +1398,7 @@ async function openSheet(prod, nameOverride, code, off){
     if (off.img){ $('sheetImg').src = off.img; $('sheetImg').hidden = false; }
     if (off.brand) $('sheetFacts').textContent = 'Open Food Facts · ' + off.brand + (off.group ? ' · ' + off.group.g + ' → ' + (LOCS[off.group.l] || '') : '');
     if (off.qty && off.qty.amount) $('sheetFacts').textContent += ' · упаковка ' + off.qty.amount + ' ' + (UNAME[off.qty.unit] || '');
+    if (off.nutrition){ visionNutrition = off.nutrition; const nl = fmtNutriLine(off.nutrition); if (nl) $('sheetFacts').textContent += ' · ' + nl; }
     if (off.sim){ const sh = $('simHint'); sh.hidden = false; sh.textContent = 'Похоже на «' + off.sim.name + '» — нажмите, если это он'; sh.onclick = () => openSheet(off.sim, null, lastCode); }
   }
   updDueIn();
@@ -1423,9 +1424,6 @@ async function openSheet(prod, nameOverride, code, off){
   if (prod){
     await loadNutritionCache();
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, stockOf(prod));
-  }
-  if (!prod && !String(nameOverride || '').trim() && lastCode){
-    setTimeout(() => { try{ $('vpfile').click(); }catch(e){} }, 350);
   }
 }
 
@@ -1537,7 +1535,64 @@ function findSimilar(name){
   for (const p of PRODUCTS){ const s = diceSim(name, p.name); if (s > bs){ bs = s; best = p; } }
   return bs >= 0.62 ? best : null;
 }
-async function lookup(code){
+function offNutrition(p){
+  const n = (p && p.nutriments) || {};
+  const num = (v) => (v === undefined || v === null || v === '' || !isFinite(+v)) ? null : +v;
+  let kcal = num(n['energy-kcal_100g']);
+  if (kcal === null){ const e = num(n.energy_100g); if (e !== null) kcal = Math.round(e / 4.184); }
+  const out = {};
+  if (kcal !== null) out.kcal = Math.round(kcal);
+  const pr = num(n.proteins_100g); if (pr !== null) out.p = Math.round(pr * 10) / 10;
+  const fa = num(n.fat_100g); if (fa !== null) out.f = Math.round(fa * 10) / 10;
+  const ca = num(n.carbohydrates_100g); if (ca !== null) out.c = Math.round(ca * 10) / 10;
+  return Object.keys(out).length ? out : null;
+}
+// Grab the frame the live camera already shows (the package in front of the scanner) and send it to
+// the photo recogniser: scanning an unknown barcode then needs no second photo step.
+function grabCamFrameB64(){
+  try{
+    const v = $('cam');
+    if (!v || !v.videoWidth || !v.videoHeight) return '';
+    return encodeVisionJpegB64(v);
+  }catch(e){ return ''; }
+}
+async function requestVision(b64, onSlow){
+  const started = Date.now();
+  await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
+  for (let i = 0; i < 90; i++){
+    await new Promise(r => setTimeout(r, 700));
+    if (i === 8 && typeof onSlow === 'function') onSlow();
+    try{
+      const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
+      if (j && j.ts && tsMs(j) >= started - 3000) return j;
+    }catch(e){}
+  }
+  return null;
+}
+async function autoVisionIdentify(b64, code){
+  $('status').textContent = 'Смотрю фото с камеры…';
+  sheetVisionMsg('Смотрю фото с камеры…', '');
+  let v = null;
+  try{
+    v = await requestVision(b64, () => { $('status').textContent = 'Распознаю фото…'; sheetVisionMsg('Распознаю фото…', ''); });
+  }catch(e){
+    sheetVisionMsg('Фото не прочитано: ' + (e.message || e), 'err');
+    return;
+  }
+  if (!$('stock').classList.contains('on') || current) return;
+  if (!v){
+    const msg = 'Распознавание не ответило: впишите название вручную';
+    $('status').textContent = msg; sheetVisionMsg(msg, 'err');
+    return;
+  }
+  if (!v.ok){
+    const msg = 'Не удалось распознать: впишите название вручную.';
+    $('status').textContent = msg; sheetVisionMsg(msg, 'err');
+    return;
+  }
+  await applyVision(v.name || '', code, true, v);
+}
+async function lookup(code, frameB64){
   lastCode = code;
   touchActivity();
   vibrate(35);
@@ -1545,7 +1600,7 @@ async function lookup(code){
   if (known){ $('status').textContent = '\u0423\u0437\u043d\u0430\u043b: ' + barcodeName(known.name); openSheet(known, null, code); return; }
   $('status').textContent = '\u041d\u0435\u0442 \u0432 \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0435 \u2014 \u0441\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u044e Open Food Facts\u2026';
   try{
-    const fields = 'product_name,product_name_ru,product_name_fr,product_name_en,brands,quantity,product_quantity,categories_tags,image_front_small_url,image_front_url,image_url';
+    const fields = 'product_name,product_name_ru,product_name_fr,product_name_en,brands,quantity,product_quantity,categories_tags,image_front_small_url,image_front_url,image_url,nutriments';
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`, {cache:'no-store'});
     const d = await r.json();
     let nm = '', off = null;
@@ -1559,10 +1614,12 @@ async function lookup(code){
       }
       const grp = offGroup(p.categories_tags);
       const qty = parseOffQty(p.quantity) || (p.product_quantity ? {amount: +p.product_quantity, unit: 4} : null);
-      off = {qty, group: grp, img: p.image_front_url || p.image_url || '', brand: (p.brands || '').split(',')[0].trim(), sim: findSimilar(nm)};
+      off = {qty, group: grp, img: p.image_front_url || p.image_url || '', brand: (p.brands || '').split(',')[0].trim(), sim: findSimilar(nm), nutrition: offNutrition(p)};
     }
-    $('status').textContent = nm ? ('\u041d\u0430\u0448\u0451\u043b \u0432 Open Food Facts: ' + nm + ' \u2014 \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435') : '\u041d\u043e\u0432\u044b\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442 \u2014 \ud83d\udcf7 \u0441\u0444\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0438\u0440\u0443\u0439\u0442\u0435 \u0443\u043f\u0430\u043a\u043e\u0432\u043a\u0443 \u0438\u043b\u0438 \u0432\u043f\u0438\u0448\u0438\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435.';
-    openSheet(null, nm, code, off);
+    const liveFrame = (!nm && frameB64) ? frameB64 : ((!nm && loopOn) ? grabCamFrameB64() : '');
+    $('status').textContent = nm ? ('Нашёл в Open Food Facts: ' + nm + ' · проверьте название') : (liveFrame ? 'Нет в базе: смотрю фото с камеры…' : 'Новый продукт: 📷 сфотографируйте упаковку или впишите название.');
+    await openSheet(null, nm, code, off);
+    if (liveFrame) await autoVisionIdentify(liveFrame, code);
   }catch(e){
     $('status').textContent = '\u041d\u0435\u0442 \u0441\u0435\u0442\u0438 \u2014 \ud83d\udcf7 \u0441\u0444\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0438\u0440\u0443\u0439\u0442\u0435 \u0443\u043f\u0430\u043a\u043e\u0432\u043a\u0443 \u0438\u043b\u0438 \u0432\u043f\u0438\u0448\u0438\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435.';
     openSheet(null, '', code);
@@ -1637,7 +1694,7 @@ async function startLive(){
     } else if (hasZX){
       zxReader = new ZXing.BrowserMultiFormatReader(zxHints(true));
       zxReader.decodeFromVideoElement($('cam'), (res) => {
-        if (res){ const t = res.getText(); stopLive(); lookup(t); }
+        if (res){ const t = res.getText(); const fr = grabCamFrameB64(); stopLive(); lookup(t, fr); }
       });
     }
   }catch(e){
@@ -1680,7 +1737,7 @@ async function tick(){
   if (!loopOn) return;
   try{
     const codes = await detector.detect($('cam'));
-    if (codes && codes.length){ const v = codes[0].rawValue; stopLive(); lookup(v); return; }
+    if (codes && codes.length){ const v = codes[0].rawValue; const fr = grabCamFrameB64(); stopLive(); lookup(v, fr); return; }
   }catch(e){}
   requestAnimationFrame(tick);
 }
@@ -1701,9 +1758,10 @@ $('file').onchange = async (ev) => {
   const url = URL.createObjectURL(f);
   $('preview').src = url; $('preview').hidden = false;
   $('manual').classList.remove('on');
-  let code = null;
+  let code = null, photoB64 = '';
   try{
     const img = await loadImage(url);
+    try{ photoB64 = encodeVisionJpegB64(img); }catch(e){}
     const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     const memCap = (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1600 : 2600;
     const sizes = [...new Set([1200, 1600, 2200, Math.min(Math.max(iw, ih), memCap)])].filter(s => s >= 400).sort((a,b) => b - a).slice(0, 4);
@@ -1735,7 +1793,7 @@ $('file').onchange = async (ev) => {
     $('status').textContent = 'Не прочитать фото: ' + (e.message || e);
   }
   setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 2000);
-  if (code){ $('preview').hidden = true; lookup(code); }
+  if (code){ $('preview').hidden = true; lookup(code, photoB64); }
   else { $('manual').classList.add('on'); $('status').textContent = 'Не распознал — введите цифры под штрихкодом.'; }
 };
 
@@ -1788,8 +1846,8 @@ async function applyVision(nm, keepCode, stayInSheet, v){
   if (p){ $('status').textContent = 'Похоже на: ' + p.name; openSheet(p, null, keepCode); return; }
   if (stayInSheet){
     $('sname').value = nm;
-    applyVisionExtras(v);
-    applyDecisionCard(null);
+    applyDecisionCard(null);      // first: it calls refreshOpenToggle which resets the date field
+    applyVisionExtras(v);         // then the recognised qty / unit / date / group win
     await refreshSheetHero(null, lastOff);
     updateSheetGroupPill(null);
     const msg = visionStatusLine(nm);
@@ -1813,7 +1871,7 @@ const VISION_B64_MAX = 90000;
 const VISION_SIZES = [512, 448, 384, 320, 288, 256];
 const VISION_QUALITIES = [0.6, 0.5, 0.4, 0.3, 0.25];
 function encodeVisionJpegB64(img){
-  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   let fallback = '';
@@ -1845,17 +1903,7 @@ $('vpfile').onchange = async (ev) => {
     lastPhotoDataUrl = URL.createObjectURL(f);
     const img = await loadImage(lastPhotoDataUrl);
     const b64 = encodeVisionJpegB64(img);
-    const started = Date.now();
-    await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
-    let v = null;
-    for (let i = 0; i < 90; i++){
-      await new Promise(r => setTimeout(r, 700));
-      if (i === 8){ $('status').textContent = 'Распознаю фото…'; sheetVisionMsg('Распознаю фото…', ''); }
-      try{
-        const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
-        if (j && j.ts && tsMs(j) >= started - 3000){ v = j; break; }
-      }catch(e){}
-    }
+    const v = await requestVision(b64, () => { $('status').textContent = 'Распознаю фото…'; sheetVisionMsg('Распознаю фото…', ''); });
     if (!v){
       const msg = 'Распознавание не ответило: впишите название вручную';
       $('status').textContent = msg;
