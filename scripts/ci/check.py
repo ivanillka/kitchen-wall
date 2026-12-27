@@ -932,7 +932,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v43", "v43 · meat not fish"):
+        for needle in ("Сканер v44", "v44 · one-screen sheet"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
         for needle in ("visionNutrition", "auditProteinIn"):
@@ -1571,7 +1571,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-27-d"),
+        ("wall.html", "icons.js?v=2026-12-27-e"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1649,8 +1649,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-27-d"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-d")
+    if 'const WALL_VER = "2026-12-27-e"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-27-e")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1739,8 +1739,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-27-d"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-d (smart notices)")
+    if 'const WALL_VER = "2026-12-27-e"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-27-e (smart notices)")
     return errors
 
 
@@ -1795,8 +1795,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-27-d"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-d (routine layer)")
+    if 'const WALL_VER = "2026-12-27-e"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-27-e (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -2010,7 +2010,6 @@ def check_recipe_idea() -> list[str]:
                        "придумай [новый] рецепт"):
             if needle not in body:
                 errors.append(f"packages/kitchen_recipe_idea.yaml: {needle} missing (recipe idea)")
-    return errors
 
 
 CHECKS = [
