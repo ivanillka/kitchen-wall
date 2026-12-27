@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v38</title>
+<title>Сканер v39</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -69,7 +69,7 @@
   .daterow input{flex:1}
   .duein{font-size:12px;color:var(--muted);white-space:nowrap}
   .datechips{margin-top:8px}
-  .heroRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .heroRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
   .heroRow.single{grid-template-columns:1fr}
   .hero{padding:12px 6px!important;font-size:15px;min-height:44px}
   #actRemove{min-height:44px;padding:12px 6px;border-radius:var(--r-sm);border:1px solid #6b1e2b;background:rgba(107,30,43,.22);color:var(--fg);font-size:15px;font-weight:600}
@@ -179,6 +179,27 @@
   .tile.st-in{border-color:#1e5c47}
   .tile.st-new{border-color:#6b5616}
   .tile.st-out{border-color:#6b1e2b}
+  /* amount row (always visible) + quick chips + edit mode */
+  #qtyMain{margin-top:8px}
+  #qtyMain .qtyrow{margin-top:2px}
+  .packrow{margin-top:8px}
+  .packrow .chip{min-height:40px;padding:8px 16px;font-size:16px;font-weight:600}
+  .quickActs{margin-top:10px;gap:8px}
+  .quickActs .chip{min-height:42px;padding:10px 16px;font-size:15px}
+  #stock.edit-open #heroRow, #stock.edit-open #quickActs, #stock.edit-open #sheetAll, #stock.edit-open #sheetExtra{display:none !important}
+  #stock.edit-open #editPanel{margin-top:8px;border-top:0;padding-top:0}
+  /* the result bar after an action: one wide primary button, secondary row below */
+  .after{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0 0}
+  .after .btn{padding:14px 6px;font-size:15px;min-height:48px}
+  .after-res{grid-column:1/-1;font-size:18px;font-weight:700;line-height:1.3;text-align:center;color:var(--ok);padding:6px 2px}
+  .after-res.err{color:var(--bad);font-weight:500}
+  #nextscan{grid-column:1/-1;min-height:56px;font-size:18px}
+  /* scrolling/drag guards: dragging must never drag the page or select text */
+  html,body{overscroll-behavior:none;touch-action:manipulation}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  img,a{-webkit-user-drag:none;user-drag:none}
+  #camQuick .cq-row{touch-action:pan-x}
   .tile .sdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
   .tile.st-in .sdot{background:#34d399}
   .tile.st-new .sdot{background:#fbbf24}
@@ -202,7 +223,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v38 · auto photo id</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v39 · clean scan sheet</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -312,21 +333,17 @@
     </div>
   </div>
 
-  <div id="editPanel" hidden>
-    <div id="qtyBlock">
-      <div class="lbl">Количество</div>
-      <div class="qtyrow">
-        <button id="qminus" type="button">−</button>
-        <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0.1" step="0.5"><span class="unit" id="qunit"></span></div>
-        <button id="qplus" type="button">＋</button>
-      </div>
-      <div class="chips" id="packChips" hidden>
-        <button class="chip pac" data-n="1" type="button">1</button>
-        <button class="chip pac" data-n="6" type="button">6</button>
-        <button class="chip pac" data-n="10" type="button">10</button>
-        <button class="chip pac" data-n="12" type="button">12</button>
-      </div>
+  <div id="qtyMain">
+    <div class="lbl" id="qtyLbl">Сколько</div>
+    <div class="qtyrow">
+      <button id="qminus" type="button" aria-label="Меньше">−</button>
+      <div class="qwrap"><input id="sqty" type="number" inputmode="decimal" value="1" min="0" step="1" autocomplete="off"><span class="unit" id="qunit"></span></div>
+      <button id="qplus" type="button" aria-label="Больше">＋</button>
     </div>
+    <div class="chips packrow" id="packChips"></div>
+  </div>
+
+  <div id="editPanel" hidden>
     <div id="dateBlock">
       <div class="lbl" id="dateLbl">Годен до</div>
       <div class="daterow">
@@ -346,23 +363,25 @@
   <div class="actionZone" id="actionZone">
     <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
     <div class="heroRow" id="heroRow">
-      <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавить</button>
-      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавить</button>
-      <button class="btn hero" id="actOpen" type="button" hidden>📂 Открыл</button>
-      <button class="btn hero" id="actRemove" type="button" hidden>Убрать</button>
-      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 −1</button>
-      <button class="btn hero" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
+      <button class="btn primary hero" id="actEat" type="button" hidden>🍽 Взял</button>
+      <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавил</button>
+      <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавил</button>
     </div>
-    <button type="button" id="sheetAll">Ещё действия ⌄</button>
+    <div class="chips quickActs" id="quickActs">
+      <button class="chip" id="actOpen" type="button" hidden>📂 Открыл</button>
+      <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
+      <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
+      <button class="chip" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
+    </div>
+    <button type="button" id="sheetAll">Ещё ⌄</button>
     <button type="button" id="sheetMore" hidden aria-hidden="true">Ещё…</button>
     <div id="sheetExtra">
+      <button class="btn" id="actRemove" type="button" hidden>🗑 Убрать совсем</button>
       <button class="chip openToggle" id="openToggle" type="button" hidden>📂 Уже открыл</button>
       <div class="chips actionChips" id="actionChips">
-        <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
-        <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
         <button class="chip" id="actMore" type="button" hidden>＋ ещё 1</button>
         <button class="chip" id="actRefill" type="button" hidden>＋ пополнить</button>
-        <button class="chip" id="actEditDate" type="button" hidden>✏ Изменить дату</button>
+        <button class="chip" id="actEditDate" type="button" hidden>✏ Дата</button>
       </div>
     </div>
   </div>
@@ -668,21 +687,16 @@ function setDateLabel(prod){
   lbl.textContent = prod && productKind(prod) === "bulk" ? "Проверить до" : "Годен до";
 }
 function syncBatchAddPanel(prod, inStock){
-  const pack = $("packChips");
-  const ep = $("editPanel");
-  if (!pack || !ep) return;
-  const showBatchAdd = prod && !inStock && productKind(prod) === "batch";
-  pack.hidden = !showBatchAdd;
-  if (showBatchAdd){
-    ep.hidden = false;
-    $("qtyBlock").hidden = false;
-    $("dateBlock").hidden = false;
-    $("editSave").hidden = true;
+  if (prod && !inStock && productKind(prod) === "batch"){
+    const ep = $("editPanel");
+    if (ep){ ep.hidden = false; $("dateBlock").hidden = false; $("editSave").hidden = true; }
     const last = getLastAmt(prod);
     if (last) $("sqty").value = last;
   } else if (!sheetEditOpen && prod && inStock){
-    ep.hidden = true;
+    const ep = $("editPanel");
+    if (ep) ep.hidden = true;
   }
+  if (typeof renderPackChips === 'function') renderPackChips();
 }
 
 // Everything the scanner knows in memory survives a reload / a page switch (the wall opens the scanner
@@ -1045,7 +1059,8 @@ function applyUnit(p){
   qstep = qbulk ? 100 : 1;
   qmin = qbulk ? 50 : 0.5;
   $('qunit').textContent = (u === 'шт') ? '' : u;
-  $('sqty').value = qbulk ? 500 : 1;
+  $('sqty').value = p ? (qbulk ? qstep : 1) : (qbulk ? 500 : 1);
+  if (typeof renderPackChips === 'function') renderPackChips();
 }
 function renderUnitChips(){ document.querySelectorAll('#unitChips .uc').forEach(b => b.classList.toggle('sel', +b.dataset.u === newUnit)); }
 document.querySelectorAll('#unitChips .uc').forEach(b => b.onclick = () => { newUnit = +b.dataset.u; renderUnitChips(); applyUnit(null); if (typeof saveScanDraft === 'function') saveScanDraft(); });
@@ -1181,14 +1196,20 @@ function refreshOpenToggle(){
   updDueIn();
 }
 function setEditPanel(open, opts){
+  const ret = _setEditPanelInner(open, opts);
+  const ep0 = $('editPanel');
+  if (ep0) $('stock').classList.toggle('edit-open', !ep0.hidden);
+  return ret;
+}
+function _setEditPanelInner(open, opts){
   sheetEditOpen = !!open;
   const ep = $('editPanel');
+  if (!ep) return;
   const st = stockOf(current);
   const inStock = current && st && st.a > 0;
   if (!current){
     ep.hidden = false;
     $('editSave').hidden = true;
-    $('qtyBlock').hidden = false;
     $('dateBlock').hidden = false;
     return;
   }
@@ -1196,20 +1217,91 @@ function setEditPanel(open, opts){
   if (inStock || knownNoStock){
     ep.hidden = !sheetEditOpen;
     $('editSave').hidden = !sheetEditOpen || !inStock;
-    if (opts === 'date'){
-      $('qtyBlock').hidden = true;
-      $('dateBlock').hidden = false;
-    } else if (opts === 'recount'){
-      $('qtyBlock').hidden = false;
-      $('dateBlock').hidden = true;
-    } else {
-      $('qtyBlock').hidden = false;
-      $('dateBlock').hidden = false;
-    }
+    $('dateBlock').hidden = (opts === 'recount');
     return;
   }
   ep.hidden = !sheetEditOpen;
 }
+
+// ---------- amount control: one stepper drives both big buttons ----------
+function qtyValue(){
+  const v = parseFloat(String($('sqty').value || '').replace(',', '.'));
+  return isFinite(v) ? v : 0;
+}
+function fmtAmt(v){
+  const n = Math.round(v * 10) / 10;
+  return (Math.abs(n - Math.round(n)) < 0.001) ? String(Math.round(n)) : String(n);
+}
+function curUnit(){
+  if (current){
+    const st = stockOf(current);
+    return (st && st.u) || current.u || 'шт';
+  }
+  return UNAME[newUnit] || 'шт';
+}
+function amtSuffix(){
+  const u = curUnit();
+  return (u === 'шт' || !u) ? ' шт' : ' ' + u;
+}
+function updateQtyLabels(){
+  const s = fmtAmt(qtyValue());
+  const eat = $('actEat'), addP = $('actAddPrimary'), add = $('actAdd');
+  if (eat && !eat.hidden) eat.textContent = '🍽 Взял −' + s + amtSuffix();
+  if (addP && !addP.hidden) addP.textContent = (current ? '＋ Добавил +' : '＋ В запас ') + s + amtSuffix();
+  if (add && !add.hidden) add.textContent = '＋ Добавил +' + s + amtSuffix();
+  const lbl = $('qtyLbl');
+  if (lbl) lbl.textContent = current ? 'Сколько взять или положить' : 'Сколько положить';
+  const pack = $('packChips');
+  if (pack) pack.querySelectorAll('.pac').forEach(b => b.classList.toggle('sel', parseFloat(b.dataset.n) === qtyValue()));
+}
+function qtyChanged(){
+  updateQtyLabels();
+  try{ saveScanDraft(); }catch(e){}
+}
+function renderPackChips(){
+  const el = $('packChips');
+  if (!el) return;
+  const bulk = current ? (productKind(current) === 'bulk') : (newUnit !== 2);
+  const vals = bulk ? [50, 100, 250, 500, 1000] : [1, 2, 3, 6, 10, 12, 30];
+  el.innerHTML = vals.map(n => '<button class="chip pac" data-n="' + n + '" type="button">' + n + '</button>').join('');
+  el.querySelectorAll('.pac').forEach(b => b.onclick = () => {
+    $('sqty').value = b.dataset.n;
+    touchActivity();
+    qtyChanged();
+  });
+  el.hidden = false;
+  updateQtyLabels();
+}
+function stepQty(dir){
+  const el = $('sqty');
+  let v = parseFloat(String(el.value).replace(',', '.'));
+  if (!isFinite(v)) v = 0;
+  const step = qbulk ? qstep : 1;
+  let nv = Math.round((v + dir * step) * 10) / 10;
+  if (nv < qmin) nv = qmin;
+  el.value = nv;
+  qtyChanged();
+}
+// press-and-hold acceleration: one tap changes by one step, holding down walks quickly (eggs 12 -> 2 in a second)
+function bindStepper(btn, dir){
+  if (!btn) return;
+  let holdT = null, repT = null;
+  const start = (ev) => {
+    if (ev && ev.cancelable && ev.type === 'pointerdown') { try{ ev.preventDefault(); }catch(e){} }
+    touchActivity();
+    stepQty(dir);
+    stop();
+    holdT = setTimeout(() => { repT = setInterval(() => stepQty(dir), 110); }, 420);
+  };
+  const stop = () => {
+    if (holdT){ clearTimeout(holdT); holdT = null; }
+    if (repT){ clearInterval(repT); repT = null; }
+  };
+  btn.addEventListener('pointerdown', start);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
 function applyDecisionCard(prod){
   const st = stockOf(prod);
   const inStock = prod && st && st.a > 0;
@@ -1223,136 +1315,97 @@ function applyDecisionCard(prod){
   openToggleOn = false;
   sheetEditOpen = false;
   setDateLabel(prod);
-  if ($('packChips')) $('packChips').hidden = true;
+  $('stock').classList.remove('sheet-more');
+  const sa = $('sheetAll'); if (sa) sa.textContent = 'Ещё ⌄';
+  $('quickActs').hidden = true;
   if (prod && inStock){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
-    $('sqty').value = st.a;
+    $('sqty').value = bulk ? bulkStep(prod) : 1;
     if (st.due) $('sexp').value = String(st.due).slice(0, 10);
     setEditPanel(false);
     $('locbtn').hidden = true;
-    const step = bulk ? bulkStep(prod) : 1;
-    const u = st.u || prod.u || 'шт';
     $('actEat').hidden = false;
-    $('actEat').textContent = bulk ? ('🍽 −' + step + ' ' + u) : '🍽 −1';
+    $('actEat').className = 'btn primary hero';
     if (!scanModeTake){
+      $('heroRow').classList.remove('single');
       $('actAddPrimary').hidden = false;
-      $('actAddPrimary').textContent = '＋ Добавить';
-      $('actAdd').hidden = true;
-    }
-    if (bulk){
+      $('actAddPrimary').className = 'btn hero';
+      $('quickActs').hidden = false;
       $('actOpen').hidden = false;
-      $('actOpen').textContent = '✓ проверить ок';
-      $('actOpen').className = 'btn hero';
+      $('actOpen').textContent = bulk ? '✓ проверить ок' : '📂 Открыл';
       $('actEdit').hidden = false;
-      $('actEdit').textContent = '✏ остаток';
+      $('actEdit').textContent = bulk ? '✏ остаток' : '✏ Изменить';
       $('actRecount').hidden = false;
-      $('actRefill').hidden = false;
-      if (!scanModeTake) $('heroRow').classList.remove('single');
-    } else {
-      $('actOpen').hidden = false;
-      $('actOpen').textContent = '📂 Открыл';
-      $('actOpen').className = 'btn hero';
-      $('actEdit').hidden = false;
-      $('actEdit').textContent = '✏ Изменить';
-      $('actRecount').hidden = false;
-      $('actMore').hidden = false;
-    }
-    if (!scanModeTake){
       $('actRemove').hidden = false;
-      $('actRemove').className = 'btn hero';
-      const eatEl = $('actEat');
-      const chips = $('actionChips');
-      if (eatEl && chips){
-        eatEl.hidden = false;
-        eatEl.className = 'chip';
-        if (eatEl.parentElement !== chips) chips.insertBefore(eatEl, chips.firstChild);
-      }
+      if (bulk) $('actRefill').hidden = false;
     }
     if (scanModeTake){
       $('actAddPrimary').hidden = true;
-      $('actOpen').hidden = true;
-      $('actRemove').hidden = true;
-      $('actEdit').hidden = true;
-      $('actRecount').hidden = true;
-      $('actMore').hidden = true;
-      $('actRefill').hidden = true;
       $('heroRow').classList.add('single');
     }
+    renderPackChips();
     if (az) az.classList.add('delight-pop');
     updateSheetGroupPill(prod);
   } else if (prod){
     $('sheetFacts').innerHTML = sheetFactsHtml(prod, st);
-    if (bulk){
-      $('sexp').value = addDays(rcDays(prod));
-    } else {
-      $('sexp').value = addDays(expiryDays(prod).shelfDays);
-    }
+    $('sqty').value = bulk ? bulkStep(prod) : (getLastAmt(prod) || 1);
+    $('sexp').value = addDays(bulk ? rcDays(prod) : expiryDays(prod).shelfDays);
     setEditPanel(false);
     syncBatchAddPanel(prod, false);
     $('actAdd').hidden = false;
-    const u = prod.u || 'шт';
-    if (bulk){
-      const step = bulkStep(prod);
-      $('actAdd').textContent = '＋ Добавить ' + step + ' ' + u;
-      $('sqty').value = step;
-      $('openToggle').hidden = true;
-      $('actEditDate').hidden = false;
-    } else {
-      $('actAdd').textContent = '＋ Добавить 1 шт';
-      const last = getLastAmt(prod);
-      if (last) $('sqty').value = last;
-      $('openToggle').hidden = false;
-      $('actEditDate').hidden = false;
-      refreshOpenToggle();
-    }
+    $('actAdd').className = 'btn primary hero';
+    $('openToggle').hidden = false;
+    $('actOpen').hidden = false;
+    $('actOpen').textContent = '📂 Открыл';
+    $('quickActs').hidden = false;
+    refreshOpenToggle();
     if (scanModeTake){
       $('actAdd').hidden = true;
       $('openToggle').hidden = true;
-      $('actEditDate').hidden = true;
+      $('quickActs').hidden = true;
       $('takeNoStock').hidden = false;
       $('heroRow').classList.add('single');
     }
+    renderPackChips();
     if (az) az.classList.add('delight-pop');
     updateSheetGroupPill(prod);
   } else {
     $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник: группа и срок подберутся сами';
     setEditPanel(false);
     $('editSave').hidden = true;
+    $('sqty').value = 1;
     $('actAddPrimary').hidden = false;
-    $('actAddPrimary').textContent = '＋ Добавить';
+    $('actAddPrimary').className = 'btn primary hero';
+    $('quickActs').hidden = false;
     $('actMorePhoto').hidden = false;
     $('heroRow').classList.add('single');
     $('openToggle').hidden = false;
-    if (newUnit === 2){
-      $('packChips').hidden = false;
-      $('editPanel').hidden = false;
-      $('qtyBlock').hidden = false;
-      $('dateBlock').hidden = false;
-    }
     refreshOpenToggle();
+    renderPackChips();
     if (az) az.classList.add('delight-pop');
     updateSheetGroupPill(null);
   }
   updDueIn();
+  updateQtyLabels();
   if (typeof applySheetState === 'function') applySheetState(prod);
 }
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
   const st = stockOf(prod);
-  ['actAdd','actAddPrimary','actOpen','actEdit','actRecount','actMore','actRefill','openToggle','actEditDate'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  ['actAdd','actAddPrimary','actOpen','actEdit','actRecount','actMore','actRefill','openToggle','actEditDate','actRemove','actMorePhoto'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  $('quickActs').hidden = true;
   $('takeNoStock').hidden = true;
   const eatEl = $('actEat');
-  const hero = $('heroRow');
-  if (eatEl && hero && eatEl.parentElement !== hero) hero.appendChild(eatEl);
   if (eatEl) eatEl.className = 'btn primary hero';
   if (prod && st && st.a > 0){
-    $('actEat').hidden = false;
+    if (eatEl) eatEl.hidden = false;
     $('heroRow').classList.add('single');
   } else {
-    $('actEat').hidden = true;
+    if (eatEl) eatEl.hidden = true;
     $('takeNoStock').hidden = false;
     $('heroRow').classList.add('single');
   }
+  updateQtyLabels();
 }
 
 async function openSheet(prod, nameOverride, code, off){
@@ -1390,7 +1443,7 @@ async function openSheet(prod, nameOverride, code, off){
   $('simHint').hidden = true;
   $('stock').classList.remove('sheet-more');
   const sheetAllBtn = $('sheetAll');
-  if (sheetAllBtn) sheetAllBtn.textContent = 'Ещё действия ⌄';
+  if (sheetAllBtn) sheetAllBtn.textContent = 'Ещё ⌄';
   chosenLoc = (prod && prod.loc) ? prod.loc : (parseInt(localStorage.getItem('kloc') || '3', 10) || 3);
   setLoc(chosenLoc);
   if (!prod && off){
@@ -1405,10 +1458,6 @@ async function openSheet(prod, nameOverride, code, off){
   if (typeof saveScanDraft === 'function') saveScanDraft();
   $('sres').textContent = ''; $('sres').className = 'sres';
   const snm = $('snameMsg'); if (snm){ snm.textContent = ''; snm.className = 'sres'; }
-  const st0 = prod && stockOf(prod);
-  if (st0 && st0.a > 0) $('sqty').value = st0.a;
-  else if (prod && productKind(prod) === "bulk") $('sqty').value = bulkStep(prod);
-  else $('sqty').value = (prod && getLastAmt(prod)) || (qbulk ? 500 : 1);
   setDateLabel(prod);
   applyDecisionCard(prod);
   if (scanModeTake) applyTakeModeSheetUI(prod);
@@ -1440,13 +1489,11 @@ document.querySelectorAll('#datechips .chip').forEach(b => b.onclick = () => {
   updDueIn();
 });
 
-$('qminus').onclick = () => { const el = $('sqty'); let v = parseFloat(String(el.value).replace(',', '.')) || qmin; el.value = Math.max(qmin, Math.round((v - qstep) * 10) / 10); };
-$('qplus').onclick = () => { const el = $('sqty'); let v = parseFloat(String(el.value).replace(',', '.')) || 0; el.value = Math.round((v + qstep) * 10) / 10; };
-document.querySelectorAll('#packChips .pac').forEach(b => b.onclick = () => {
-  $('sqty').value = b.dataset.n;
-  document.querySelectorAll('#packChips .pac').forEach(x => x.classList.toggle('sel', x === b));
-  touchActivity();
-});
+bindStepper($('qminus'), -1);
+bindStepper($('qplus'), +1);
+$('sqty').addEventListener('input', () => { touchActivity(); updateQtyLabels(); });
+$('sqty').addEventListener('change', () => { updateQtyLabels(); try{ saveScanDraft(); }catch(e){} });
+$('sqty').addEventListener('focus', () => { try{ $('sqty').select(); }catch(e){} });
 
 $('sname').addEventListener('input', () => {
   if (current) return;
@@ -1990,13 +2037,7 @@ $('actMorePhoto').onclick = () => $('vpfile').click();
 $('sadd').onclick = () => saveStock(false);
 $('sopen').onclick = () => saveStock(true);
 $('actAdd').onclick = () => {
-  if (current && productKind(current) === "bulk"){
-    $('sqty').value = bulkStep(current);
-    if (!$('sexp').value) $('sexp').value = addDays(rcDays(current));
-  } else if (current){
-    const last = getLastAmt(current);
-    $('sqty').value = last || parseFloat($('sqty').value) || 1;
-  } else { $('sqty').value = 1; }
+  if (current && productKind(current) === "bulk" && !$('sexp').value) $('sexp').value = addDays(rcDays(current));
   touchActivity(); saveStock(false);
 };
 $('actOpen').onclick = () => {
@@ -2008,7 +2049,12 @@ $('actOpen').onclick = () => {
 };
 $('actEat').onclick = () => {
   touchActivity();
-  const amt = (current && productKind(current) === "bulk") ? bulkStep(current) : 1;
+  const amt = qtyValue();
+  if (!(amt > 0)){
+    const res = $('sres'); res.textContent = 'Сколько взять? Укажите число больше 0'; res.className = 'sres err';
+    try{ $('sqty').focus(); }catch(e){}
+    return;
+  }
   doConsume(amt);
 };
 let removeConfirmTimer = null;
@@ -2059,9 +2105,25 @@ async function doRemoveFromStock(){
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; $('actRemove').disabled = false; }
 }
 $('actRefill').onclick = () => { touchActivity(); doBulkRefill(); };
-$('actEdit').onclick = () => { touchActivity(); setEditPanel(!sheetEditOpen); };
-$('actRecount').onclick = () => { touchActivity(); setEditPanel(true, 'recount'); try{ $('sqty').focus(); }catch(e){} };
-$('actEditDate').onclick = () => { touchActivity(); setEditPanel(true, 'date'); try{ $('sexp').focus(); }catch(e){} };
+function openEditPanel(mode){
+  if (!current) return;
+  const st = stockOf(current);
+  if (sheetEditOpen && mode !== 'date' && mode !== 'recount'){
+    setEditPanel(false);
+    $('sqty').value = (st && st.a > 0 && productKind(current) === 'bulk') ? bulkStep(current) : 1;
+    qtyChanged();
+    return;
+  }
+  if (st && st.a > 0) $('sqty').value = st.a;
+  setEditPanel(true, mode === 'date' ? 'date' : (mode === 'recount' ? 'recount' : ''));
+  qtyChanged();
+  const lbl = $('qtyLbl');
+  if (lbl && mode !== 'date') lbl.textContent = 'Сколько на самом деле (пересчёт)';
+  try{ $(mode === 'date' ? 'sexp' : 'sqty').focus(); }catch(e){}
+}
+$('actEdit').onclick = () => { touchActivity(); openEditPanel(''); };
+$('actRecount').onclick = () => { touchActivity(); openEditPanel('recount'); };
+$('actEditDate').onclick = () => { touchActivity(); openEditPanel('date'); };
 $('openToggle').onclick = () => { openToggleOn = !openToggleOn; refreshOpenToggle(); touchActivity(); };
 async function doQuickAddStock(){
   if (!current) return;
@@ -2078,13 +2140,8 @@ async function doQuickAddStock(){
 }
 $('actMore').onclick = () => doQuickAddStock();
 $('actAddPrimary').onclick = () => {
-  if (!current){
-    $('sqty').value = 1;
-    touchActivity();
-    saveStock(false);
-    return;
-  }
-  doQuickAddStock();
+  touchActivity();
+  saveStock(false);
 };
 
 function closeSheet(opts){
@@ -2762,6 +2819,15 @@ async function initAuditMode(){
   $("auditSave").onclick = () => auditSave();
   $("auditSkip").onclick = () => auditSkip();
 }
+
+// drag / selection guards: a finger drag on the page must not drag images/links or select text
+document.addEventListener('dragstart', e => e.preventDefault());
+document.addEventListener('selectstart', e => {
+  const t = e.target;
+  if (t && t.closest && t.closest('input,textarea')) return;
+  e.preventDefault();
+});
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
 loadProducts().then(async () => {
   applyScanDeepLink();
