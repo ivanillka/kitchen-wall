@@ -1,0 +1,128 @@
+# Kitchen recipes: idea pipeline (suggest from stock, wait for a human yes).
+#
+# scripts/recipe_idea.py new [wish]  - library first (coverage >= 80 %), otherwise an LLM recipe;
+#                                      candidate waits in /local/kitchen/recipe_idea.json (pending).
+# approve / reject / done             - the human decision and the laptop commit callback.
+# scripts/recipe_commit.py (laptop)   - writes an approved idea into Obsidian and runs sync_recipes.py.
+#
+# Webhooks: new (ask for an idea), approve, reject, done (commit callback).
+
+shell_command:
+  kitchen_recipe_idea: >-
+    python3 /config/scripts/recipe_idea.py {{ cmd | default('status') }} "{{ q | default('') | replace('"', '') | replace('`', '') | replace('$', '') }}"
+
+automation:
+  # --- webhooks: the wall card and the laptop commit callback --------------
+  - id: kitchen_recipe_idea_webhook_new
+    alias: "Kitchen — recipe idea: new (webhook)"
+    mode: single
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_recipe_idea_new_5e7a1c9b3d24
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: new
+          q: "{{ trigger.json.wish | default('') }}"
+
+  - id: kitchen_recipe_idea_webhook_approve
+    alias: "Kitchen — recipe idea: approve (webhook)"
+    mode: single
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_recipe_idea_approve_8f2d4a6c1e90
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: approve
+          q: "{{ trigger.json.id | default('') }}"
+
+  - id: kitchen_recipe_idea_webhook_reject
+    alias: "Kitchen — recipe idea: reject (webhook)"
+    mode: single
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_recipe_idea_reject_c3b9e2a7d501
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: reject
+          q: "{{ trigger.json.id | default('') }}"
+
+  - id: kitchen_recipe_idea_webhook_done
+    alias: "Kitchen — recipe idea: done (webhook)"
+    mode: single
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_recipe_idea_done_61f4a8c2e7b3
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: done
+          q: "{{ trigger.json.id | default('') }}"
+
+  # --- voice: ask for an idea, confirm or drop it --------------------------
+  - id: kitchen_voice_recipe_idea
+    alias: "Voice fast: придумать рецепт"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "придумай [новый] рецепт [из {what}]"
+          - "предложи [новый] рецепт [из {what}]"
+          - "нужен новый рецепт"
+          - "идея рецепта"
+          - "придумай что приготовить [из {what}]"
+          - "что приготовить нового"
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: new
+          q: "{{ trigger.slots.what | default('') }}"
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('Ничего не получилось.') ) | trim }}"
+
+  - id: kitchen_voice_recipe_idea_yes
+    alias: "Voice fast: сохранить рецепт"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "сохрани рецепт"
+          - "да сохрани [рецепт]"
+          - "сохранить рецепт"
+          - "запиши рецепт"
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: approve
+          q: ""
+        response_variable: rr
+      - set_conversation_response: >-
+          {% set out = (rr.stdout | default('')) | trim %}
+          {% if out.startswith('Сохраняю') %}{{ out }}. Запишу в заметки и на стену в течение минуты.{% else %}{{ out or 'Нет идеи рецепта.' }}{% endif %}
+
+  - id: kitchen_voice_recipe_idea_no
+    alias: "Voice fast: не сохранять рецепт"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "не сохраняй [рецепт]"
+          - "не надо [рецепт]"
+          - "отмени рецепт"
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: reject
+          q: ""
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('')) | trim or 'Ок.' }}"
