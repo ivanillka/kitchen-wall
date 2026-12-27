@@ -2012,6 +2012,31 @@ def check_recipe_idea() -> list[str]:
                 errors.append(f"packages/kitchen_recipe_idea.yaml: {needle} missing (recipe idea)")
 
 
+def check_voice_stock():
+    errors = []
+    script = ROOT / "scripts" / "voice_stock.py"
+    if not script.is_file():
+        errors.append("scripts/voice_stock.py: missing")
+    else:
+        body = script.read_text(encoding="utf-8")
+        for needle in ("voice_stock_pending.json", "def score_name", "def do_add", "def do_remove", "def ask_amount"):
+            if needle not in body:
+                errors.append(f"scripts/voice_stock.py: {needle} missing (voice stock)")
+    pkg = PACKAGES / "kitchen_voice_stock.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_voice_stock.yaml: missing")
+    else:
+        t = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_voice_stock", "добавь в запас {what}", "убери из запаса {what}", "первое", "отмена"):
+            if needle not in t:
+                errors.append(f"packages/kitchen_voice_stock.yaml: {needle} missing (voice stock)")
+        if re.search(r"\([^)]*\)\?", t):
+            errors.append("packages/kitchen_voice_stock.yaml: hassil optionals must be written as [word], not (word)? (silently never matches)")
+    if (ROOT / "www" / "voice_stock_pending.json").exists() or (ROOT / "www" / "voice_stock.log").exists():
+        errors.append("www/: voice stock runtime files must not be committed")
+    return errors
+
+
 CHECKS = [
     ("py-compile", check_py_compile),
     ("js-syntax", check_js_syntax),
@@ -2061,6 +2086,7 @@ CHECKS = [
     ("anatomy-page", check_anatomy_page),
     ("voice-fast", check_voice_fast),
     ("recipe-idea", check_recipe_idea),
+    ("voice-stock", check_voice_stock),
     ("stock-patch", check_stock_patch),
     ("stock-backfill", check_stock_backfill),
 ]
