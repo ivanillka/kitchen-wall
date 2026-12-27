@@ -1,0 +1,48 @@
+# Kitchen Wall: keep the «Hey Franky» wake word armed
+#
+# The Kiosk Satellite app can come back from a restart with the wake word
+# selection reset: on 2026-12-26 12:09 UTC the app restarted, HA showed
+# select.kitchen_wall_wake_word = no_wake_word and the app itself fell back to
+# its built-in wake list ["ok_nabu"], i.e. the tablet was listening for
+# «Okay Nabu» instead of «Hey Franky». This automation sets «Hey Franky» back
+# after the tablet comes online, after the app uptime counter moves (app restart
+# or update) and after Home Assistant starts, when the tablet is online, not in
+# lockdown and not in guest mode.
+
+automation:
+  - id: kitchen_wall_wake_word_restore
+    alias: "Kitchen wall: restore Hey Franky wake word"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.kitchen_wall_online
+        to: "on"
+        for: "00:00:25"
+      - trigger: state
+        entity_id: sensor.kitchen_wall_app_uptime
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.kitchen_wall_online
+        state: "on"
+      - condition: template
+        value_template: "{{ states('select.kitchen_wall_wake_word') != 'Hey Franky' }}"
+      - condition: state
+        entity_id: switch.kitchen_wall_lockdown_mode
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.kitchen_wall_guest
+        state: "off"
+    actions:
+      - delay: "00:00:05"
+      - action: select.select_option
+        target:
+          entity_id: select.kitchen_wall_wake_word
+        data:
+          option: "Hey Franky"
+      - action: logbook.log
+        data:
+          name: Kitchen Wall
+          message: "Wake word drifted after a satellite restart: restored Hey Franky"
+          entity_id: select.kitchen_wall_wake_word
