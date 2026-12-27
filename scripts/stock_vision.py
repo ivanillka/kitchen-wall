@@ -32,6 +32,8 @@ def valid_name(data, raw=""):
     raw = str(raw or "")
     if _TOOL_CALL.search(raw) or _TOOL_WORDS.search(raw):
         return False
+    if isinstance(data, dict) and data.get("confident") in (False, "false", "False", "no", "0"):
+        return False
     name = str((data or {}).get("name") or "").strip() if isinstance(data, dict) else ""
     if not name or name.lower() in _JSON_NOISE:
         return False
@@ -107,19 +109,77 @@ def load_grocy_groups():
         return []
 
 
+ANIMAL_WORDS = {
+    "beef": ("hovězí", "hovezi", "beef", "говяд", "buey", "boeuf", "wołowina", "wolowina"),
+    "chicken": ("kuřecí", "kureci", "chicken", "кур", "poulet", "huhn", "pollo"),
+    "pork": ("vepřové", "veprove", "pork", "свин", "porc", "schwein", "cerdo"),
+    "lamb": ("jehněčí", "jehneci", "lamb", "баран", "ягнен", "mouton", "agneau"),
+    "turkey": ("krůtí", "kruti", "turkey", "индей", "индюш", "dinde", "puten"),
+    "fish": ("rybí", "rybi", "fish", "рыб", "лосос", "тунец", "треск", "sardink", "sardine", "tuna", "salmon"),
+}
+ANIMAL_RU = {"beef": "Говяжьи", "chicken": "Куриные", "pork": "Свиные", "lamb": "Бараньи",
+             "turkey": "Индейка", "fish": "Рыбные"}
+ANIMAL_NAME_ROOTS = {"beef": ("говяд", "говяж"), "chicken": ("кури", "кур"), "pork": ("свин",),
+                     "lamb": ("баран", "ягнен"), "turkey": ("индей", "индюш"),
+                     "fish": ("рыб", "лосос", "тунец", "треск", "сардин", "сельд")}
+
+
+def animals_in(text: str) -> set:
+    low = str(text or "").lower()
+    out = set()
+    for animal, words in ANIMAL_WORDS.items():
+        for w in words:
+            if w in low:
+                out.add(animal)
+                break
+    return out
+
+
+def fix_animal_name(name: str, label_text: str) -> str:
+    """Label text wins over the model's guess: «Куриные ножки» on a HOVĚZÍ pack becomes «Говяжьи ножки»."""
+    label_animals = animals_in(label_text)
+    if not label_animals or not name:
+        return name
+    name_low = name.lower()
+    name_animals = set()
+    for animal, roots in ANIMAL_NAME_ROOTS.items():
+        if any(r in name_low for r in roots):
+            name_animals.add(animal)
+    if name_animals & label_animals:
+        return name
+    animal = sorted(label_animals)[0]
+    words = name.split()
+    if words:
+        first_low = words[0].lower()
+        if any(r in first_low for roots in ANIMAL_NAME_ROOTS.values() for r in roots):
+            words[0] = ANIMAL_RU[animal]
+            return " ".join(words)
+    return ANIMAL_RU[animal] + " " + name
+
+
 def build_prompt(names, groups):
     listed = ", ".join(names[:120])
     grps = ", ".join(groups[:80])
     locs = "; ".join(ALLOWED_LOCATIONS)
     return (
-        "You are reading a photo of a grocery package at a kitchen scanner. "
-        "Prefer an exact name from this list of the user's known products: " + listed + ". "
-        "Grocery groups (pick exactly one name or empty): " + grps + ". "
-        "Allowed storage spot names: " + locs + ". "
+        "You are reading a photo of a grocery package at a kitchen scanner.\n"
+        "STEP 1: read the text printed on the package (any language: Czech, Russian, English, German, French…). "
+        "Return the raw visible product lines in the \"label\" field exactly as printed, plus the brand.\n"
+        "STEP 2: the \"name\" must be a short RUSSIAN name translated from the LABEL TEXT, never guessed from "
+        "the picture and never taken from what similar packages usually are. Examples: HOVĚZÍ / BEEF / WOŁOWINA "
+        "-> Говядина (adj Говяжьи), KUŘECÍ -> Куриные, VEPŘOVÉ -> Свиные, JEHNĚČÍ -> Бараньи, KRŮTÍ -> Индейка, "
+        "RYBÍ / TUNA / LOSOS -> Рыбные. Mixing animals is a critical error.\n"
+        "Use an exact name from the user's known products list ONLY when the label text clearly names that same "
+        "product: " + listed + ".\n"
+        "If the label text is NOT readable (blurry, cut off, no text in frame), set \"name\": \"\" and "
+        "\"confident\": false instead of guessing.\n"
+        "Grocery groups (pick exactly one name or empty): " + grps + ".\n"
+        "Allowed storage spot names: " + locs + ".\n"
         "If the pack shows a nutrition table (per 100 g / 100 ml), read kcal and protein/fat/carbs from it; "
-        "otherwise use null for those keys. "
+        "otherwise use null for those keys.\n"
         "Reply with STRICT JSON only (no markdown) with keys: "
-        '{"name": "<short Russian product name, prefer an exact name from the user\'s known products list if it fits>", '
+        '{"label": "<raw text read from the package, one string>", "confident": true, '
+        '"name": "<short Russian product name translated from the label text>", '
         '"alt": ["optional alternatives"], '
         '"brand": "<brand text from the pack or empty>", '
         '"qty": <number|null>, '
@@ -233,7 +293,13 @@ def chat_completion(url, token, body, timeout, extra_headers=None):
 
 def fields_from_content(content, groups):
     data = parse_json_content(content)
-    return normalise_fields(data, groups), data
+    fields = list(normalise_fields(data, groups))
+    label_text = str(data.get("label") or "") + " " + str(data.get("alt") or "")
+    if not label_text.strip():
+        label_text = str(content or "")[:600]
+    if fields and fields[0]:
+        fields[0] = fix_animal_name(fields[0], label_text)
+    return tuple(fields), data
 
 
 def success_payload(fields, content, t0, via, data=None):
