@@ -120,6 +120,16 @@ def main():
         if prod is None:
             return write_result(False, error="продукт не найден в Grocy — сначала «В запас»")
         pid = prod["id"]
+        # stock can never go below zero: cap the write-off at what is actually on hand
+        cur = api("objects/stock?query[]=" + urllib.parse.quote(f"product_id={pid}"))
+        avail = round(sum(float(r_.get("amount") or 0) for r_ in (cur or [])), 3)
+        if avail <= 0:
+            return write_result(False, product_id=pid, name=prod["name"], error="в запасе 0: списывать нечего",
+                                amount=0, left=0, spoiled=spoiled)
+        capped = False
+        if amount > avail:
+            amount = avail
+            capped = True
         api(f"stock/products/{pid}/consume", "POST", {"amount": amount, "spoiled": spoiled})
         # read back what is left of this product
         left = None
@@ -128,7 +138,7 @@ def main():
             left = round(sum(float(r_.get("amount") or 0) for r_ in (rows or [])), 3)
         except Exception:
             pass
-        return write_result(True, product_id=pid, name=prod["name"], amount=amount, left=left, spoiled=spoiled)
+        return write_result(True, product_id=pid, name=prod["name"], amount=amount, left=left, spoiled=spoiled, capped=capped)
     except urllib.error.HTTPError as e:
         return write_result(False, error=f"HTTP {e.code}: {e.read().decode()[:200]}")
     except Exception as e:
