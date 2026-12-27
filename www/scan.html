@@ -494,6 +494,11 @@ function initFridgeScanMode() {
       if (!loopOn && !$('stock').classList.contains('on')) startLive();
     }, 2200);
   };
+  _fridgeResumeCam = () => {
+    if (cancelled || loopOn) return;
+    if (_quickTake || $('stock').classList.contains('on')) return;
+    startLive();
+  };
   function clearCountdown() {
     if (countdownIv) { clearInterval(countdownIv); countdownIv = null; }
     if (cancelListen) {
@@ -736,7 +741,7 @@ function maybeRestoreScanDraft(){
 }
 
 // ---------- quick pick from the live fridge camera ----------
-let _quickTake = false;
+let _quickTake = false, _fridgeResumeCam = null, _fridgeResumeCamT = null;
 function fridgeQuickItems(){
   const out = [];
   for (const p of PRODUCTS){
@@ -1552,6 +1557,7 @@ async function openCam(f){
 }
 async function startLive(){
   if (loopOn) return;
+  if (_quickTake) return; // a quick-pick sheet is open: a pending auto-start/retry must not close it
   if ($('stock').classList.contains('on')){
     if (scanCameraAutoMode()) closeSheet({ keepDraft: true, keepAfter: true });
     else closeSheet({ keepAfter: true });
@@ -2004,6 +2010,7 @@ function closeSheet(opts){
   sheetEditOpen = false;
   resetRemoveConfirm();
   if (_quickTake){ _quickTake = false; scanModeTake = false; scanModePut = false; renderScanModeHint(); }
+  if (FROM_FRIDGE && typeof _fridgeResumeCam === "function"){ clearTimeout(_fridgeResumeCamT); _fridgeResumeCamT = setTimeout(_fridgeResumeCam, 400); }
 }
 function currentName(){ return current ? current.name : (($('sname').value || '').trim()); }
 
