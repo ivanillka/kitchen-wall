@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-26-m">
-<link rel="stylesheet" href="mascot.css?v=2026-12-26-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-26-m">
+<link rel="stylesheet" href="ui.css?v=2026-12-26-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-26-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-26-n">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -491,7 +491,7 @@
   #noticeDeck .nt-ic .ico{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.75;}
   #noticeDeck .nt-tx{flex:1 1 auto; min-width:0;}
   #noticeDeck .nt-t{font-size:14px; font-weight:650; color:#f3f4f6; line-height:1.25;}
-  #noticeDeck .nt-s{font-size:12.5px; color:rgba(255,255,255,.62); margin-top:2px; line-height:1.3;}
+  #noticeDeck .nt-s{font-size:12.5px; color:rgba(255,255,255,.62); margin-top:2px; line-height:1.3; white-space:pre-line;}
   #noticeDeck .nt-acts{display:flex; flex-wrap:wrap; gap:6px; flex:0 0 auto;}
   #noticeDeck .nt-btn{
     height:36px; border-radius:999px; padding:0 14px; font-size:12.5px; font:inherit; cursor:pointer;
@@ -1042,7 +1042,7 @@
   #nowModule .nw-menu .k{font-size:11.5px; color:var(--ct-dim); flex:0 0 auto;}
   #nowModule .nw-menu .t{font-size:13.5px; font-weight:600; color:var(--fg); flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #nowModule .nw-menu a{flex:0 0 auto; font-size:12.5px; font-weight:600; color:#93c5fd; text-decoration:none; padding:10px 4px;}
-  #nowModule .nw-quick{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; flex:0 0 auto;}
+  #nowModule .nw-quick{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; flex:0 0 auto;}
   #nowModule .nw-q{min-height:54px; border-radius:14px; border:0; background:rgba(255,255,255,.06); color:var(--fg); font:inherit; font-size:11.5px; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; text-decoration:none; padding:0 2px; text-align:center;}
   #nowModule .nw-q svg{width:18px; height:18px;}
   #nowModule .nw-q.on{background:rgba(96,146,226,.22); color:#dbeafe;}
@@ -1423,9 +1423,10 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-26-m"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-26-n"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
+            <button class="nw-q" id="nowQIdea" type="button"></button>
           </div>
           <div class="nw-timers" id="nowTimers" hidden>
             <div class="timer-chips" id="nowTimersChips"></div>
@@ -1488,7 +1489,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-26-m"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-26-n"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1861,9 +1862,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-26-m"></script>
-<script src="fx.js?v=2026-12-26-m"></script>
-<script src="icons.js?v=2026-12-26-m"></script>
+<script src="mascot.js?v=2026-12-26-n"></script>
+<script src="fx.js?v=2026-12-26-n"></script>
+<script src="icons.js?v=2026-12-26-n"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1930,10 +1931,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-26-m", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-26-n", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-26-m", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-26-n", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4620,8 +4621,9 @@ function renderNowModule(){
   const box = $("#nowModule"); if (!box) return;
   const st = $("#nowState"), ti = $("#nowTitle"), me = $("#nowMeta"), ac = $("#nowActs"), mn = $("#nowMenu");
   if (!st || !ti || !me || !ac) return;
-  const qc = $("#nowQCook"), qs = $("#nowQScan"), qt = $("#nowQTimers"), ql = $("#nowQLamp");
+  const qc = $("#nowQCook"), qs = $("#nowQScan"), qt = $("#nowQTimers"), ql = $("#nowQLamp"), qi = $("#nowQIdea");
   if (qc && !qc.dataset.done) { qc.innerHTML = ic("pot", "sm") + "<span>Поварёнок</span>"; qc.dataset.done = "1"; }
+  if (qi && !qi.dataset.done) { qi.innerHTML = "💡<span>Идея</span>"; qi.dataset.done = "1"; }
   if (qs && !qs.dataset.done) { qs.innerHTML = ic("scan", "sm") + "<span>Сканер</span>"; qs.dataset.done = "1"; }
   if (qt && !qt.dataset.done) { qt.innerHTML = ic("timer", "sm") + "<span>Таймеры</span>"; qt.dataset.done = "1"; }
   if (ql && !ql.dataset.done) { ql.innerHTML = ic("lamp", "sm") + "<span>Свет</span>"; ql.dataset.done = "1"; }
@@ -6145,6 +6147,101 @@ document.addEventListener("keydown", e => {
   if (k === "a") $("#btnAnnounce").click();
 });
 
+// ---------- recipe idea: suggest from stock, wait for a human yes ----------
+const IDEA_WS = {
+  new: "kitchen_recipe_idea_new_5e7a1c9b3d24",
+  approve: "kitchen_recipe_idea_approve_8f2d4a6c1e90",
+  reject: "kitchen_recipe_idea_reject_c3b9e2a7d501",
+};
+let _ideaBusy = false, _ideaShownId = null, _ideaWish = "";
+function ideaTsMs(j){
+  const s = String((j && j.ts) || "");
+  if (!s) return 0;
+  return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + "Z");
+}
+async function ideaRead(){
+  try{ const r = await fetch("/local/kitchen/recipe_idea.json?ts=" + Date.now(), {cache:"no-store"}); return r.ok ? await r.json() : null; }
+  catch(e){ return null; }
+}
+function ideaPost(which, body){
+  return fetch("/api/webhook/" + IDEA_WS[which], {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body || {})}).catch(() => null);
+}
+function ideaAmount(it){
+  const amt = it.amount ? String(it.amount) : "";
+  const u = it.unit || "";
+  if (u === "по вкусу") return "по вкусу";
+  const us = u === "шт" ? " шт" : (u && amt ? " " + u : "");
+  return (amt + us).trim();
+}
+function ideaCardText(idea){
+  const head = [];
+  if (idea.minutes) head.push("⏱ " + idea.minutes);
+  head.push(idea.origin === "library" ? "из библиотеки" : "новый рецепт");
+  if (idea.missing && idea.missing.length) head.push("докупить: " + idea.missing.slice(0, 3).join(", "));
+  else head.push("всё есть");
+  const lines = [head.join(" · ")];
+  if (idea.why) lines.push(String(idea.why).slice(0, 80));
+  return lines.join("\n").slice(0, 240);
+}
+function ideaShow(idea){
+  if (!idea || idea.status !== "pending" || !idea.id || idea.id === _ideaShownId) return;
+  _ideaShownId = idea.id;
+  let title = "💡 Идея рецепта: " + (idea.title || "");
+  if (title.length > 70) title = title.slice(0, 68) + "…";
+  if (typeof Notice !== "undefined" && Notice.push){
+    Notice.push({
+      kind: "info", icon: "pot", title,
+      text: ideaCardText(idea),
+      key: "recipeidea", ttl: 90000, journal: true,
+      actions: [
+        { label: "✅ Сохранить рецепт", primary: true, id: "recipe-idea-save", fn: () => ideaDecide(idea, "save") },
+        { label: "🔄 Другой вариант", id: "recipe-idea-again", fn: () => { if (Notice.hide) Notice.hide("recipeidea"); ideaStart(_ideaWish); } },
+        { label: "✖ Не надо", id: "recipe-idea-no", fn: () => ideaDecide(idea, "no") },
+      ],
+    });
+  }
+}
+async function ideaStart(wish){
+  if (_ideaBusy) return;
+  _ideaBusy = true; _ideaWish = wish || "";
+  const started = Date.now();
+  toast("Придумываю рецепт…");
+  try{
+    ideaPost("new", { wish: _ideaWish });
+    for (let i = 0; i < 60; i++){
+      await new Promise(r => setTimeout(r, 700));
+      const j = await ideaRead();
+      if (j && j.status === "pending" && j.id && ideaTsMs(j) >= started - 4000){ _ideaShownId = null; ideaShow(j); return; }
+    }
+    toast("Не получилось придумать рецепт");
+  } finally { _ideaBusy = false; }
+}
+async function ideaDecide(idea, what){
+  if (typeof Notice !== "undefined" && Notice.hide) Notice.hide("recipeidea");
+  _ideaShownId = idea.id;
+  if (what === "save"){
+    ideaPost("approve", { id: idea.id });
+    toast("Сохраняю: " + (idea.title || "рецепт"));
+    for (let i = 0; i < 50; i++){
+      await new Promise(r => setTimeout(r, 1500));
+      const j = await ideaRead();
+      if (j && j.id === idea.id && j.status === "done"){ toast("Рецепт сохранён: " + (idea.title || "")); return; }
+    }
+    toast("Записываю в заметки и на стену…");
+    return;
+  }
+  ideaPost("reject", { id: idea.id });
+  toast("Ок, не сохраняю");
+}
+async function ideaCheckPending(){
+  if (_ideaBusy) return;
+  const j = await ideaRead();
+  if (j && j.status === "pending" && j.id !== _ideaShownId && Date.now() - ideaTsMs(j) < 900000) ideaShow(j);
+}
+$("#nowQIdea").addEventListener("click", () => { ideaStart(""); if (window.FX && FX.tap) FX.tap(); });
+setInterval(ideaCheckPending, 15000);
+ideaCheckPending();
+
 tickClock(); setInterval(tickClock, 1000); setInterval(() => renderDoorPill(), 1000);
 renderStock(); renderRecipes(); renderShopping(); renderIdleChips(); renderBaby(); renderApps();
 lampInit();
@@ -6202,7 +6299,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-26-m";
+const WALL_VER = "2026-12-26-n";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
