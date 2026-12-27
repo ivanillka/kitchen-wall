@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v32</title>
+<title>Сканер v33</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -152,6 +152,22 @@
   #camMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
   #camHint{padding:8px 14px;border-radius:999px;background:rgba(10,12,16,.55);color:#fff;font-size:14px;text-align:center}
   #camSub{color:#fff;font-size:12px;opacity:.85;margin-top:4px;text-align:center;text-shadow:0 1px 2px #000;max-width:100%}
+  /* quick pick while the camera is live: take an item from the fridge without a barcode */
+  #camQuick{display:none;position:fixed;left:0;right:0;bottom:0;z-index:46;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg, rgba(6,10,16,0) 0%, rgba(6,10,16,.80) 24%, rgba(6,10,16,.94) 100%);pointer-events:none}
+  body.live > #camQuick{display:block !important}
+  #camQuick .cq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px;pointer-events:auto}
+  #camQuick .cq-title{font-size:12px;color:#dbe4f0;text-shadow:0 1px 2px #000}
+  #camQuick .cq-all{min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(10,12,16,.6);color:#fff;font:inherit;font-size:12px;cursor:pointer}
+  #camQuick .cq-row{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scrollbar-width:none;pointer-events:auto}
+  #camQuick .cq-row::-webkit-scrollbar{display:none}
+  #camQuick .cq-t{flex:0 0 auto;width:88px;min-height:76px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(16,22,32,.84);color:#fff;font:inherit;font-size:11.5px;line-height:1.15;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;text-align:center;cursor:pointer;position:relative}
+  #camQuick .cq-t:active{background:rgba(30,44,66,.92)}
+  #camQuick .cq-t .e{font-size:24px;line-height:1}
+  #camQuick .cq-t .n{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+  #camQuick .cq-t .q{position:absolute;top:4px;right:6px;font-size:10px;color:#9fb3cc}
+  #camQuick .cq-t.soon{border-color:rgba(240,180,80,.65)}
+  #camQuick .cq-empty{font-size:12px;color:#cbd5e1;padding:4px 2px}
   body.audit-on > *:not(#auditCard){display:none !important}
   body.audit-on #auditCard{display:block !important}
   #auditCard{position:fixed;inset:12px 12px max(12px, env(safe-area-inset-bottom));z-index:500;max-height:none;border-radius:20px;border:1px solid var(--line);overflow-y:auto}
@@ -167,7 +183,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v32 · backfill</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v33 · selfie + quick pick</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -186,6 +202,10 @@
   <button type="button" id="camBack" aria-label="На стену">‹</button>
   <div id="camMid"><div id="camHint">Наведи на штрихкод</div><div id="camSub" hidden></div></div>
   <button type="button" id="camFlip" aria-label="Перевернуть камеру">⇄</button>
+</div>
+<div id="camQuick" hidden>
+  <div class="cq-head"><span class="cq-title">Без штрихкода: ткни продукт из холодильника</span><button type="button" class="cq-all" id="cqAll">Все ▾</button></div>
+  <div class="cq-row" id="cqRow"></div>
 </div>
 <img id="preview" hidden alt="">
 
@@ -442,7 +462,7 @@ setInterval(() => { if (Date.now() - lastTouch > 180000) location.href = "wall.h
 
 function initFridgeScanMode() {
   if (!FROM_FRIDGE) return;
-  scanFacing = "environment";
+  scanFacing = "user"; // fridge flow opens on the selfie camera; the ⇄ button or a tap on the video flips to the rear one
   if ($("stock").classList.contains("on")) closeSheet({ keepDraft: true, keepAfter: true });
   const h1 = document.querySelector("h1");
   const strip = document.createElement("div");
@@ -455,12 +475,25 @@ function initFridgeScanMode() {
     strip.hidden = false;
     setCamSub(text);
   }
-  setFridgeStripText("🚪 Холодильник открыт · наведи камеру на штрихкод");
+  setFridgeStripText("🚪 Холодильник открыт · наведи на штрихкод или ткни продукт внизу");
+  renderCamQuick();
   setTimeout(() => { try { const b = $("live"); if (b) b.click(); } catch (e) {} }, 350);
   let countdownIv = null, countdownLeft = 0, pollIv = null, cancelled = false, cancelListen = null;
   function openText() {
-    setFridgeStripText("🚪 Холодильник открыт · наведи камеру на штрихкод");
+    setFridgeStripText("🚪 Холодильник открыт · наведи на штрихкод или ткни продукт внизу");
   }
+  // After a quick pick (or a scanned action) the result bar shows for a moment, then the camera comes back
+  // while the door is still open: the next item can be logged without touching the wall.
+  const _showAfterBase = showAfterBar;
+  showAfterBar = function(msg, opts){
+    _showAfterBase(msg, opts);
+    if (cancelled) return;
+    clearTimeout(afterHideTimer);
+    afterHideTimer = setTimeout(() => {
+      $('after').hidden = true;
+      if (!loopOn && !$('stock').classList.contains('on')) startLive();
+    }, 2200);
+  };
   function clearCountdown() {
     if (countdownIv) { clearInterval(countdownIv); countdownIv = null; }
     if (cancelListen) {
@@ -510,6 +543,7 @@ function initFridgeScanMode() {
 async function loadStockNow(){
   try{ STOCK = await (await fetch('/local/kitchen/stock.json?ts=' + Date.now(), {cache:'no-store'})).json() || []; }
   catch(e){ STOCK = []; }
+  if (typeof renderCamQuick === 'function') renderCamQuick();
 }
 async function loadHistoryNow(){
   try{
@@ -701,6 +735,62 @@ function maybeRestoreScanDraft(){
   openStoredScanDraft(d);
 }
 
+// ---------- quick pick from the live fridge camera ----------
+let _quickTake = false;
+function fridgeQuickItems(){
+  const out = [];
+  for (const p of PRODUCTS){
+    if (p.loc !== 3) continue;
+    const st = stockOf(p);
+    if (!st || !(Number(st.a) > 0)) continue;
+    out.push({ p, st });
+  }
+  out.sort((a, b) => {
+    const da = a.st.d == null ? 99999 : a.st.d, db = b.st.d == null ? 99999 : b.st.d;
+    return da - db || String(a.p.name).localeCompare(String(b.p.name));
+  });
+  return out;
+}
+function cqEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function cqShortName(name){
+  const n = barcodeName(name);
+  return n.length > 16 ? n.slice(0, 15).trim() + '…' : n;
+}
+function renderCamQuick(){
+  const el = $('camQuick'), row = $('cqRow');
+  if (!el || !row) return;
+  if (!FROM_FRIDGE){ el.hidden = true; return; }
+  el.hidden = false;
+  const items = fridgeQuickItems();
+  if (!items.length){
+    row.innerHTML = '<div class="cq-empty">В холодильнике нет записанных продуктов: отсканируй штрихкод.</div>';
+    return;
+  }
+  row.innerHTML = items.map(({ p, st }) => {
+    const a = Number(st.a);
+    const q = (Math.abs(a - Math.round(a)) < 0.001) ? String(Math.round(a)) : a.toFixed(1);
+    const soon = (st.d != null && st.d <= 2) ? ' soon' : '';
+    return '<button type="button" class="cq-t' + soon + '" data-pid="' + p.id + '"><span class="q">' + cqEsc(q) + '</span>' +
+      '<span class="e">' + emojiFor(p) + '</span><span class="n">' + cqEsc(cqShortName(p.name)) + '</span></button>';
+  }).join('');
+  row.querySelectorAll('.cq-t').forEach(b => b.onclick = () => {
+    const p = PRODUCTS.find(x => x.id === +b.dataset.pid);
+    if (p) fridgeQuickPick(p);
+  });
+}
+function fridgeQuickPick(prod){
+  touchActivity();
+  if (loopOn) stopLive();
+  scanModeTake = true; scanModePut = false; _quickTake = true;
+  renderScanModeHint();
+  openSheet(prod);
+}
+$('cqAll').onclick = () => {
+  if (loopOn) stopLive();
+  const t = $('tiles');
+  if (t && t.scrollIntoView) { try{ t.scrollIntoView({ block: 'center' }); }catch(e){} }
+};
+
 async function loadProducts(){
   await Promise.all([loadStockNow(), loadHistoryNow()]);
   lastTouch = Date.now();
@@ -713,7 +803,7 @@ async function loadProducts(){
       for (const b of (p.b || [])) BY_BC[String(b)] = p;
     }
     $('prodnames').innerHTML = PRODUCTS.map(p => `<option value="${p.name.replace(/"/g,'&quot;')}">`).join('');
-    renderTiles(); renderRecent();
+    renderTiles(); renderRecent(); renderCamQuick();
   }catch(e){}
   loadExpiring();
   loadStats();
@@ -1430,7 +1520,7 @@ let scanFacing = (() => {
     const v = localStorage.getItem('kw_cam_facing') || localStorage.getItem('kw_scan_cam');
     if (v === 'user' || v === 'environment') return v;
   }catch(e){}
-  return 'environment';
+  return 'user';
 })();
 let zxReader = null;
 function setCamSub(text){
@@ -1913,6 +2003,7 @@ function closeSheet(opts){
   }
   sheetEditOpen = false;
   resetRemoveConfirm();
+  if (_quickTake){ _quickTake = false; scanModeTake = false; scanModePut = false; renderScanModeHint(); }
 }
 function currentName(){ return current ? current.name : (($('sname').value || '').trim()); }
 
