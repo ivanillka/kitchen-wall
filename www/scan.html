@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v41</title>
+<title>Сканер v43</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -226,7 +226,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v41 · sticky add</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v43 · meat not fish</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -869,8 +869,12 @@ async function loadExpiring(){
 function emojiFor(p){
   for (const [nm,e] of TILES) if (nm === p.name) return e;
   const g = (p.g || '').toLowerCase();
+  const nmLow = String(p.name || '').toLowerCase();
+  if (/рыб|лосос|тунец|сардин|сард|сельд|треск|каперс|анчоус|мидии|кревет|морепродукт|sardink|sardine|sled|losos|tuna|salmon|anchov|makrel|herring|dorsch|fish/.test(nmLow)) return '🐟';
+  if (/мясо|куриц|курин|говяд|свин|индейк|баран|beef|chicken|pork|колбас|сосиск|пат[еи]|paté|pate|ветчин/.test(nmLow)) return '🥩';
   if (g.includes('молоч')) return '🥛';
-  if (g.includes('мясо')) return '🐟';
+  if (g.includes('мясо')) return '🥩';
+  if (g.includes('рыб')) return '🐟';
   if (g.includes('овощ')) return '🥬';
   if (g.includes('фрукт')) return '🍋';
   if (g.includes('соус')) return '🥫';
