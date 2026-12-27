@@ -41,6 +41,7 @@ HISTORY_OUT = WWW / "recipe_ideas_history.json"
 
 COVERAGE_MIN = 0.8
 MINUTES_MAX = 45
+RESCUE_WISHES = {"спаси истекающее", "спаси просроченное", "истекающее", "просроченное", "просрочка", "спасай"}
 DEEPSEEK_URL = os.environ.get("DEEPSEEK_URL", "https://api.deepseek.com/chat/completions")
 DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-flash")
 
@@ -84,8 +85,27 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# Czech (and a few English) product words map onto the Russian ingredient vocabulary so stock names
+# like "Selske cerstve mleko" still match a recipe that asks for "молоко".
+SYNONYMS = {
+    "mleko": "молоко", "maslo": "масло", "jogurt": "йогурт", "syr": "сыр", "tvaroh": "творог",
+    "vejce": "яйцо", "chleb": "хлеб", "cibule": "лук", "cesnek": "чеснок", "mrkev": "морковь",
+    "brambory": "картофель", "rajcata": "помидоры", "okurka": "огурец", "kure": "курица",
+    "maso": "мясо", "ryba": "рыба", "ryze": "рис", "mouka": "мука", "cukr": "сахар", "sul": "соль",
+    "ocet": "уксус", "med": "мед", "susene": "сушеный", "rajcatovy": "томатный", "kecup": "кетчуп",
+    "horcice": "горчица", "majoneza": "майонез", "smetana": "сметана", "polevka": "суп",
+    "pecivo": "выпечка", "tvaroh": "творог", "tvarohu": "творог", "cheese": "сыр", "milk": "молоко",
+    "butter": "масло", "egg": "яйцо", "eggs": "яйцо", "bread": "хлеб", "yogurt": "йогурт",
+}
+
+
 def tokens(s: str) -> list[str]:
-    return [w for w in norm(s).split() if len(w) >= 3]
+    out = []
+    for w in norm(s).split():
+        if len(w) < 3:
+            continue
+        out.append(SYNONYMS.get(w, w))
+    return out
 
 
 def stem(w: str) -> str:
@@ -163,6 +183,7 @@ def stock_has(ing_name: str, stock: list[dict]) -> str | None:
 def score_recipe(rec: dict, stock: list[dict]) -> dict:
     ings = rec.get("i") or []
     need, have, missing, expiring = [], [], [], []
+    primary_expiring = False
     for row in ings:
         if not row or not row[0]:
             continue
@@ -170,6 +191,7 @@ def score_recipe(rec: dict, stock: list[dict]) -> dict:
         optional = bool(row[3]) if len(row) > 3 else False
         if optional:
             continue
+        first_need = not need
         need.append(nm)
         hit = stock_has(nm, stock)
         if hit:
@@ -178,33 +200,67 @@ def score_recipe(rec: dict, stock: list[dict]) -> dict:
                 st = next((s for s in stock if s["name"] == hit), None)
                 if st and isinstance(st.get("d"), (int, float)) and st["d"] <= 3:
                     expiring.append(hit)
+                    if first_need:
+                        primary_expiring = True
         else:
             missing.append(nm)
     cov = (len(have) / len(need)) if need else 0.0
     return {"rec": rec, "coverage": round(cov, 3), "have": have, "missing": missing, "expiring": expiring,
-            "need": need}
+            "need": need, "primary_expiring": primary_expiring}
+
+
+# words in a wish that say nothing about the dish itself
+WISH_STOP = {"из", "с", "со", "в", "во", "на", "и", "или", "для", "что", "как", "сделать", "приготовить",
+             "придумать", "рецепт", "блюдо", "новый", "новое", "нового", "есть", "поесть", "можно", "нам",
+             "у", "к", "о", "об", "про", "а", "не", "ли", "бы", "же", "спаси", "спасай", "истекающее",
+             "истекающего", "истекающим", "просроченное", "просроченного", "просроченным", "просрочка",
+             "хочу", "дай", "подскажи", "нужно", "надо", "чтобы", "это", "его", "ее", "их", "пожалуйста"}
+
+
+def wish_words(wish: str) -> list[str]:
+    out = []
+    for w in tokens(wish):
+        if w in WISH_STOP:
+            continue
+        out.append(stem(w))
+    return out
 
 
 def wish_matches(rec: dict, wish: str) -> bool:
-    words = [w for w in tokens(wish) if len(w) >= 3]
+    words = wish_words(wish)
     if not words:
         return True
     hay = " ".join([str(rec.get("t", ""))] + [str(x[0]) for x in (rec.get("i") or []) if x and x[0]]
                    + [str(t) for t in (rec.get("tg") or [])])
-    return any(name_match(w, hay) or norm(w) in norm(hay) for w in words)
+    hay_words = [stem(w) for w in tokens(hay)]
+    for w in words:
+        if not any(h == w or (len(h) >= 4 and len(w) >= 4 and (h.startswith(w) or w.startswith(h))) for h in hay_words):
+            return False
+    return True
 
 
 def pick_from_library(wish: str, stock: list[dict]) -> dict | None:
+    wish_n = norm(wish)
+    rescue = wish_n in {norm(w) for w in RESCUE_WISHES}
+    if rescue:
+        wish = ""
     best = None
     for rec in load_recipes():
         if wish and not wish_matches(rec, wish):
             continue
         sc = score_recipe(rec, stock)
-        if sc["coverage"] < COVERAGE_MIN:
+        # normal rule: 80 % coverage; rescue rule: a recipe that uses an expiring product with at
+        # most one missing item also qualifies (e.g. milk turning into tvorog/cheese needs an acid)
+        ok_normal = sc["coverage"] >= COVERAGE_MIN
+        ok_rescue = bool(sc["expiring"]) and sc["coverage"] >= 0.5 and len(sc["missing"]) <= 1
+        if not (ok_normal or ok_rescue):
             continue
-        rank = sc["coverage"] * 100 + len(sc["expiring"]) * 6
+        rank = sc["coverage"] * 100 + len(sc["expiring"]) * (14 if rescue else 6)
+        if rescue and sc.get("primary_expiring"):
+            rank += 15  # the expiring product is the main ingredient: a real rescue recipe (milk -> tvorog)
         if best is None or rank > best["rank"]:
             sc["rank"] = rank
+            sc["rescue"] = rescue
             best = sc
     return best
 
@@ -267,10 +323,21 @@ def build_prompt(wish: str, stock: list[dict], recipes: list[dict]) -> str:
     have_lines = []
     for s in stock:
         d = s.get("d")
-        dn = f", истекает {d} дн" if isinstance(d, (int, float)) and d <= 3 else ""
+        if isinstance(d, (int, float)):
+            if d < 0:
+                dn = f", ПРОСРОЧЕН {-int(d)} дн"
+            elif d == 0:
+                dn = ", истекает сегодня"
+            elif d <= 3:
+                dn = f", истекает через {int(d)} дн"
+            else:
+                dn = ""
+        else:
+            dn = ""
         amt = f" — {s.get('a')} {s.get('u')}".rstrip() if s.get("a") is not None else ""
         have_lines.append(f"- {s['name']}{amt}{dn}")
     expiring = [s["name"] for s in stock if isinstance(s.get("d"), (int, float)) and s["d"] <= 3]
+    rescue = norm(wish) in {norm(w) for w in RESCUE_WISHES}
     titles = [str(r.get("t")) for r in recipes][:60]
     schema = ('{"title": str, "course": str, "tags": [str], "difficulty": str, '
               '"prep_time": "N min", "cook_time": "N min", "total_time": "N min", "servings": int, '
@@ -287,9 +354,13 @@ def build_prompt(wish: str, stock: list[dict], recipes: list[dict]) -> str:
         "- не повторяй и не перефразируй блюда из списка готовых рецептов;\n"
         "- ответь ТОЛЬКО валидным JSON по схеме, без пояснений и без markdown:\n"
         f"{schema}\n\n"
-        f"Пожелание: {wish or 'любое'}\n"
+        f"Пожелание: {'спаси истекающее или просроченное — придумай заготовку или блюдо, где оно полностью перерабатывается' if rescue else (wish or 'любое')}\n"
         f"Техника на кухне: {EQUIPMENT}\n"
-        f"Скоро истекает: {', '.join(expiring) if expiring else 'нет'}\n"
+        f"Скоро истекает или уже просрочено: {', '.join(expiring) if expiring else 'нет'}\n"
+        "Как спасать истекающее: скисшее или истекающее молоко — домашний творог (нагреть до 80-90 °C, добавить лимонный сок или уксус) или сыр; "
+        "мягкие овощи и зелень — суп, рагу, запеканка; чёрствый хлеб — гренки, сухари, французские тосты; "
+        "спелые фрукты — компот, пюре, выпечка. Для мяса, рыбы и готовых салатов с просрочкой больше 1 дня не придумывай блюдо, "
+        "а напиши в notes, что продукт лучше выбросить.\n"
         "В запасе сейчас:\n" + "\n".join(have_lines[:80]) + "\n\n"
         "Уже есть в библиотеке (не повторяй): " + "; ".join(titles) + "\n"
     )
@@ -455,7 +526,7 @@ def cmd_new(wish: str) -> int:
             "id": new_id(), "status": "pending", "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
             "origin": "library", "title": rec.get("t"), "key": rec.get("k"),
             "minutes": (rec.get("tm") or {}).get("total", ""),
-            "why": ("использует истекающее: " + ", ".join(best["expiring"])) if best["expiring"] else "есть всё из запаса",
+            "why": ("спасает истекающее: " + ", ".join(best["expiring"])) if best["expiring"] else "есть всё из запаса",
             "have": [h["name"] for h in best["have"]],
             "missing": best["missing"][:6],
             "coverage": best["coverage"],
@@ -484,10 +555,11 @@ def cmd_new(wish: str) -> int:
             missing.append(nm)
     exp_names = [s["name"] for s in stock if isinstance(s.get("d"), (int, float)) and s["d"] <= 3]
     exp_hits = [e for e in exp_names if any(name_match(e, h) for h in have)]
+    exp_hits += [m for m in missing if any(name_match(m, e) for e in exp_names) and m not in exp_hits]
     idea = {
         "id": new_id(), "status": "pending", "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
         "origin": "generated", "title": rec["title"], "minutes": rec["total_time"],
-        "why": "использует истекающее: " + ", ".join(exp_hits) if exp_hits else "собрано из того, что есть в запасе",
+        "why": "спасает истекающее: " + ", ".join(exp_hits) if exp_hits else "собрано из того, что есть в запасе",
         "have": have, "missing": missing[:6], "items": items, "steps": rec["steps"],
         "candidate": rec,
     }
