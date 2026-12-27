@@ -126,3 +126,23 @@ automation:
           q: ""
         response_variable: rr
       - set_conversation_response: "{{ (rr.stdout | default('')) | trim or 'Ок.' }}"
+
+  # --- voice: rescue what is expiring or already expired --------------------
+  - id: kitchen_voice_recipe_rescue
+    alias: "Voice fast: спаси истекающее"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "спаси (истекающее|просроченное)"
+          - "что сделать с (истекающим|просроченным|просрочкой)"
+          - "что сделать из (истекающего|просроченного)"
+          - "идея для (истекающего|просроченного)"
+          - "что спасать из (истекающего|просроченного)"
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: new
+          q: "спаси истекающее"
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('Ничего не получилось.')) | trim }}"
