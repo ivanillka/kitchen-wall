@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-27-e">
-<link rel="stylesheet" href="mascot.css?v=2026-12-27-e">
-<link rel="stylesheet" href="fx.css?v=2026-12-27-e">
+<link rel="stylesheet" href="ui.css?v=2026-12-27-f">
+<link rel="stylesheet" href="mascot.css?v=2026-12-27-f">
+<link rel="stylesheet" href="fx.css?v=2026-12-27-f">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1028,7 +1028,17 @@
   #nowModule .nw-state.warm{background:rgba(255,170,90,.2); color:#ffd7ad;}
   #nowModule .nw-state.blue{background:rgba(96,146,226,.22); color:#b8d4ff;}
   #nowModule .nw-state.ok{background:rgba(140,220,170,.18); color:#c7f2d8;}
-  #nowModule .nw-body{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:8px; overflow:hidden;}
+  #nowModule .nw-body{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 132px; grid-template-rows:auto auto; grid-template-areas:"title cam" "meta cam"; align-content:center; align-items:center; column-gap:12px; row-gap:8px; overflow:hidden;}
+  #nowModule .nw-title{grid-area:title; align-self:end;}
+  #nowModule .nw-meta{grid-area:meta; align-self:start;}
+  #nowModule .nw-cam{grid-area:cam; position:relative; align-self:center; justify-self:end; width:132px; height:104px; padding:0; border-radius:16px; border:1px solid rgba(255,255,255,.14); background:#06080b; overflow:hidden; cursor:pointer; display:block; color:var(--fg); font:inherit;}
+  #nowModule .nw-cam video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; background:#000;}
+  #nowModule .nw-cam video.mirror{transform:scaleX(-1);}
+  #nowModule .nw-cam:not(.on) video{display:none;}
+  #nowModule .nw-cam.hit{border-color:#34d399;}
+  #nowModule .nw-cam-dot{position:absolute; left:7px; top:7px; width:8px; height:8px; border-radius:50%; background:#6b7280; box-shadow:0 0 0 2px rgba(0,0,0,.4);}
+  #nowModule .nw-cam.on .nw-cam-dot{background:#34d399;}
+  #nowModule .nw-cam-msg{position:absolute; left:0; right:0; bottom:0; padding:10px 6px 4px; font-size:10.5px; line-height:1.15; font-weight:600; text-align:center; color:#e5e7eb; background:linear-gradient(transparent, rgba(0,0,0,.78)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #nowModule .nw-title{font-size:30px; font-weight:700; line-height:1.08; letter-spacing:-0.01em; color:var(--fg); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
   #nowModule .nw-title.num{font-variant-numeric:tabular-nums;}
   #nowModule .nw-meta{font-size:13.5px; line-height:1.32; color:var(--ct-mut); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
@@ -1414,6 +1424,11 @@
           <div class="nw-body">
             <div class="nw-title" id="nowTitle">…</div>
             <div class="nw-meta" id="nowMeta"></div>
+            <button class="nw-cam" id="nwCam" type="button" aria-label="Камера: наведи штрихкод или открой сканер">
+              <video id="nwCamVid" playsinline muted autoplay></video>
+              <span class="nw-cam-dot" id="nwCamDot" aria-hidden="true"></span>
+              <span class="nw-cam-msg" id="nwCamMsg">камера…</span>
+            </button>
           </div>
           <div class="nw-acts" id="nowActs" hidden></div>
           <div class="nw-menu" id="nowMenu" hidden>
@@ -1423,7 +1438,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-27-e"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-27-f"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1489,7 +1504,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-27-e"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-27-f"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1862,9 +1877,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-27-e"></script>
-<script src="fx.js?v=2026-12-27-e"></script>
-<script src="icons.js?v=2026-12-27-e"></script>
+<script src="mascot.js?v=2026-12-27-f"></script>
+<script src="fx.js?v=2026-12-27-f"></script>
+<script src="icons.js?v=2026-12-27-f"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1931,10 +1946,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-27-e", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-27-f", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-27-e", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-27-f", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4071,6 +4086,7 @@ function show(scr, opts){
   if (scr === "settings") { renderTplSettings(); renderRoutineSettings(); renderFridgeSettings(); }
   applyTpl();
   Mascot.sync();
+  if (typeof window.__nwCamSync === "function") window.__nwCamSync();
 }
 function modePill(){
   const p = $("#pillMode");
@@ -6279,6 +6295,98 @@ setInterval(() => {
   tickCookBanner();
 }, 1000);
 
+/* ---------- kitchen camera box: always-on mini preview, ready to scan ---------- */
+(function(){
+  const box = $("#nwCam"), v = $("#nwCamVid"), msg = $("#nwCamMsg");
+  if (!box || !v) return;
+  let stream = null, starting = false, iv = null, det = null, busy = false, navigating = false, lastCode = "", lastAt = 0;
+  function setMsg(t, on){ if (msg) msg.textContent = t || ""; box.classList.toggle("on", !!on); }
+  function wanted(){
+    if (current !== "kitchen") return false;
+    if (document.hidden) return false;
+    const z = $("#camZoom"); if (z && z.classList.contains("on")) return false;
+    return true;
+  }
+  function camFacing(){
+    try{ const val = localStorage.getItem("kw_cam_facing") || localStorage.getItem("kw_scan_cam"); if (val === "user" || val === "environment") return val; }catch(e){}
+    return "user";
+  }
+  async function openStream(){
+    const f = camFacing();
+    const tries = [{ video: { facingMode: { ideal: f }, width: { ideal: 640 } }, audio: false }, { video: true, audio: false }];
+    let err = null;
+    for (const c of tries){
+      try{ return await navigator.mediaDevices.getUserMedia(c); }catch(e){ err = e; }
+    }
+    throw err;
+  }
+  function stopDetect(){ if (iv){ clearInterval(iv); iv = null; } det = null; busy = false; }
+  function startDetect(){
+    stopDetect();
+    if (!("BarcodeDetector" in window)) return;
+    try{ det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] }); }
+    catch(e){ try{ det = new window.BarcodeDetector(); }catch(e2){ det = null; } }
+    if (!det) return;
+    iv = setInterval(async () => {
+      if (!det || !stream || busy || navigating) return;
+      if (v.readyState < 2 || !v.videoWidth) return;
+      busy = true;
+      try{
+        const codes = await det.detect(v);
+        if (codes && codes.length){
+          const raw = String(codes[0].rawValue || "").replace(/\s+/g, "");
+          if (/^\d{6,14}$/.test(raw) && (raw !== lastCode || Date.now() - lastAt > 6000)){
+            navigating = true; lastCode = raw; lastAt = Date.now();
+            setMsg("✓ " + raw, true);
+            box.classList.add("hit");
+            try{ if (navigator.vibrate) navigator.vibrate(40); }catch(e){}
+            goScan("scan.html?code=" + encodeURIComponent(raw));
+          }
+        }
+      }catch(e){} finally { busy = false; }
+    }, 500);
+  }
+  function stop(){
+    stopDetect();
+    if (stream){ try{ stream.getTracks().forEach(t => t.stop()); }catch(e){} stream = null; }
+    try{ v.srcObject = null; }catch(e){}
+    box.classList.remove("on", "hit");
+  }
+  async function start(){
+    if (stream || starting || !wanted()) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ setMsg("нет камеры", false); return; }
+    starting = true; setMsg("включаю…", false);
+    try{
+      const st = await openStream();
+      stream = st;
+      v.srcObject = st;
+      const tr = st.getVideoTracks()[0];
+      const fs = tr && tr.getSettings ? tr.getSettings() : {};
+      v.classList.toggle("mirror", (fs.facingMode || camFacing()) === "user");
+      try{ await v.play(); }catch(e){}
+      setMsg("готова · наведи штрихкод", true);
+      startDetect();
+    }catch(e){
+      stream = null; setMsg("камера недоступна", false);
+    }finally{
+      starting = false;
+      if (!wanted()) stop();
+    }
+  }
+  function goScan(url){
+    stop();
+    location.href = url;
+  }
+  function sync(){
+    if (wanted()){ if (!stream && !starting) start(); }
+    else stop();
+  }
+  box.addEventListener("click", () => goScan("scan.html?v=" + WALL_VER + "&live=1"));
+  document.addEventListener("visibilitychange", sync);
+  window.__nwCamSync = sync;
+  sync();
+})();
+
 /* auto-idle after 2 minutes of no touches (not while in announce) */
 let idleT = null;
 function armIdle(){
@@ -6299,7 +6407,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-27-e";
+const WALL_VER = "2026-12-27-f";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";

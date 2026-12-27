@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v44</title>
+<title>Сканер v45</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -121,7 +121,8 @@
   .ct-dim{background:radial-gradient(120% 130% at 80% 10%, rgba(120,130,146,.16) 0%, rgba(26,29,34,.92) 70%)}
   #sheetGroupPill{display:inline-block;margin:0 0 10px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted)}
   #sheetAll,#sheetMore{display:inline-block;margin-top:6px;padding:5px 13px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:12.5px}
-  #heroRow .btn.hero,#heroRow .btn.primary.hero{min-height:46px;padding:12px 10px;font-size:15px}
+  #heroRow .btn.hero,#heroRow .btn.primary.hero{min-height:50px;padding:12px 10px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:14px}
+  #stock #actOpen{font-weight:650}
   #sphoto.photo-primary{min-height:40px;font-size:15px;margin-top:8px;padding:8px 12px}
   @keyframes kwPopIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   .actionZone.delight-pop .heroRow{animation:kwPopIn .35s ease-out}
@@ -261,7 +262,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v44 · one-screen sheet</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v45 · добавить / убрать / открыть</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -403,12 +404,12 @@
       <div class="actionZone" id="actionZone">
         <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
         <div class="heroRow" id="heroRow">
-          <button class="btn primary hero" id="actEat" type="button" hidden>🍽 Взял</button>
-          <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавил</button>
-          <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавил</button>
+          <button class="btn primary hero" id="actAddPrimary" type="button" hidden>＋ Добавить</button>
+          <button class="btn primary hero" id="actAdd" type="button" hidden>＋ Добавить</button>
+          <button class="btn hero" id="actEat" type="button" hidden>− Убрать</button>
+          <button class="btn hero" id="actOpen" type="button" hidden>📂 Открыть</button>
         </div>
         <div class="chips quickActs" id="quickActs">
-          <button class="chip" id="actOpen" type="button" hidden>📂 Открыл</button>
           <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
           <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
           <button class="chip" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
@@ -1184,6 +1185,7 @@ function renderScanModeHint(){
   el.hidden = true;
   el.textContent = '';
 }
+let pendingScanCode = "", pendingScanLive = false;
 function applyScanDeepLink(){
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode');
@@ -1191,6 +1193,9 @@ function applyScanDeepLink(){
   scanModePut = mode === 'put';
   const locId = resolveScanLoc(params.get('loc'));
   if (locId) { chosenLoc = locId; setLoc(locId); }
+  pendingScanCode = String(params.get('code') || '').replace(/\D+/g, '');
+  pendingScanLive = params.get('live') === '1';
+  if (pendingScanCode || pendingScanLive) { try{ history.replaceState(null, '', 'scan.html'); }catch(e){} }
   renderScanModeHint();
 }
 function fmtNutriLine(n){
@@ -1333,9 +1338,9 @@ function amtSuffix(){
 function updateQtyLabels(){
   const s = fmtAmt(qtyValue());
   const eat = $('actEat'), addP = $('actAddPrimary'), add = $('actAdd');
-  if (eat && !eat.hidden) eat.textContent = '🍽 Взял −' + s + amtSuffix();
-  if (addP && !addP.hidden) addP.textContent = (current ? '＋ Добавил +' : '＋ В запас ') + s + amtSuffix();
-  if (add && !add.hidden) add.textContent = '＋ Добавил +' + s + amtSuffix();
+  if (eat && !eat.hidden) eat.textContent = '− Убрать ' + s + amtSuffix();
+  if (addP && !addP.hidden) addP.textContent = '＋ Добавить ' + s + amtSuffix();
+  if (add && !add.hidden) add.textContent = '＋ Добавить ' + s + amtSuffix();
   const lbl = $('qtyLbl');
   if (lbl) lbl.textContent = current ? 'Сколько взять или положить' : 'Сколько положить';
   const pack = $('packChips');
@@ -1412,14 +1417,14 @@ function applyDecisionCard(prod){
     setEditPanel(false);
     $('locbtn').hidden = true;
     $('actEat').hidden = false;
-    $('actEat').className = 'btn primary hero';
+    $('actEat').className = scanModeTake ? 'btn primary hero' : 'btn hero';
     if (!scanModeTake){
       $('heroRow').classList.remove('single');
       $('actAddPrimary').hidden = false;
-      $('actAddPrimary').className = 'btn hero';
+      $('actAddPrimary').className = 'btn primary hero';
       $('quickActs').hidden = false;
       $('actOpen').hidden = false;
-      $('actOpen').textContent = bulk ? '✓ проверить ок' : '📂 Открыл';
+      $('actOpen').textContent = bulk ? '✓ проверить ок' : '📂 Открыть';
       $('actEdit').hidden = false;
       $('actEdit').textContent = bulk ? '✏ остаток' : '✏ Изменить';
       $('actRecount').hidden = false;
@@ -1443,7 +1448,7 @@ function applyDecisionCard(prod){
     $('actAdd').className = 'btn primary hero';
     $('openToggle').hidden = false;
     $('actOpen').hidden = false;
-    $('actOpen').textContent = '📂 Открыл';
+    $('actOpen').textContent = '📂 Открыть';
     $('quickActs').hidden = false;
     refreshOpenToggle();
     if (scanModeTake){
@@ -2938,6 +2943,8 @@ loadProducts().then(async () => {
   restoreScanState();
   maybeRestoreScanDraft();
   initFridgeScanMode();
+  if (pendingScanCode) await lookup(pendingScanCode);
+  else if (pendingScanLive) startLive();
 });
 ['sqty', 'sname', 'sexp'].forEach(id => { const el = $(id); if (el){ el.addEventListener('input', saveScanDraft); el.addEventListener('change', saveScanDraft); } });
 </script>
