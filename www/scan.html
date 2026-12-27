@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v34</title>
+<title>Сканер v36</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -202,7 +202,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v34 · stock colors</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v36 · vision fields</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -215,7 +215,7 @@
   <button class="btn" id="manualBtn">⌨️ Ввести код</button>
 </div>
 <input type="file" id="file" accept="image/*" capture="user" hidden>
-<input type="file" id="vpfile" accept="image/*" capture="user" hidden>
+<input type="file" id="vpfile" accept="image/*" hidden>
 <video id="cam" playsinline muted hidden></video>
 <div id="camUi" hidden>
   <button type="button" id="camBack" aria-label="На стену">‹</button>
@@ -1799,8 +1799,10 @@ async function applyVision(nm, keepCode, stayInSheet, v){
     return;
   }
   $('status').textContent = 'Похоже на: ' + (nm || 'новый продукт');
-  openSheet(null, nm, keepCode);
+  await openSheet(null, nm, keepCode);
+  // extras after the sheet is built: openSheet resets qty/unit/date/facts while it loads stock
   applyVisionExtras(v);
+  updateSheetGroupPill(null);
   const msg2 = visionStatusLine(nm);
   sheetVisionMsg(msg2, 'ok');
   $('status').textContent = msg2;
@@ -1846,8 +1848,9 @@ $('vpfile').onchange = async (ev) => {
     const started = Date.now();
     await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
     let v = null;
-    for (let i = 0; i < 60; i++){
+    for (let i = 0; i < 90; i++){
       await new Promise(r => setTimeout(r, 700));
+      if (i === 8){ $('status').textContent = 'Распознаю фото…'; sheetVisionMsg('Распознаю фото…', ''); }
       try{
         const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
         if (j && j.ts && tsMs(j) >= started - 3000){ v = j; break; }
