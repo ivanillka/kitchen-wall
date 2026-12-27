@@ -2012,6 +2012,21 @@ def check_recipe_idea() -> list[str]:
                 errors.append(f"packages/kitchen_recipe_idea.yaml: {needle} missing (recipe idea)")
 
 
+def check_wall_wake_word():
+    errors = []
+    pkg = PACKAGES / "kitchen_wall_wake_word.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_wall_wake_word.yaml: missing")
+    else:
+        body = pkg.read_text(encoding="utf-8")
+        for needle in ("select.kitchen_wall_wake_word", "Hey Franky", 'option: "Hey Franky"',
+                       "sensor.kitchen_wall_app_uptime", "binary_sensor.kitchen_wall_online",
+                       "!= 'Hey Franky'"):
+            if needle not in body:
+                errors.append(f"packages/kitchen_wall_wake_word.yaml: {needle} missing (wake word guard)")
+    return errors
+
+
 def check_voice_stock():
     errors = []
     script = ROOT / "scripts" / "voice_stock.py"
@@ -2087,6 +2102,7 @@ CHECKS = [
     ("voice-fast", check_voice_fast),
     ("recipe-idea", check_recipe_idea),
     ("voice-stock", check_voice_stock),
+    ("wall-wake-word", check_wall_wake_word),
     ("stock-patch", check_stock_patch),
     ("stock-backfill", check_stock_backfill),
 ]
