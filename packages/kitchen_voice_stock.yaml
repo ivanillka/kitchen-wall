@@ -1,0 +1,94 @@
+# Kitchen - voice stock add / remove with smart matching and clarification
+#
+# voice_stock.py matches the spoken product against the Grocy catalog (fuzzy, Czech
+# and English names mapped to Russian, in-stock products win), executes add through
+# stock_add.py or consume through stock_consume.py, and when the match is not clear
+# stores the options in /config/www/kitchen/voice_stock_pending.json and asks
+# «первое или второе?». The next utterance «первое» / «второе» / «третье» resolves it.
+
+shell_command:
+  kitchen_voice_stock: >-
+    python3 /config/scripts/voice_stock.py '{{ act }}' '{{ what }}' '{{ loc }}' '{{ spoiled }}'
+
+automation:
+  - id: kitchen_voice_stock_add
+    alias: "Voice stock: add product"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "добавь в запас {what}"
+          - "добавь {what} в запас"
+          - "добавь {what} в холодильник"
+          - "добавь {what} в морозилку"
+          - "добавь {what} в кладовку"
+          - "положи {what} в запас"
+          - "положи {what} в холодильник"
+          - "положи {what} в морозилку"
+          - "купил {what}"
+          - "купила {what}"
+          - "купи {what}"
+          - "в запас {what}"
+          - "добавь {what}"
+          - "положи {what}"
+    actions:
+      - action: shell_command.kitchen_voice_stock
+        data:
+          act: add
+          what: "{{ trigger.slots.what | default('') | string | replace(\"'\", \" \") }}"
+          loc: >-
+            {% set s = trigger.sentence | default('') | lower %}{% if 'морозилк' in s %}4{% elif 'холодильник' in s %}3{% elif 'кладовк' in s %}11{% endif %}
+          spoiled: ""
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('')) | trim }}"
+
+  - id: kitchen_voice_stock_remove
+    alias: "Voice stock: remove product"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "убери из запаса {what}"
+          - "убери {what} из запаса"
+          - "удали из запаса {what}"
+          - "удали {what} из запаса"
+          - "спиши {what}"
+          - "спиши из запаса {what}"
+          - "выброси {what}"
+          - "выбрось {what}"
+          - "выкинь {what}"
+          - "я выбросил {what}"
+          - "я выбросила {what}"
+    actions:
+      - action: shell_command.kitchen_voice_stock
+        data:
+          act: remove
+          what: "{{ trigger.slots.what | default('') | string | replace(\"'\", \" \") }}"
+          loc: ""
+          spoiled: >-
+            {% set s = trigger.sentence | default('') | lower %}{% if 'выброс' in s or 'выкин' in s or 'выбросил' in s %}1{% else %}0{% endif %}
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('')) | trim }}"
+
+  - id: kitchen_voice_stock_pick
+    alias: "Voice stock: pick clarification option"
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "первое"
+          - "второе"
+          - "третье"
+          - "первый вариант"
+          - "второй вариант"
+          - "третий вариант"
+          - "отмена"
+    actions:
+      - action: shell_command.kitchen_voice_stock
+        data:
+          act: pick
+          what: "{{ trigger.sentence | default('') }}"
+          loc: ""
+          spoiled: ""
+        response_variable: rr
+      - set_conversation_response: "{{ (rr.stdout | default('')) | trim }}"
