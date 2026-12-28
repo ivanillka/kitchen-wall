@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-d">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-d">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-d">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-e">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-e">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-e">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1442,7 +1442,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-d"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-e"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1508,7 +1508,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-d"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-e"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1878,9 +1878,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-d"></script>
-<script src="fx.js?v=2026-12-28-d"></script>
-<script src="icons.js?v=2026-12-28-d"></script>
+<script src="mascot.js?v=2026-12-28-e"></script>
+<script src="fx.js?v=2026-12-28-e"></script>
+<script src="icons.js?v=2026-12-28-e"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1947,10 +1947,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-d", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-e", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-d", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-e", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4611,7 +4611,7 @@ function isSpiceItem(it){
   if (u === "tsp" || u === "tbsp") return true;
   const nm = String(it.name || it.t || "");
   if (/(^|[^а-яёa-z])соль/i.test(nm)) return true;
-  if (/^(paprika|перец|паприка)(\s|$)/i.test(nm) && !/(молот|копч|суш|mlet|uzen|suš|приправ)/i.test(nm)) return false;
+  if (/^(paprika|перец|паприка)(\s|$)/i.test(nm) && !/(молот|копч|суш|mlet|uzen|suš|приправ|сладк|sladk|дымн)/i.test(nm)) return false;
   return SPICE_RE.test(nm);
 }
 function smartAmtLine(it){
@@ -5700,7 +5700,7 @@ const PIECE_GRAMS = [
   [/мандарин|mandarink/i, 80],
   [/авокадо|avokád|avokad|avocado/i, 200],
   [/свёкл|свекл|cvikla|beet/i, 150],
-  [/цветн.*капуст|kvetak|cauliflower/i, 600],
+  [/цветн.*капуст|květák|kvetak|cauliflower/i, 600],
   [/брокколи|brokolic|broccoli/i, 400],
   [/капуст|kapust|zelí|cabbage/i, 800],
   [/шампиньон|žampion|zampion|mushroom|гриб/i, 25],
@@ -6621,7 +6621,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-d";
+const WALL_VER = "2026-12-28-e";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
