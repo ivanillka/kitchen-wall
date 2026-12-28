@@ -395,7 +395,25 @@ def process_admin(args: argparse.Namespace) -> int:
         dirty = True
     if dirty and not args.dry_run:
         try:
-            ssh_upload_json(args.ssh_host, "/config/www/kitchen/recipe_admin.json", rows)
+            # re-read the file and merge by id: rows queued by the webhook while this run was working
+            # must not be overwritten (race lost a queued edit once)
+            fresh = fetch_json(args.www, "recipe_admin.json")
+            merged: list[dict] = []
+            seen: set[str] = set()
+            if isinstance(fresh, list):
+                done_by_id = {str(x.get("id")): x for x in rows if isinstance(x, dict)}
+                for x in fresh:
+                    if not isinstance(x, dict):
+                        continue
+                    iid = str(x.get("id"))
+                    seen.add(iid)
+                    if x.get("status") == "queued" and iid in done_by_id and done_by_id[iid].get("status") != "queued":
+                        x = done_by_id[iid]
+                    merged.append(x)
+            for x in rows:
+                if isinstance(x, dict) and str(x.get("id")) not in seen:
+                    merged.append(x)
+            ssh_upload_json(args.ssh_host, "/config/www/kitchen/recipe_admin.json", merged[-60:])
         except Exception as exc:  # noqa: BLE001
             print("cannot save recipe_admin.json:", exc)
             rc = 1
