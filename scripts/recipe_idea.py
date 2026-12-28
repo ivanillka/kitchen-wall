@@ -239,29 +239,62 @@ def wish_matches(rec: dict, wish: str) -> bool:
     return True
 
 
-def pick_from_library(wish: str, stock: list[dict]) -> dict | None:
+def wish_matches_loose(rec: dict, wish: str) -> bool:
+    """Fallback for a wish that names a product (brand words, "что приготовить из X"): any recipe
+    ingredient or title word matching ANY wish word counts."""
+    words = wish_words(wish)
+    if not words:
+        return True
+    hay = tokens(" ".join([str(rec.get("t", ""))] + [str(x[0]) for x in (rec.get("i") or []) if x and x[0]]))
+    stems = [stem(w) for w in hay]
+    for w in words:
+        for h in stems:
+            if h == w or (len(h) >= 4 and len(w) >= 4 and (h.startswith(w) or w.startswith(h))):
+                return True
+    return False
+
+
+def pick_from_library(wish: str, stock: list[dict], exclude: list[str] | None = None) -> dict | None:
+    """Best library recipe for the wish. Recipes named in `exclude` (recently shown ideas) are skipped
+    first; when nothing is left the wish is retried with a looser match, and only then a repeat wins."""
     wish_n = norm(wish)
     rescue = wish_n in {norm(w) for w in RESCUE_WISHES}
     if rescue:
         wish = ""
-    best = None
-    for rec in load_recipes():
-        if wish and not wish_matches(rec, wish):
-            continue
-        sc = score_recipe(rec, stock)
-        # normal rule: 80 % coverage; rescue rule: a recipe that uses an expiring product with at
-        # most one missing item also qualifies (e.g. milk turning into tvorog/cheese needs an acid)
-        ok_normal = sc["coverage"] >= COVERAGE_MIN
-        ok_rescue = bool(sc["expiring"]) and sc["coverage"] >= 0.5 and len(sc["missing"]) <= 1
-        if not (ok_normal or ok_rescue):
-            continue
-        rank = sc["coverage"] * 100 + len(sc["expiring"]) * (14 if rescue else 6)
-        if rescue and sc.get("primary_expiring"):
-            rank += 15  # the expiring product is the main ingredient: a real rescue recipe (milk -> tvorog)
-        if best is None or rank > best["rank"]:
+    ex = {norm(t) for t in (exclude or []) if str(t or "").strip()}
+
+    def collect(matcher):
+        out = []
+        for rec in load_recipes():
+            if wish and not matcher(rec, wish):
+                continue
+            sc = score_recipe(rec, stock)
+            ok_normal = sc["coverage"] >= COVERAGE_MIN
+            ok_rescue = bool(sc["expiring"]) and sc["coverage"] >= 0.5 and len(sc["missing"]) <= 1
+            if not (ok_normal or ok_rescue):
+                continue
+            rank = sc["coverage"] * 100 + len(sc["expiring"]) * (14 if rescue else 6)
+            if rescue and sc.get("primary_expiring"):
+                rank += 15  # the expiring product is the main ingredient: a real rescue recipe (milk -> tvorog)
             sc["rank"] = rank
             sc["rescue"] = rescue
-            best = sc
+            out.append(sc)
+        out.sort(key=lambda x: -x["rank"])
+        return out
+
+    def pick(cands):
+        for sc in cands:
+            if not ex or norm(str(sc["rec"].get("t", ""))) not in ex:
+                return sc
+        return None
+
+    cands = collect(wish_matches)
+    best = pick(cands)
+    if best is None and wish:
+        cands = collect(wish_matches_loose)
+        best = pick(cands)
+    # everything left was already shown: return None so cmd_new falls back to an LLM idea instead of
+    # repeating the same recipe (Ivan: "Другой вариант" must give another dish)
     return best
 
 
@@ -519,7 +552,7 @@ def cmd_new(wish: str) -> int:
         print("В запасе пусто — не из чего выбирать.")
         return 1
     history = load_history()
-    best = pick_from_library(wish, stock) if not os.environ.get("KITCHEN_FORCE_GEN") else None
+    best = pick_from_library(wish, stock, exclude=history[-12:]) if not os.environ.get("KITCHEN_FORCE_GEN") else None
     if best:
         rec = best["rec"]
         idea = {
@@ -535,6 +568,10 @@ def cmd_new(wish: str) -> int:
                           "tm": rec.get("tm"), "servings": rec.get("s")},
         }
         save_idea(idea)
+        titles = load_history()
+        if rec.get("t"):
+            titles.append(str(rec.get("t")))
+            save_history(titles)
         print(idea_line(idea)[:230])
         return 0
     if os.environ.get("KITCHEN_NO_LLM"):
