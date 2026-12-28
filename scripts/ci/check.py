@@ -945,6 +945,28 @@ def check_wall_smart_actions() -> list[str]:
     return errors
 
 
+def check_design_system() -> list[str]:
+    """Stitch Kitchen Wall design tokens: local Manrope fonts, editorial palette, no remote fonts."""
+    errors: list[str] = []
+    ui = (WWW / "ui.css").read_text(encoding="utf-8")
+    for needle in ("font-family:'Manrope'", 'fonts/manrope-600-cyrillic.woff2', '--font:"Manrope"',
+                   "--on-primary:#003062", "--bg:#111318"):
+        if needle not in ui:
+            errors.append(f"www/ui.css: {needle} missing (design system fonts/tokens)")
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("editorial design pass", "--surface:#1E2025", "--primary:#A8C8FF", "--fresh:#45DFA4"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (design system tokens)")
+    fonts = sorted((WWW / "fonts").glob("manrope-*.woff2")) if (WWW / "fonts").is_dir() else []
+    if len(fonts) < 12:
+        errors.append(f"www/fonts: expected 12 manrope woff2 files, found {len(fonts)}")
+    for f in list(WWW.glob("*.html")) + list(WWW.glob("*.css")):
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        if "fonts.gstatic.com" in txt or "fonts.googleapis.com" in txt:
+            errors.append(f"{f.name}: remote Google Fonts URL (fonts must be served locally)")
+    return errors
+
+
 def check_scan_flow() -> list[str]:
     """Scanner decision card: in-stock actions, redate webhook, back-to-wall idle return."""
     errors: list[str] = []
@@ -1711,7 +1733,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-28-f"),
+        ("wall.html", "icons.js?v=2026-12-28-g"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1789,8 +1811,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-28-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-f")
+    if 'const WALL_VER = "2026-12-28-g"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-g")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1879,8 +1901,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-28-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-f (smart notices)")
+    if 'const WALL_VER = "2026-12-28-g"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-g (smart notices)")
     return errors
 
 
@@ -1935,8 +1957,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-28-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-f (routine layer)")
+    if 'const WALL_VER = "2026-12-28-g"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-g (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -1954,9 +1976,9 @@ def check_unified_style() -> list[str]:
         errors.append("www/ui.css missing")
     else:
         ui_text = ui.read_text(encoding="utf-8")
-        if "--accent:#3b82f6" not in ui_text.replace(" ", ""):
-            if "--accent:" not in ui_text or "#3b82f6" not in ui_text:
-                errors.append("www/ui.css: --accent:#3b82f6 missing")
+        if "--accent:#A8C8FF" not in ui_text.replace(" ", ""):
+            if "--accent:" not in ui_text or "#A8C8FF" not in ui_text:
+                errors.append("www/ui.css: --accent:#A8C8FF missing")
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
     for bad in ("Iowan", "--serif", 'id: "paper"'):
         if bad in wall:
@@ -2227,6 +2249,7 @@ CHECKS = [
     ("cook-precook", check_cook_precook),
     ("match-flags", check_match_flags),
     ("wall-smart-actions", check_wall_smart_actions),
+    ("design-system", check_design_system),
     ("wall-camera-box", check_wall_camera_box),
     ("openclaw-vision", check_openclaw_vision),
     ("shop-tags", check_shop_tags),
