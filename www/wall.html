@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-c">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-c">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-c">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-d">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-d">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-d">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1442,7 +1442,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-c"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-d"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1508,7 +1508,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-c"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-d"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1878,9 +1878,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-c"></script>
-<script src="fx.js?v=2026-12-28-c"></script>
-<script src="icons.js?v=2026-12-28-c"></script>
+<script src="mascot.js?v=2026-12-28-d"></script>
+<script src="fx.js?v=2026-12-28-d"></script>
+<script src="icons.js?v=2026-12-28-d"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1947,10 +1947,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-c", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-d", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-c", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-d", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4576,9 +4576,51 @@ function stockBarcodeFor(it){
   if (p && p.b && p.b[0]) return String(p.b[0]);
   return "";
 }
+const SPICE_RE = new RegExp([
+  "sůl", "sul",
+  "перец черн", "перец бел", "перец молот", "перец горош", "чёрный перец", "черный перец", "чёрный молотый",
+  "černý pepř", "cerny pepr", "bílý pepř", "bily pepr", "mletý pepř",
+  "паприка сладк", "паприка копч", "паприка молот", "сладкая паприка", "копчёная паприка", "молотая паприка", "паприка дымн",
+  "sladká paprika", "sladka paprika", "uzená paprika", "mletá paprika",
+  "тмин", "kmín", "kmin",
+  "майоран", "majorán", "majoran",
+  "орегано", "oregano",
+  "базилик суш", "сушёный базилик", "сушеный базилик", "bazalka suš",
+  "тимьян", "tymian", "tymián", "чабрец", "chabrec",
+  "розмарин", "rozmarýn", "rozmaryn",
+  "лавров", "bobkov",
+  "карри", "kari", "curry",
+  "куркум", "kurkum", "turmeric",
+  "кориандр", "koriandr", "coriander",
+  "мускат", "muškát", "muskát", "nutmeg",
+  "чили", "chilli", "chili",
+  "приправ", "специ", "koření", "koreni", "seasoning", "spice",
+  "горчиц", "hořčic", "horcic", "mustard",
+  "хрен", "křen", "kren",
+  "ванил", "vanilk", "vanilla",
+  "кориц", "skořic", "skoric", "cinnamon",
+  "гвоздик", "hřebíč", "hrebicek",
+  "анис", "anýz", "anyz",
+  "зира", "сумах", "хмели", "аджик", "шафран", "saffron",
+  "knorr", "бульон", "vývar", "vyvar", "bouillon",
+  "granulovan", "кунжут", "sesam"
+].join("|"), "i");
+function isSpiceItem(it){
+  if (!it) return false;
+  const u = cookUnitNorm(it.u || "");
+  if (u === "tsp" || u === "tbsp") return true;
+  const nm = String(it.name || it.t || "");
+  if (/(^|[^а-яёa-z])соль/i.test(nm)) return true;
+  if (/^(paprika|перец|паприка)(\s|$)/i.test(nm) && !/(молот|копч|суш|mlet|uzen|suš|приправ)/i.test(nm)) return false;
+  return SPICE_RE.test(nm);
+}
 function smartAmtLine(it){
-  const amt = it.a != null ? (Number(it.a) % 1 === 0 ? Number(it.a) : Number(it.a).toFixed(1)) + " " + (it.u || "") : "";
-  let line = amt.trim();
+  let line = "";
+  if (isSpiceItem(it)) line = (Number(it.a) > 0 ? "есть" : "нет");
+  else {
+    const amt = it.a != null ? (Number(it.a) % 1 === 0 ? Number(it.a) : Number(it.a).toFixed(1)) + " " + (it.u || "") : "";
+    line = amt.trim();
+  }
   if (it.due) line = (line ? line + " · " : "") + "до " + fmtDueChip(it.due);
   return line;
 }
@@ -5636,6 +5678,44 @@ function cookParseIngQty(ing){
   }
   return null;
 }
+const PIECE_GRAMS = [
+  [/kolb|klob|салям|salami|salam|паренк|párek|parek|шпик|špek|spek|бекон|bacon|šunk|шунка|prosciutto|jamon|jamón/i, 80],
+  [/сосис|sausag|klobás|vuřt/i, 80],
+  [/яйц|vejce|egg/i, 55],
+  [/лимон|citron|lemon/i, 90],
+  [/лайм|lime|limet/i, 70],
+  [/лук|cibule|onion/i, 100],
+  [/чеснок|česnek|cesnek|garlic/i, 5],
+  [/огурец|okurk|cucumber/i, 100],
+  [/помидор|rajč|rajce|tomat/i, 120],
+  [/картоф|brambor|potato/i, 150],
+  [/морков|mrkev|carrot/i, 80],
+  [/перец|paprik/i, 150],
+  [/кабач|cuket|zucchini/i, 250],
+  [/баклаж|lilek|eggplant|aubergine/i, 300],
+  [/яблок|jablk|apple/i, 180],
+  [/груш|hrusk|pear/i, 180],
+  [/банан|banan/i, 120],
+  [/апельсин|pomeranč|pomeranc|orange/i, 180],
+  [/мандарин|mandarink/i, 80],
+  [/авокадо|avokád|avokad|avocado/i, 200],
+  [/свёкл|свекл|cvikla|beet/i, 150],
+  [/цветн.*капуст|kvetak|cauliflower/i, 600],
+  [/брокколи|brokolic|broccoli/i, 400],
+  [/капуст|kapust|zelí|cabbage/i, 800],
+  [/шампиньон|žampion|zampion|mushroom|гриб/i, 25],
+  [/киви|kiwi/i, 90]
+];
+function pieceGramsFor(name){
+  const n = String(name || "").toLowerCase();
+  for (let i = 0; i < PIECE_GRAMS.length; i++){ if (PIECE_GRAMS[i][0].test(n)) return PIECE_GRAMS[i][1]; }
+  return 0;
+}
+function cookIsSpiceIng(ing, prod, unit){
+  const nm = String((prod && prod.name) || (ing && ing[0]) || "");
+  if (isSpiceItem({ name: nm, u: unit || "" })) return true;
+  return isSpiceItem({ name: String((ing && ing[0]) || ""), u: "" });
+}
 function cookUnitNorm(u){
   const s = String(u || "").trim().toLowerCase().replace(/\s+/g, "");
   if (!s) return "";
@@ -5675,6 +5755,18 @@ function cookConsumePlan(ing, prod){
       if (cookUnitNorm(pu) === "pcs") amt = Math.max(1, Math.ceil(amt - 1e-9));
       return { amount: Math.round(amt * 1000) / 1000, unit: cookUnitLabel(pu || ru) };
     }
+    const ruN = cookUnitNorm(ru), puN = cookUnitNorm(pu);
+    const per = prod ? pieceGramsFor(prod.name) : 0;
+    if (per && (ruN === "g" || ruN === "kg") && (puN === "pcs" || puN === "")){
+      const grams = ruN === "kg" ? qty * 1000 : qty;
+      const pcs = Math.max(1, Math.round(grams / per));
+      return { amount: pcs, unit: cookUnitLabel(pu || "шт"), note: "≈ " + Math.round(grams) + " г" };
+    }
+    if (per && ruN === "pcs" && (puN === "g" || puN === "kg" || puN === "ml" || puN === "l")){
+      const grams = qty * per;
+      const back = cookConvertQty(grams, "g", pu || "g");
+      return { amount: Math.round((back != null ? back : grams) * 1000) / 1000, unit: cookUnitLabel(pu || "г"), note: "≈ " + qty + " шт" };
+    }
     if (bulk) return { amount: qty, unit: cookUnitLabel(ru || pu || "г") };
     return { amount: 1, unit: cookUnitLabel(pu || "шт"), note: "в рецепте " + qty + " " + cookUnitLabel(ru) };
   }
@@ -5688,6 +5780,7 @@ function cookRecLabel(ing, prod, inStock){
   if (prod && inStock){
     if (/спец|spice|соль|перец|приправ/.test(low)) return "";
     const plan = cookConsumePlan(ing, prod);
+    if (plan.note && plan.note.indexOf("≈") === 0) return "совет: списать " + plan.amount + " " + plan.unit + " (" + plan.note + ")";
     if (plan.note) return "совет: списать ? (" + plan.note + ")";
     return "совет: списать " + plan.amount + " " + plan.unit;
   }
@@ -5729,54 +5822,30 @@ async function openCookReview(){
     const prod = cookCatalogProduct(match);
     const st = prod ? cookStockEntry(prod.name, prod.id) : null;
     const inStock = !!(st && st.a > 0);
+    const su = (st && st.u) || (prod && prod.u) || "";
+    const spiceRow = prod ? cookIsSpiceIng(ing, prod, su) : false;
     const row = el("div", "cr-row");
     row.dataset.idx = String(idx);
     const shortName = iname.length > 42 ? iname.slice(0, 40) + "…" : iname;
     row.appendChild(el("div", "cr-name", esc(shortName) + esc(cookIngSuggest(ing))));
     const chips = el("div", "cr-chips");
     if (prod){
-      const u = (st && st.u) || prod.u || "шт";
-      const chipTxt = inStock ? ("→ " + prod.name + " · в запасе " + st.a + " " + u) : ("→ " + prod.name + " · нет в запасе");
+      const u = su || "шт";
+      const chipTxt = inStock
+        ? (spiceRow ? ("→ " + prod.name + " · есть") : ("→ " + prod.name + " · в запасе " + st.a + " " + u))
+        : ("→ " + prod.name + " · нет в запасе");
       chips.appendChild(el("span", "ui-chip" + (inStock ? " ok" : " warn"), esc(chipTxt)));
     } else {
       chips.appendChild(el("span", "ui-chip", "нет в справочнике"));
     }
-    const rec = cookRecLabel(ing, prod, inStock);
+    const rec = spiceRow ? (inStock ? "совет: по вкусу" : "") : cookRecLabel(ing, prod, inStock);
     if (rec) chips.appendChild(el("span", "ui-chip accent-soft", esc(rec)));
     row.appendChild(chips);
     const acts = el("div", "cr-acts");
     if (prod && inStock){
       const bc = (prod.b && prod.b[0]) || "";
       const bulk = productKind(prod) === "bulk";
-      const plan = cookConsumePlan(ing, prod);
-      const cu = plan.unit || "";
-      row._consume = { barcode: bc, name: prod.name, amount: plan.amount, unit: cu };
       const mk = (label, fn) => { const b = el("button", "", esc(label)); b.type = "button"; b.onclick = fn; return b; };
-      const eatLbl = "🍽 −" + plan.amount + (cu ? " " + cu : "");
-      const eatBtn = mk(eatLbl, () => cookReviewAction(row, () =>
-        fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ barcode: bc, name: prod.name, amount: row._consume.amount }) })));
-      acts.appendChild(eatBtn);
-      acts.appendChild(mk("✏ кол-во", () => {
-        let ed = row.querySelector(".cr-qty");
-        if (ed){ const inp = ed.querySelector("input"); try{ inp.focus(); inp.select(); }catch(e){} return; }
-        ed = el("div", "cr-inv cr-qty");
-        const inp = el("input", "ui-field"); inp.type = "number"; inp.min = "0"; inp.step = "any";
-        inp.value = String(row._consume.amount);
-        const apply = () => {
-          const val = parseFloat(String(inp.value).replace(",", "."));
-          if (!isFinite(val) || val < 0) return;
-          row._consume.amount = Math.round(val * 1000) / 1000;
-          eatBtn.textContent = "🍽 −" + row._consume.amount + (cu ? " " + cu : "");
-          ed.remove();
-        };
-        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter"){ ev.preventDefault(); apply(); } });
-        ed.appendChild(inp);
-        if (cu) ed.appendChild(el("span", "", cu));
-        ed.appendChild(mk("✓", apply));
-        row.appendChild(ed);
-        try{ inp.focus(); inp.select(); }catch(e){}
-      }));
       const invBtn = mk("✏ остаток", () => {
         let inv = row.querySelector(".cr-inv");
         if (!inv){
@@ -5793,13 +5862,47 @@ async function openCookReview(){
           row.appendChild(inv);
         }
       });
-      acts.appendChild(invBtn);
-      if (!bulk){
-        acts.appendChild(mk("📂 открыл", () => cookReviewAction(row, () =>
-          fetch(COOK_WH_OPEN, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ barcode: bc, name: prod.name, amount: 1 }) }))));
+      if (spiceRow){
+        acts.appendChild(mk("✓ использовано", () => cookReviewAction(row, () => Promise.resolve({ ok: true }))));
+        acts.appendChild(invBtn);
+        acts.appendChild(mk("пропустить", () => cookReviewSkip(row)));
+      } else {
+        const plan = cookConsumePlan(ing, prod);
+        const cu = plan.unit || "";
+        row._consume = { barcode: bc, name: prod.name, amount: plan.amount, unit: cu };
+        const eatLbl = "🍽 −" + plan.amount + (cu ? " " + cu : "");
+        const eatBtn = mk(eatLbl, () => cookReviewAction(row, () =>
+          fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ barcode: bc, name: prod.name, amount: row._consume.amount }) })));
+        acts.appendChild(eatBtn);
+        acts.appendChild(mk("✏ кол-во", () => {
+          let ed = row.querySelector(".cr-qty");
+          if (ed){ const inp = ed.querySelector("input"); try{ inp.focus(); inp.select(); }catch(e){} return; }
+          ed = el("div", "cr-inv cr-qty");
+          const inp = el("input", "ui-field"); inp.type = "number"; inp.min = "0"; inp.step = "any";
+          inp.value = String(row._consume.amount);
+          const apply = () => {
+            const val = parseFloat(String(inp.value).replace(",", "."));
+            if (!isFinite(val) || val < 0) return;
+            row._consume.amount = Math.round(val * 1000) / 1000;
+            eatBtn.textContent = "🍽 −" + row._consume.amount + (cu ? " " + cu : "");
+            ed.remove();
+          };
+          inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter"){ ev.preventDefault(); apply(); } });
+          ed.appendChild(inp);
+          if (cu) ed.appendChild(el("span", "", cu));
+          ed.appendChild(mk("✓", apply));
+          row.appendChild(ed);
+          try{ inp.focus(); inp.select(); }catch(e){}
+        }));
+        acts.appendChild(invBtn);
+        if (!bulk){
+          acts.appendChild(mk("📂 открыл", () => cookReviewAction(row, () =>
+            fetch(COOK_WH_OPEN, { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ barcode: bc, name: prod.name, amount: 1 }) }))));
+        }
+        acts.appendChild(mk("пропустить", () => cookReviewSkip(row)));
       }
-      acts.appendChild(mk("пропустить", () => cookReviewSkip(row)));
     } else {
       acts.appendChild((() => { const b = el("button", "", "пропустить"); b.type = "button"; b.onclick = () => cookReviewSkip(row); return b; })());
     }
@@ -6518,7 +6621,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-c";
+const WALL_VER = "2026-12-28-d";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
