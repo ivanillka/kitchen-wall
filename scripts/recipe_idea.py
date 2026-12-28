@@ -153,6 +153,9 @@ def load_recipes() -> list[dict]:
     return [r for r in rows if isinstance(r, dict) and r.get("t")] if isinstance(rows, list) else []
 
 
+HISTORY_MAX = 50
+
+
 def load_history() -> list[str]:
     h = load_json(HISTORY_OUT, {})
     titles = h.get("titles") if isinstance(h, dict) else None
@@ -161,7 +164,7 @@ def load_history() -> list[str]:
 
 def save_history(titles: list[str]) -> None:
     try:
-        HISTORY_OUT.write_text(json.dumps({"titles": titles[-200:]}, ensure_ascii=False), encoding="utf-8")
+        HISTORY_OUT.write_text(json.dumps({"titles": titles[-HISTORY_MAX:]}, ensure_ascii=False), encoding="utf-8")
     except Exception:  # noqa: BLE001
         pass
 
