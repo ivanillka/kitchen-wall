@@ -164,30 +164,47 @@ def recipe_in_www(www: str, title: str) -> bool:
         return False
 
 
-def build_recipe_note(fields: dict, old: dict) -> str:
-    """Rewrite a vault recipe note from the editor fields (title, servings, cuisine, ingredients, steps)."""
+def _fm_blocks(raw: str) -> list[tuple[str, list[str]]]:
+    """Split a YAML front matter block (without the --- fences) into (key, raw lines) blocks."""
+    blocks: list[tuple[str, list[str]]] = []
+    for line in raw.splitlines():
+        if line[:1] not in ("", " ", "\t", "-") and ":" in line:
+            blocks.append((line.split(":", 1)[0].strip(), [line]))
+        elif blocks:
+            blocks[-1][1].append(line)
+    return blocks
+
+
+def _split_sections(body: str) -> tuple[str, list[tuple[str, list[str]]]]:
+    """Split a note body into the intro (title + prose before the first ##) and its ## sections."""
+    lines = body.splitlines()
+    intro: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    for line in lines:
+        if re.match(r"^##\s+", line):
+            sections.append((line, []))
+        elif sections:
+            sections[-1][1].append(line)
+        else:
+            intro.append(line)
+    return "\n".join(intro).strip(), sections
+
+
+def build_recipe_note(fields: dict, old: dict, old_text: str = "") -> str:
+    """Rewrite a vault recipe note from the editor fields while keeping the author's prose.
+
+    Front matter keys (aliases, course, difficulty, source, created ...) survive; servings / cuisine /
+    updated / ingredients are refreshed. Ingredient and method sections are regenerated from the form;
+    all other sections (Цель, Chef's Note, Заметки ...) and non-parsed ingredient lines (mарля, груз)
+    are preserved verbatim.
+    """
+    import obsidian_recipes as orp
     title = str(fields.get("title") or old.get("t") or "").strip()
     servings = str(fields.get("servings") or old.get("s") or "").strip() or "2"
     cuisine = str(fields.get("cuisine") or old.get("cu") or "").strip()
-    tm = old.get("tm") or {}
-    tags = []
-    raw_tags = fields.get("tags") if isinstance(fields.get("tags"), list) else (old.get("tg") or [])
-    for t in raw_tags:
-        t = str(t).strip()
-        if t and t.lower() not in ("recipe", "recipes", "рецепт") and t not in tags:
-            tags.append(t)
-    lines = ["---", "type: recipe", f"servings: {servings}"]
-    if cuisine:
-        lines.append(f"cuisine: {cuisine}")
-    if tags:
-        lines.append("tags:")
-        lines += [f"- {t}" for t in tags]
-    for key, fm_key in (("prep", "prep_time"), ("cook", "cook_time"), ("total", "total_time")):
-        val = str(fields.get(fm_key) or tm.get(key) or "").strip()
-        if val:
-            lines.append(f"{fm_key}: {val}")
-    lines.append("status: ✅ проверено")
-    lines += ["---", "", f"# {title}", "", "## Ингредиенты", ""]
+    # --- ingredient bullets from the form ---
+    ing_lines: list[str] = []
+    names_for_fm: list[str] = []
     for row in fields.get("ingredients") or []:
         if isinstance(row, dict):
             name, amt, unit = row.get("name"), row.get("amount"), row.get("unit")
@@ -198,6 +215,7 @@ def build_recipe_note(fields: dict, old: dict) -> str:
         name = str(name or "").strip()
         if not name:
             continue
+        names_for_fm.append(name)
         amt = str(amt or "").strip()
         unit = str(unit or "").strip()
         unit_disp = UNIT_DISPLAY.get(unit, unit)
@@ -211,18 +229,87 @@ def build_recipe_note(fields: dict, old: dict) -> str:
             qty = "по вкусу" if opt else ""
         safe = name.replace("|", " ").strip()
         link = f"[[{safe}|{safe.lower()}]]"
-        line = f"- {link}" + (f" \u2013 {qty}" if qty else "") + (" (по желанию)" if opt else "")
-        lines.append(line)
-    lines += ["", "## Приготовление", ""]
+        ing_lines.append(f"- {link}" + (f" \u2013 {qty}" if qty else "") + (" (по желанию)" if opt else ""))
+    step_lines: list[str] = []
     n = 0
     for st in fields.get("steps") or []:
         st = str(st or "").strip()
         if not st:
             continue
         n += 1
-        lines.append(f"{n}. {st}")
-    lines.append("")
-    return "\n".join(lines)
+        step_lines.append(f"{n}. {st}")
+
+    # --- old note: front matter, intro, sections ---
+    old_text = old_text or ""
+    fm_raw, body = "", old_text
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", old_text, re.S)
+    if m:
+        fm_raw, body = m.group(1), m.group(2)
+    intro, sections = _split_sections(body)
+    # drop the old H1 from the intro (title is rewritten); keep prose/blockquotes
+    intro_lines = [ln for ln in intro.splitlines() if not re.match(r"^#\s+", ln)]
+    intro_txt = "\n".join(intro_lines).strip()
+
+    kind_ing = lambda h: bool(re.match(r"^##\s+(Ингредиенты|Ingredients)", h, re.I))
+    kind_method = lambda h: bool(re.match(r"^##\s+(Приготовление|Способ приготовления|Технология|Метод|Method|Instructions|Preparation)", h, re.I))
+    old_ing_extra: list[str] = []
+    preserved: list[tuple[str, str]] = []
+    for head, blines in sections:
+        if kind_ing(head):
+            low_names = [nm.lower() for nm in names_for_fm]
+            for ln in blines:
+                s2 = ln.strip()
+                if not s2:
+                    continue
+                if s2.startswith("-") or s2.startswith("*"):
+                    low = s2.lower()
+                    if not any(nm and nm in low for nm in low_names):
+                        old_ing_extra.append(s2)  # technical extras (марля, груз ...) survive the edit
+                elif s2.startswith("**") and not s2.endswith(":"):
+                    pass  # group subheadings are dropped
+            continue
+        if kind_method(head):
+            continue
+        preserved.append((head, "\n".join(blines).strip("\n")))
+
+    # --- front matter: keep unknown keys, refresh the managed ones ---
+    keep_blocks: list[str] = []
+    today = time.strftime("%Y-%m-%d")
+    managed = {"servings", "cuisine", "updated", "ingredients"}
+    for key, blines in _fm_blocks(fm_raw):
+        if key in managed:
+            continue
+        keep_blocks.append("\n".join(blines).rstrip())
+    head_fm = ["---", "type: recipe"]
+    for blk in keep_blocks:
+        if blk.startswith("type:"):
+            continue
+        head_fm.append(blk)
+    head_fm.append(f"servings: {servings}")
+    if cuisine:
+        head_fm.append(f"cuisine: {cuisine}")
+    if names_for_fm:
+        head_fm.append("ingredients:")
+        head_fm += [f'  - "[[{nm.capitalize() if nm.islower() else nm}]]"' for nm in names_for_fm]
+    if not re.search(r"^status:", fm_raw, re.M):
+        head_fm.append("status: ✅ проверено")
+    if re.search(r"^updated:", fm_raw, re.M):
+        head_fm.append(f"updated: {today}")
+    head_fm.append("---")
+
+    out: list[str] = ["\n".join(head_fm), "", f"# {title}", ""]
+    if intro_txt:
+        out += [intro_txt, ""]
+    out += ["## Ингредиенты", ""] + ing_lines
+    if old_ing_extra:
+        out += [""] + old_ing_extra
+    out += ["", "## Приготовление", ""] + step_lines
+    for head, blines in preserved:
+        out += ["", head, ""]
+        if blines:
+            out += [blines]
+    out.append("")
+    return "\n".join(out)
 
 
 def ssh_upload_json(ssh_host: str, remote_path: str, data) -> None:
@@ -281,7 +368,7 @@ def process_admin(args: argparse.Namespace) -> int:
             if args.dry_run:
                 print("would edit", note_path)
                 continue
-            text = build_recipe_note(fields, old)
+            text = build_recipe_note(fields, old, note_path.read_text(encoding="utf-8") if note_path.is_file() else "")
             new_title = str(fields.get("title") or old.get("t") or "").strip() or str(old.get("t"))
             dest = vault / (safe_filename(new_title) + ".md")
             dest.write_text(text, encoding="utf-8")
