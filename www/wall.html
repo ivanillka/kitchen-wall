@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-l">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-l">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-l">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-m">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-m">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-m">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1495,7 +1495,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-l"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-m"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1561,7 +1561,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-l"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-m"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1932,9 +1932,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-l"></script>
-<script src="fx.js?v=2026-12-28-l"></script>
-<script src="icons.js?v=2026-12-28-l"></script>
+<script src="mascot.js?v=2026-12-28-m"></script>
+<script src="fx.js?v=2026-12-28-m"></script>
+<script src="icons.js?v=2026-12-28-m"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2001,10 +2001,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-l", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-m", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-l", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-m", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4889,6 +4889,16 @@ function renderSmartList(){
 }
 let _sheetKind = "expire";
 let _sheetAmt = 1;
+function sheetAmtNow(){
+  const inp = $("#expireAmtVal");
+  if (inp){
+    const v = parseFloat(String(inp.value).replace(",", "."));
+    const it = _expireSheetItem;
+    const max = it ? Math.round((Number(it.a) || 1) * 1000) / 1000 : v;
+    if (isFinite(v) && v > 0) _sheetAmt = Math.min(max, Math.max(0.01, Math.round(v * 1000) / 1000));
+  }
+  return _sheetAmt;
+}
 function openExpireSheet(it){
   _expireSheetItem = it; _sheetKind = "expire";
   _sheetAmt = Math.max(0.01, Number(it.a) || 1);
@@ -4968,12 +4978,12 @@ function renderSmartSheet(){
   if (kind === "expire") {
     addBtn("✓ Использовано", "sage", async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
-      try { await expireStockAction(TAKE_WH_CONSUME, it, _sheetAmt); if (window.Routine && Routine.log) Routine.log("used"); toast("Использовано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
+      try { await expireStockAction(TAKE_WH_CONSUME, it, sheetAmtNow()); if (window.Routine && Routine.log) Routine.log("used"); toast("Использовано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
       catch(e){ toast(String(e.message || e)); b.disabled = false; }
     }, "expireUsed");
     addBtn("🗑 Выброшено", "red", async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
-      try { await expireStockAction(EXPIRE_WH_SPOIL, it, _sheetAmt); if (window.Routine && Routine.log) Routine.log("thrown"); toast("Списано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
+      try { await expireStockAction(EXPIRE_WH_SPOIL, it, sheetAmtNow()); if (window.Routine && Routine.log) Routine.log("thrown"); toast("Списано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
       catch(e){ toast(String(e.message || e)); b.disabled = false; }
     }, "expireThrown");
     addBtn("🛒 В список покупок", "blue", () => {
@@ -6702,7 +6712,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-l";
+const WALL_VER = "2026-12-28-m";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
