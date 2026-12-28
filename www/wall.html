@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-f">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-f">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-f">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-g">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-g">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-g">
 <style>
   :root{
-    --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
-    --line:#262b33; --txt:#e8eaed; --mut:#9aa3ae; --dim:#868f9c;
-    --amber:#fbbf24; --green:#34d399; --red:#f87171; --blue:#60a5fa; --violet:#a78bfa;
-    --r:12px; --accent:#3b82f6; --accent2:#2563eb; --accent-btn:#2563eb; --accent-ts:rgba(59,130,246,.14);
-    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
+    --line:#2C3039; --txt:#E2E2E9; --mut:#C3C6D1; --dim:#8D919B;
+    --amber:#FFB95F; --green:#45DFA4; --red:#FFB3AD; --blue:#A8C8FF; --violet:#B8A6FF;
+    --r:12px; --accent:#A8C8FF; --accent2:#7AA2E3; --accent-btn:#A8C8FF; --accent-ts:rgba(168,200,255,.14); --on-primary:#003062;
+    --ok:#45DFA4; --warn:#FFB95F; --bad:#FFB3AD;
     --fs-xs:11.5px; --fs-sm:12px; --fs:13px; --fs-md:14px; --fs-lg:17px; --fs-xl:24px;
     --sp-1:4px; --sp-2:6px; --sp-3:8px; --sp-4:10px; --sp-5:12px;
     --tap:44px; --tap-sm:36px; --chrome-top:52px; --chrome-nav:56px;
@@ -925,8 +925,8 @@
 
   /* ---------- calm style (kitchen + baby boards, shared chrome) ---------- */
   :root{
-    --bg:#0c0e11; --fg:#f1f3f6; --ct-mut:rgba(241,243,246,.56); --ct-dim:rgba(241,243,246,.34);
-    --ct-line:rgba(255,255,255,.07); --ct-chip:rgba(255,255,255,.07);
+    --bg:#111318; --fg:#E2E2E9; --ct-mut:rgba(226,226,233,.62); --ct-dim:rgba(226,226,233,.42);
+    --ct-line:#2C3039; --ct-chip:#1E2025;
     --chrome-top:64px; --chrome-nav:58px;
   }
   body{background:var(--bg); color:var(--fg);}
@@ -1363,6 +1363,51 @@
   /* drag guards: a finger drag must not drag the page, images or select text on the wall */
   html,body{overscroll-behavior:none; touch-action:manipulation; -webkit-touch-callout:none;}
   img,a{-webkit-user-drag:none; user-drag:none;}
+  /* ---------- editorial design pass (Stitch "Kitchen Wall" tokens) ---------- */
+  :root{
+    --surface-low:#1A1C21; --surface:#1E2025; --surface-high:#282A2F; --surface-highest:#33353A;
+    --surface-variant:#434750; --outline:#8D919B; --primary:#A8C8FF; --on-primary:#003062;
+    --primary-container:#7AA2E3; --fresh:#45DFA4; --on-fresh:#003825; --warning:#FFB95F; --error:#FFB3AD;
+  }
+  body{color:var(--fg); font-variant-numeric:tabular-nums;}
+  header#top .clock b{font-size:24px; font-weight:600; letter-spacing:-.4px;}
+  .brand .t{letter-spacing:.06em;}
+  header#top .pill{background:var(--surface-high); color:var(--fg);}
+  header#top .iconbtn{background:var(--surface-high);}
+  nav#nav button.on{background:rgba(168,200,255,.14); color:var(--primary);}
+  .ct-tile{border-color:var(--ct-line);}
+  #nowModule, #purchasesModule{background:var(--surface); border-color:var(--ct-line);}
+  #nowModule .nw-state{background:var(--surface-high); color:var(--ct-mut);}
+  #nowModule .nw-state.hot{background:#930013; color:#FFDAD7;}
+  #nowModule .nw-state.warm{background:#653E00; color:#FFDDB8;}
+  #nowModule .nw-state.blue{background:#3B4A62; color:#AAB9D6;}
+  #nowModule .nw-state.ok{background:#005137; color:#68FCBF;}
+  #nowModule .nw-btn{background:var(--surface-high); color:var(--fg);}
+  #nowModule .nw-btn.primary{background:var(--primary); color:var(--on-primary);}
+  #nowModule .nw-title{font-size:32px; font-weight:600; letter-spacing:-.4px;}
+  #nowModule .nw-q{background:var(--surface-high); color:var(--fg);}
+  #nowModule .nw-q.on{background:rgba(168,200,255,.16); color:var(--primary);}
+  #nowModule .nw-menu a{color:var(--primary);}
+  #nowModule .nw-cam{border-radius:16px; border-color:var(--line);}
+  #nowModule .nw-menu{border-top-color:var(--ct-line);}
+  .srow-tick{border-color:var(--surface-variant);}
+  .srow-pill.hot{background:#930013; color:#FFDAD7;}
+  .srow-pill.warn{background:#653E00; color:#FFDDB8;}
+  .srow-pill.buy{background:#3B4A62; color:#AAB9D6;}
+  .srow-pill.done-buy{background:#005137; color:#68FCBF;}
+  .srow-title{font-weight:600;}
+  #purchasesModule .k-shopadd input{background:var(--surface-low); border-color:var(--line);}
+  #purchasesModule .k-shopadd button{background:var(--primary); color:var(--on-primary); border:0;}
+  #expireSheet .expire-card{background:var(--surface); border-color:var(--line);}
+  #expireSheet .expire-act.sage{background:rgba(69,223,164,.12); border-color:rgba(69,223,164,.35); color:#68FCBF;}
+  #expireSheet .expire-act.red{background:rgba(255,179,173,.12); border-color:rgba(255,179,173,.35); color:#FFB3AD;}
+  #expireSheet .expire-act.blue{background:rgba(168,200,255,.12); border-color:rgba(168,200,255,.38); color:var(--primary);}
+  #expireSheet .expire-tip{background:rgba(69,223,164,.10); border-color:rgba(69,223,164,.28); color:var(--fg);}
+  .tpl-mode button.on{color:var(--on-primary);}
+  .k-shopadd button{color:var(--on-primary);}
+  .k-btn.solid{color:var(--on-primary);}
+  .shop-who-row .ui-chip.sel{color:var(--on-primary);}
+  .actbtn.primary{color:var(--on-primary);}
 </style>
 </head>
 <body>
@@ -1442,7 +1487,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-f"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-g"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1508,7 +1553,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-f"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-g"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1878,9 +1923,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-f"></script>
-<script src="fx.js?v=2026-12-28-f"></script>
-<script src="icons.js?v=2026-12-28-f"></script>
+<script src="mascot.js?v=2026-12-28-g"></script>
+<script src="fx.js?v=2026-12-28-g"></script>
+<script src="icons.js?v=2026-12-28-g"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1947,10 +1992,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-f", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-g", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-f", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-g", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -6621,7 +6666,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-f";
+const WALL_VER = "2026-12-28-g";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
