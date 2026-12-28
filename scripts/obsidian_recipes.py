@@ -45,6 +45,24 @@ UNIT_MAP = {
     "долька": "clove", "дольки": "clove", "лист": "leaf", "листа": "leaf",
 }
 
+CUISINE_MAP = {
+    "italian": "Italian", "italian (sicilian-style)": "Italian", "italian (sicilian)": "Italian", "итальянская": "Italian",
+    "french": "French", "французская": "French", "french / italian base": "French",
+    "french-russian": "Russian", "russian": "Russian", "czech": "Czech", "japanese": "Japanese", "israeli": "Israeli",
+    "middle eastern": "Middle Eastern", "levantine": "Middle Eastern", "mediterranean-style": "Mediterranean",
+    "international": "International", "fusion": "Fusion", "european": "European", "европейская": "European",
+    "универсальная": "Universal", "american": "American", "polish": "Polish", "portuguese": "Portuguese",
+    "german / austrian": "German", "mexican": "Mexican", "hungarian": "Hungarian", "indian": "Indian",
+    "турецкая": "Turkish", "turkish": "Turkish", "chinese": "Chinese", "spanish": "Spanish",
+    "ukrainian": "Ukrainian", "finnish": "Finnish", "asian": "Asian", "mediterranean": "Mediterranean",
+}
+CUISINE_TAG_MAP = {
+    "italian": "Italian", "french": "French", "russian": "Russian", "czech": "Czech", "japanese": "Japanese",
+    "israeli": "Israeli", "middle-eastern": "Middle Eastern", "mediterranean": "Mediterranean", "mexican": "Mexican",
+    "indian": "Indian", "polish": "Polish", "portuguese": "Portuguese", "american": "American", "german": "German",
+    "hungarian": "Hungarian", "turkish": "Turkish",
+}
+
 OPTIONAL_MARKERS = ("по вкусу", "по желанию", "для подачи", "для формы", "для украшения", "для сервировки",
                     "опционально", "по желанию", "garnish", "to serve", "optional", "или по вкусу")
 
@@ -547,6 +565,15 @@ def parse_recipe_file(path: pathlib.Path) -> dict | None:
           "total": str(fm.get("total_time") or "")}
     out: dict = {"k": slugify(title), "t": title, "s": servings, "tm": tm, "tg": tags,
                  "src": "", "i": ing, "st": steps, "_file": path.name}
+    cu_raw = str(fm.get("cuisine") or "").strip()
+    cu = CUISINE_MAP.get(cu_raw.lower())
+    if not cu:
+        for _tg in tags:
+            if _tg in CUISINE_TAG_MAP:
+                cu = CUISINE_TAG_MAP[_tg]
+                break
+    if cu:
+        out["cu"] = cu
     # Optional Cooklang-like keys (parallel to st). Recipe prep/cook/total stays in tm{} above.
     if any(t for row in step_stm for t in row):
         out["stm"] = step_stm
