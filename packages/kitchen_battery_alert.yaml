@@ -22,7 +22,7 @@ automation:
         data:
           title: Стена
           message: "Заряд планшета {{ states('sensor.kitchen_wall_battery') }}% — проверь зарядку (кабель/адаптер/розетка)."
-      - action: notify.mobile_app_yasya_samsung_filip_6
+      - action: notify.mobile_app_family_phone
         continue_on_error: true
         data:
           title: Стена
