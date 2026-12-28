@@ -7,27 +7,28 @@ Every screen uses only the components listed in this document. To add a new visu
 | Name | Value (default / «Ночь») | Use |
 |------|--------------------------|-----|
 | `--bg` | `#0b0d10` | Page background |
-| `--bg2` | `#111418` | Inputs, inset surfaces |
-| `--card` | `#15181d` | Cards, panels |
-| `--card2` | `#1b1f26` | Chips, secondary cards |
-| `--line` | `#262b33` | Borders, dividers |
-| `--line2` | `#313843` | Toggle track |
-| `--txt` | `#e8eaed` | Primary text |
-| `--mut` | `#9aa3ae` | Secondary text |
-| `--dim` | `#6b7480` | Muted labels |
-| `--accent` | `#3b82f6` | Primary actions, links |
-| `--accent-ts` | `rgba(59,130,246,.14)` | Accent tints |
-| `--green` | `#34d399` | OK / success |
-| `--amber` | `#fbbf24` | Warning |
-| `--red` | `#f87171` | Error / urgent |
-| `--blue` | `#60a5fa` | Info |
-| `--violet` | `#a78bfa` | Sleep / accent alt |
+| `--bg2` | `#1A1C21` | Inputs, inset surfaces |
+| `--card` | `#1E2025` | Cards, panels |
+| `--card2` | `#282A2F` | Chips, secondary cards |
+| `--line` | `#2C3039` | Borders, dividers |
+| `--line2` | `#434750` | Toggle track |
+| `--txt` | `#E2E2E9` | Primary text |
+| `--mut` | `#C3C6D1` | Secondary text |
+| `--dim` | `#8D919B` | Muted labels |
+| `--accent` | `#A8C8FF` | Primary actions, links |
+| `--accent-ts` | `rgba(168,200,255,.14)` | Accent tints |
+| `--on-primary` | `#003062` | Text on primary buttons |
+| `--green` | `#45DFA4` | OK / success |
+| `--amber` | `#FFB95F` | Warning |
+| `--red` | `#FFB3AD` | Error / urgent |
+| `--blue` | `#A8C8FF` | Info |
+| `--violet` | `#B8A6FF` | Sleep / accent alt |
 | `--r` | `12px` | Card radius |
 | `--r-sm` | `8px` | Buttons, fields |
 | `--shadow` | dark drop shadow | Sheets |
-| `--font` | system UI stack | All UI text |
+| `--font` | `Manrope` (local woff2 in `www/fonts/`) | All UI text |
 
-`www/ui.css` defines the default token set. `wall.html` loads `ui.css` first, then inline theme CSS: the ten Settings templates override these variables per `data-tpl`. Subpages link `ui.css` and alias local names (`--fg`, `--ink`, `--acc`, …) to the shared tokens.
+`www/ui.css` defines the default token set (palette + Manrope typography from the Stitch "Kitchen Wall" design system). `wall.html` loads `ui.css` first, then inline theme CSS: the ten Settings templates override these variables per `data-tpl`. Subpages link `ui.css` and alias local names (`--fg`, `--ink`, `--acc`, …) to the shared tokens.
 
 ## Density and touch (tablet 1007×602)
 
