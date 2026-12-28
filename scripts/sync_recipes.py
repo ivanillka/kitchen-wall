@@ -144,7 +144,7 @@ def trigger_rebuild(ha_url: str, token_file: str) -> str:
                                  data=b"{}", method="POST",
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=150) as r:
             return f"match rebuild requested ({r.status})"
     except urllib.error.HTTPError as e:
         return f"match rebuild failed: HTTP {e.code}"
