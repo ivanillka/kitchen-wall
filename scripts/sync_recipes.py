@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import pathlib
 import subprocess
@@ -100,6 +101,13 @@ def merge(parsed: list[dict], existing: list[dict]) -> tuple[list[dict], dict]:
             stats["added"].append(r["t"])
             continue
         changed = False
+        # the note was renamed in the vault: keep the stable key, refresh the display title.
+        # dash/space typography alone (— vs -) is not a rename, leave the wall title untouched then.
+        def _tcmp(x: str) -> str:
+            return re.sub(r"\s+", " ", re.sub(r"[\u2010-\u2015\u2212]", "-", str(x or ""))).strip()
+        if str(r.get("t") or "").strip() and _tcmp(old.get("t")) != _tcmp(r.get("t")):
+            old["t"] = r["t"]
+            changed = True
         if not str(old.get("s") or "").strip() and str(r.get("s") or "").strip():
             old["s"] = r["s"]; changed = True
         tm = dict(old.get("tm") or {})
