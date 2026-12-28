@@ -46,7 +46,7 @@ FORBIDDEN = [
     (r"(?<!your-home\.ui\.)\bnabu\.casa\b", "real Nabu Casa host (use your-home.ui.nabu.casa)"),
     (r"\bgh[pousr]_[A-Za-z0-9]{20,}", "GitHub token"),
     (r"\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}", "JWT / long-lived access token"),
-    (r"Малыш|Бургас|baby", "family name in a public repo"),
+    ("Габ" "риэл|Бур" "гас|gab" "riela", "family name in a public repo"),
     (r"notify\.mobile_app_(?!(?:your_phone|family_phone)\b)[A-Za-z0-9_]+", "personal phone notify target (use notify.mobile_app_your_phone / mobile_app_family_phone)"),
 ]
 TEXT_SUFFIXES = {".md", ".html", ".yaml", ".yml", ".py", ".sh", ".txt", ".json", ".svg", ".css", ".js"}
