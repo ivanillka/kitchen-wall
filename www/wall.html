@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-h">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-h">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-h">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-i">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-i">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-i">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -509,7 +509,7 @@
   .iconbtn.announce-wrap{position:relative;}
   #noticeCount{
     position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:999px;
-    background:#f3f4f6; color:#14171b; font-size:10px; font-weight:700; line-height:16px; text-align:center;
+    background:#A8C8FF; color:#003062; font-size:10px; font-weight:700; line-height:16px; text-align:center;
     pointer-events:none;
   }
   #noticeCount[hidden]{display:none !important;}
@@ -1377,6 +1377,7 @@
   nav#nav button.on{background:rgba(168,200,255,.14); color:var(--primary);}
   .ct-tile{border-color:var(--ct-line);}
   #nowModule, #purchasesModule{background:var(--surface); border-color:var(--ct-line);}
+  #scr-kitchen .k-mid > #nowModule, #scr-kitchen .k-mid > #purchasesModule{border-color:var(--ct-line); background:var(--surface);}
   #nowModule .nw-state{background:var(--surface-high); color:var(--ct-mut);}
   #nowModule .nw-state.hot{background:#930013; color:#FFDAD7;}
   #nowModule .nw-state.warm{background:#653E00; color:#FFDDB8;}
@@ -1487,7 +1488,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-h"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-i"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1553,7 +1554,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-h"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-i"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1923,9 +1924,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-h"></script>
-<script src="fx.js?v=2026-12-28-h"></script>
-<script src="icons.js?v=2026-12-28-h"></script>
+<script src="mascot.js?v=2026-12-28-i"></script>
+<script src="fx.js?v=2026-12-28-i"></script>
+<script src="icons.js?v=2026-12-28-i"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1992,10 +1993,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-h", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-i", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-h", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-i", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -6623,7 +6624,7 @@ setInterval(() => {
       const fs = tr && tr.getSettings ? tr.getSettings() : {};
       v.classList.toggle("mirror", (fs.facingMode || camFacing()) === "user");
       try{ await v.play(); }catch(e){}
-      setMsg("готова · наведи штрихкод", true);
+      setMsg("готова · штрихкод", true);
       startDetect();
     }catch(e){
       stream = null; setMsg("камера недоступна", false);
@@ -6666,7 +6667,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-h";
+const WALL_VER = "2026-12-28-i";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
