@@ -968,6 +968,34 @@ def check_design_system() -> list[str]:
     return errors
 
 
+def check_recipe_admin() -> list[str]:
+    """Recipe editor: cook.html edit/delete UI, admin queue script, commit timer drain, HA webhook package."""
+    errors: list[str] = []
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ('id="rcpEdit"', 'id="rcpDel"', 'id="rcpModal"', 'id="rmIng"', 'id="rmSteps"',
+                   "kitchen_recipe_admin_4d8a2c6f9b13", "function openRecipeEditor",
+                   "function saveRecipeEdit", "function askDeleteRecipe", "recipeEditorInit();"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (recipe editor)")
+    idea = (ROOT / "scripts" / "recipe_idea.py").read_text(encoding="utf-8")
+    for needle in ("def admin_enqueue", "recipe_admin.json", 'if cmd == "admin":'):
+        if needle not in idea:
+            errors.append(f"scripts/recipe_idea.py: {needle} missing (recipe admin queue)")
+    commit = (ROOT / "scripts" / "recipe_commit.py").read_text(encoding="utf-8")
+    for needle in ("def build_recipe_note", "def process_admin", "recipe_admin.json", "_deleted"):
+        if needle not in commit:
+            errors.append(f"scripts/recipe_commit.py: {needle} missing (recipe admin drain)")
+    pkg = PACKAGES / "kitchen_recipe_admin.yaml"
+    if not pkg.is_file():
+        errors.append("packages/kitchen_recipe_admin.yaml: missing")
+    else:
+        body = pkg.read_text(encoding="utf-8")
+        for needle in ("kitchen_recipe_admin_4d8a2c6f9b13", "cmd: admin", "shell_command.kitchen_recipe_idea"):
+            if needle not in body:
+                errors.append(f"packages/kitchen_recipe_admin.yaml: {needle} missing")
+    return errors
+
+
 def check_scan_flow() -> list[str]:
     """Scanner decision card: in-stock actions, redate webhook, back-to-wall idle return."""
     errors: list[str] = []
@@ -2251,6 +2279,7 @@ CHECKS = [
     ("match-flags", check_match_flags),
     ("wall-smart-actions", check_wall_smart_actions),
     ("design-system", check_design_system),
+    ("recipe-admin", check_recipe_admin),
     ("wall-camera-box", check_wall_camera_box),
     ("openclaw-vision", check_openclaw_vision),
     ("shop-tags", check_shop_tags),
