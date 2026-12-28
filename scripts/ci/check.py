@@ -692,6 +692,21 @@ def check_plan_binding() -> list[str]:
     return errors
 
 
+def check_cook_cuisine() -> list[str]:
+    """Cuisine filter on the cook page + cuisine emitted from the Obsidian recipes."""
+    errors: list[str] = []
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ("function cuisines()", 'id="cuichips"', "data-cui=", "state.cui",
+                   "r.cu !== state.cui", "r.cu===state.cui"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (cuisine filter)")
+    ob = (SCRIPTS / "obsidian_recipes.py").read_text(encoding="utf-8")
+    for needle in ("CUISINE_MAP", "CUISINE_TAG_MAP", 'out["cu"]', 'fm.get("cuisine")'):
+        if needle not in ob:
+            errors.append(f"scripts/obsidian_recipes.py: {needle} missing (cuisine field)")
+    return errors
+
+
 def check_cook_log() -> list[str]:
     """Cooking session journal: cook.html ends a session into a webhook, HA stores jsonl + photos,
     the vault sync turns it into 03-Knowledge/Food/Cooking log.md."""
@@ -2100,6 +2115,7 @@ CHECKS = [
     ("plan-binding", check_plan_binding),
     ("fed-clears-reminders", check_fed_clears_reminders),
     ("cook-log", check_cook_log),
+    ("cook-cuisine", check_cook_cuisine),
     ("lamp-extras", check_lamp_extras),
     ("media-synth", check_media_synth),
     ("templates", check_templates),
