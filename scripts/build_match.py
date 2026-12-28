@@ -11,6 +11,7 @@ Key:   GROCY-API-KEY env var, or grocy_api_key in /config/secrets.yaml,
        or ~/grocy-api-key.txt
 """
 import difflib, json, os, re, sys, pathlib, unicodedata, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
 RECIPES = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/config/www/kitchen/recipes.json")
@@ -43,10 +44,17 @@ def load_aliases():
         return {}
 
 
+_GET_CACHE: dict = {}
+
+
 def get(path):
+    if path in _GET_CACHE:
+        return _GET_CACHE[path]
     url = f"{BASE}/api/{path}" + ("&" if "?" in path else "?") + "GROCY-API-KEY=" + KEY
     with urllib.request.urlopen(url, timeout=30) as r:
-        return json.loads(r.read().decode())
+        data = json.loads(r.read().decode())
+    _GET_CACHE[path] = data
+    return data
 
 
 SYNONYMS = {
@@ -238,7 +246,16 @@ def main():
     KEY_PROD = [(p["id"], p["name"], key(p["name"])) for p in products]
     PFF = [(pid, nm, pk, family_of(pk)) for pid, nm, pk in KEY_PROD]
 
+    PID_CACHE: dict = {}
+
     def pid_for(text):
+        if text in PID_CACHE:
+            return PID_CACHE[text]
+        res = _pid_for(text)
+        PID_CACHE[text] = res
+        return res
+
+    def _pid_for(text):
         n = norm(text)
         a = ALIAS.get(n)
         p = a if a in by_id else (prod_id.get(canon(text)) or prod_id.get(n))
@@ -262,8 +279,14 @@ def main():
             return p
         if k:
             best_s, best_pid = 0.0, None
+            lk = len(k)
             for pid, _nm, pk in KEY_PROD:
-                sc = difflib.SequenceMatcher(None, k, pk).ratio()
+                if abs(len(pk) - lk) > max(4, lk // 3):
+                    continue  # length gate: wins most of the difflib cost
+                sm = difflib.SequenceMatcher(None, k, pk)
+                if sm.quick_ratio() < 0.87:
+                    continue
+                sc = sm.ratio()
                 if sc > best_s:
                     best_s, best_pid = sc, pid
             if best_s >= 0.87:
@@ -329,10 +352,17 @@ def main():
         for b in (get("objects/product_barcodes") or []):
             bcs.setdefault(b["product_id"], []).append(b["barcode"])
         rich = []
+        def _uf(pid):
+            try:
+                return get(f"userfields/products/{pid}")
+            except Exception:  # noqa: BLE001
+                return None
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            UF = dict(zip([p["id"] for p in products], ex.map(_uf, [p["id"] for p in products])))
         for p in products:
             k = None
             try:
-                uf = get(f"userfields/products/{p['id']}")
+                uf = UF.get(p["id"])
                 if isinstance(uf, dict) and uf.get("kcal_100g"):
                     k = round(float(uf["kcal_100g"]))
             except Exception:
