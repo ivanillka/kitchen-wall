@@ -164,6 +164,157 @@ def recipe_in_www(www: str, title: str) -> bool:
         return False
 
 
+def build_recipe_note(fields: dict, old: dict) -> str:
+    """Rewrite a vault recipe note from the editor fields (title, servings, cuisine, ingredients, steps)."""
+    title = str(fields.get("title") or old.get("t") or "").strip()
+    servings = str(fields.get("servings") or old.get("s") or "").strip() or "2"
+    cuisine = str(fields.get("cuisine") or old.get("cu") or "").strip()
+    tm = old.get("tm") or {}
+    tags = []
+    raw_tags = fields.get("tags") if isinstance(fields.get("tags"), list) else (old.get("tg") or [])
+    for t in raw_tags:
+        t = str(t).strip()
+        if t and t.lower() not in ("recipe", "recipes", "рецепт") and t not in tags:
+            tags.append(t)
+    lines = ["---", "type: recipe", f"servings: {servings}"]
+    if cuisine:
+        lines.append(f"cuisine: {cuisine}")
+    if tags:
+        lines.append("tags:")
+        lines += [f"- {t}" for t in tags]
+    for key, fm_key in (("prep", "prep_time"), ("cook", "cook_time"), ("total", "total_time")):
+        val = str(fields.get(fm_key) or tm.get(key) or "").strip()
+        if val:
+            lines.append(f"{fm_key}: {val}")
+    lines.append("status: ✅ проверено")
+    lines += ["---", "", f"# {title}", "", "## Ингредиенты", ""]
+    for row in fields.get("ingredients") or []:
+        if isinstance(row, dict):
+            name, amt, unit = row.get("name"), row.get("amount"), row.get("unit")
+            opt = bool(row.get("optional"))
+        else:
+            row = list(row or []) + ["", "", "", 0]
+            name, amt, unit, opt = row[0], row[1], row[2], bool(row[3])
+        name = str(name or "").strip()
+        if not name:
+            continue
+        amt = str(amt or "").strip()
+        unit = str(unit or "").strip()
+        unit_disp = UNIT_DISPLAY.get(unit, unit)
+        if unit_disp == "по вкусу":
+            qty = "по вкусу"
+        elif amt and unit_disp and unit_disp != "шт":
+            qty = f"{amt} {unit_disp}"
+        elif amt:
+            qty = amt
+        else:
+            qty = "по вкусу" if opt else ""
+        safe = name.replace("|", " ").strip()
+        link = f"[[{safe}|{safe.lower()}]]"
+        line = f"- {link}" + (f" \u2013 {qty}" if qty else "") + (" (по желанию)" if opt else "")
+        lines.append(line)
+    lines += ["", "## Приготовление", ""]
+    n = 0
+    for st in fields.get("steps") or []:
+        st = str(st or "").strip()
+        if not st:
+            continue
+        n += 1
+        lines.append(f"{n}. {st}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def ssh_upload_json(ssh_host: str, remote_path: str, data) -> None:
+    import base64
+    payload = base64.b64encode(json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"))
+    cmd = f"base64 -d > {remote_path}.tmp && mv {remote_path}.tmp {remote_path}"
+    r = subprocess.run(["ssh", ssh_host, cmd], input=payload, capture_output=True, timeout=120)
+    if r.returncode != 0:
+        raise RuntimeError("upload failed: " + r.stderr.decode(errors="ignore")[:200])
+
+
+def process_admin(args: argparse.Namespace) -> int:
+    """Drain /config/www/kitchen/recipe_admin.json: edit/delete vault notes and re-sync the wall."""
+    import obsidian_recipes as orp
+    import sync_recipes as syr
+    rows = fetch_json(args.www, "recipe_admin.json")
+    if not isinstance(rows, list) or not any(isinstance(x, dict) and x.get("status") == "queued" for x in rows):
+        return 0
+    vault = pathlib.Path(os.path.expanduser(str(args.vault)))
+    parsed = {r["k"]: r for r in orp.parse_dir(vault)} if vault.is_dir() else {}
+    dirty = False
+    rc = 0
+    for item in rows:
+        if not isinstance(item, dict) or item.get("status") != "queued":
+            continue
+        key = str(item.get("key") or "")
+        old = parsed.get(key)
+        if not old:
+            item["status"] = "error"
+            item["error"] = "recipe not found in vault"
+            dirty = True
+            rc = 1
+            print("admin: recipe not found:", key)
+            continue
+        note_path = vault / old["_file"]
+        op = item.get("op")
+        if op == "delete":
+            if args.dry_run:
+                print("would delete", note_path)
+                continue
+            trash = vault / "_deleted"
+            trash.mkdir(exist_ok=True)
+            dst = trash / (note_path.stem + "." + time.strftime("%Y%m%d-%H%M%S") + ".md")
+            note_path.rename(dst)
+            existing = syr.fetch_existing(args.ha, args.ssh_host)
+            left = [x for x in existing if str(x.get("k")) != key]
+            syr.upload_b64(left, args.ssh_host)
+            print(syr.trigger_rebuild(args.ha, args.token))
+            item["status"] = "done"
+            item["done_ts"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+            dirty = True
+            print("deleted recipe:", old.get("t"))
+            continue
+        if op == "edit":
+            fields = item.get("fields") or {}
+            if args.dry_run:
+                print("would edit", note_path)
+                continue
+            text = build_recipe_note(fields, old)
+            new_title = str(fields.get("title") or old.get("t") or "").strip() or str(old.get("t"))
+            dest = vault / (safe_filename(new_title) + ".md")
+            dest.write_text(text, encoding="utf-8")
+            if dest != note_path and note_path.exists():
+                note_path.unlink()
+            existing = syr.fetch_existing(args.ha, args.ssh_host)
+            left = [x for x in existing if str(x.get("k")) != key]
+            syr.upload_b64(left, args.ssh_host)
+            ok, out = run_sync(args)
+            if not ok:
+                item["status"] = "error"
+                item["error"] = "sync: " + out[:140]
+                dirty = True
+                rc = 1
+                print("sync failed after edit:", out)
+                continue
+            item["status"] = "done"
+            item["done_ts"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+            dirty = True
+            print("edited recipe:", new_title)
+            continue
+        item["status"] = "error"
+        item["error"] = "unknown op"
+        dirty = True
+    if dirty and not args.dry_run:
+        try:
+            ssh_upload_json(args.ssh_host, "/config/www/kitchen/recipe_admin.json", rows)
+        except Exception as exc:  # noqa: BLE001
+            print("cannot save recipe_admin.json:", exc)
+            rc = 1
+    return rc
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--www", default=os.environ.get("HA_URL", DEFAULT_WWW))
@@ -174,12 +325,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    queue = fetch_queue(args.www)
-    if not queue:
-        return 0
     rc = 0
-    for idea in queue:
+    queue = fetch_queue(args.www)
+    for idea in queue or []:
         rc = max(rc, commit_one(idea, args))
+    try:
+        rc = max(rc, process_admin(args))
+    except Exception as exc:  # noqa: BLE001 - the admin queue must not break the idea commit
+        print("admin queue error:", exc)
+        rc = max(rc, 1)
     return rc
 
 

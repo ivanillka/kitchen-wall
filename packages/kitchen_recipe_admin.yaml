@@ -1,0 +1,21 @@
+# Kitchen — recipe editor: edit / delete recipes from the cook page.
+#
+# The cook page posts {payload: base64(JSON)} to the webhook below; it reuses the existing
+# shell_command.kitchen_recipe_idea with cmd=admin (scripts/recipe_idea.py admin <b64>), which appends
+# the request to /config/www/kitchen/recipe_admin.json. The laptop timer (recipe_commit.py) rewrites or
+# moves the Obsidian note and re-syncs recipes.json.
+automation:
+  - id: kitchen_recipe_admin_webhook
+    alias: "Kitchen — recipe admin: edit/delete (webhook)"
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: webhook
+        webhook_id: kitchen_recipe_admin_4d8a2c6f9b13
+        local_only: false
+        allowed_methods: [POST]
+    actions:
+      - action: shell_command.kitchen_recipe_idea
+        data:
+          cmd: admin
+          q: "{{ trigger.json.payload | default('') }}"

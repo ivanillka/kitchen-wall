@@ -165,6 +165,22 @@
   ul.ing .haveflag{flex:0 0 auto; font-size:11.5px; font-weight:650; border-radius:999px; padding:2px 7px; border:1px solid var(--line); color:var(--muted); margin-top:3px; white-space:nowrap;}
   ul.ing .haveflag.have{color:#bff0d2; border-color:rgba(90,200,140,.45); background:rgba(90,200,140,.14);}
   ul.ing .haveflag.miss{color:#ffc4bf; border-color:rgba(255,120,110,.4); background:rgba(255,120,110,.12);}
+  .rcp-tools{display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 40px;}
+  .rcp-tools .btn{flex:1 1 200px; margin:0;}
+  .rcp-tools .btn.danger{border-color:rgba(255,120,110,.5); color:#FFB3AD;}
+  #rcpModal{position:fixed; inset:0; z-index:75; display:none; align-items:center; justify-content:center; background:rgba(4,7,11,.74); padding:12px;}
+  #rcpModal.on{display:flex;}
+  #rcpModal .rm-box{width:min(760px,100%); max-height:94vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 16px 16px;}
+  #rcpModal .rm-head{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+  #rcpModal .rm-title{flex:1; font-size:19px; font-weight:650;}
+  #rcpModal .rm-l{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); margin:8px 0 0;}
+  #rcpModal .rm-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  #rcpModal .ui-field{background:var(--bg2);}
+  #rcpModal textarea.ui-field{min-height:110px; padding:8px 10px; line-height:1.35; font-size:14px; resize:vertical;}
+  #rcpModal .rm-acts{display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-top:12px;}
+  #rcpModal .rm-acts .btn{padding:14px 10px;}
+  #rcpModal .rm-msg{margin-top:8px; font-size:13px; color:var(--ok);}
+  #rcpModal .rm-msg.bad{color:var(--bad);}
 </style>
 </head>
 <body>
@@ -248,6 +264,29 @@
     <div class="cl-actions">
       <button class="btn" id="clSkip" type="button">Не сейчас</button>
       <button class="btn primary" id="clSave" type="button">Сохранить в журнал</button>
+    </div>
+  </div>
+</div>
+
+<div id="rcpModal" aria-hidden="true">
+  <div class="rm-box" role="dialog" aria-labelledby="rmTitle">
+    <div class="rm-head">
+      <div class="rm-title" id="rmTitle">Редактировать рецепт</div>
+      <button class="back" id="rmClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <label class="rm-l">Название<input class="ui-field" id="rmName" autocomplete="off"></label>
+    <div class="rm-row">
+      <label class="rm-l">Порции<input class="ui-field" id="rmServ" type="number" min="1" step="1"></label>
+      <label class="rm-l">Кухня<input class="ui-field" id="rmCuisse" placeholder="Italian / Czech ..."></label>
+    </div>
+    <label class="rm-l">Ингредиенты: по строке «название | количество | единица»
+      <textarea class="ui-field" id="rmIng" rows="6"></textarea></label>
+    <label class="rm-l">Шаги: по одному на строку
+      <textarea class="ui-field" id="rmSteps" rows="7"></textarea></label>
+    <div class="rm-msg" id="rmMsg" hidden></div>
+    <div class="rm-acts">
+      <button class="btn" id="rmCancel" type="button">Отмена</button>
+      <button class="btn primary" id="rmSave" type="button">Сохранить</button>
     </div>
   </div>
 </div>
@@ -597,7 +636,11 @@ function renderRecipe(){
       });
       return html;
     })()}</ol></div>
-    <button class="btn primary" id="startCook" style="margin:16px 0 40px">👨‍🍳 Готовить</button>`;
+    <div class="rcp-tools">
+      <button class="btn primary" id="startCook">👨‍🍳 Готовить</button>
+      <button class="btn" id="rcpEdit" type="button">✏ Изменить</button>
+      <button class="btn" id="rcpDel" type="button">🗑 Удалить</button>
+    </div>`;
   document.getElementById('back').hidden = false;
   document.querySelectorAll('#ings li').forEach(li=>li.onclick=()=>li.classList.toggle('done'));
   async function shopAddIng(btn, item, dish) {
@@ -650,6 +693,8 @@ function renderRecipe(){
   document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; saveServ(); renderRecipe();} };
   document.getElementById('splus').onclick = ()=>{ if(state.servings>=12) return; state.servings++; saveServ(); renderRecipe(); };
   document.getElementById('startCook').onclick = ()=>openPreCook();
+  const rcpEditBtn = document.getElementById('rcpEdit'); if (rcpEditBtn) rcpEditBtn.onclick = () => openRecipeEditor(r);
+  const rcpDelBtn = document.getElementById('rcpDel'); if (rcpDelBtn) rcpDelBtn.onclick = () => askDeleteRecipe(r, rcpDelBtn);
   const lpb = document.getElementById('cookLogPhotoBtn');
   if (lpb) lpb.onclick = () => document.getElementById('cookLogPhotoInp').click();
   const lpi = document.getElementById('cookLogPhotoInp');
@@ -759,6 +804,106 @@ function preCookInit(){
   };
 }
 preCookInit();
+
+/* ---------- recipe editor: edit / delete the vault note via the HA queue ---------- */
+const RECIPE_ADMIN_WH = "/api/webhook/kitchen_recipe_admin_4d8a2c6f9b13";
+function recipeAdminB64(obj){ return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+function recipeStatus(msg, bad){
+  const el = document.getElementById('rmMsg'); if (!el) return;
+  el.hidden = !msg; el.textContent = msg || '';
+  el.className = 'rm-msg' + (bad ? ' bad' : '');
+}
+function openRecipeEditor(r){
+  const m = document.getElementById('rcpModal'); if (!m || !r) return;
+  document.getElementById('rmName').value = r.t || '';
+  document.getElementById('rmServ').value = String(r.s || '');
+  document.getElementById('rmCuisse').value = r.cu || '';
+  document.getElementById('rmIng').value = (r.i || []).map(x => {
+    let line = String(x[0] || '') + ' | ' + String(x[1] || '') + ' | ' + String(x[2] || '');
+    if (x[3]) line += ' | по желанию';
+    return line;
+  }).join('\n');
+  document.getElementById('rmSteps').value = (r.st || []).join('\n');
+  recipeStatus('');
+  m.classList.add('on'); m.setAttribute('aria-hidden', 'false');
+  if (window.FX && FX.tap) FX.tap();
+}
+function closeRecipeEditor(){
+  const m = document.getElementById('rcpModal'); if (!m) return;
+  m.classList.remove('on'); m.setAttribute('aria-hidden', 'true');
+}
+function collectRecipeEdit(r){
+  const title = (document.getElementById('rmName').value || '').trim();
+  if (!title) return null;
+  const servings = (document.getElementById('rmServ').value || '').trim();
+  const cuisine = (document.getElementById('rmCuisse').value || '').trim();
+  const ingredients = (document.getElementById('rmIng').value || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const parts = l.split('|').map(x => x.trim());
+    const opt = /по желанию|опционально|optional/i.test(parts[3] || '');
+    return [parts[0] || '', parts[1] || '', parts[2] || '', opt ? 1 : 0];
+  }).filter(x => x[0]);
+  const steps = (document.getElementById('rmSteps').value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (!ingredients.length || !steps.length) return null;
+  return {title, servings, cuisine, ingredients, steps, tags: r.tg || []};
+}
+async function waitForRecipe(check, ms){
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms){
+    await new Promise(res => setTimeout(res, 1800));
+    try{
+      const res = await fetch('/local/kitchen/recipes.json?ts=' + Date.now(), {cache: 'no-store'});
+      if (res.ok){ const j = await res.json(); if (Array.isArray(j) && check(j)) return true; }
+    }catch(e){}
+  }
+  return false;
+}
+async function saveRecipeEdit(r){
+  const fields = collectRecipeEdit(r);
+  if (!fields){ recipeStatus('Заполни название, хотя бы один ингредиент и шаг', true); return; }
+  const btn = document.getElementById('rmSave');
+  if (btn) btn.disabled = true;
+  recipeStatus('Отправляю на сохранение…');
+  try{
+    const res = await fetch(RECIPE_ADMIN_WH, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({payload: recipeAdminB64({op: 'edit', key: r.k, fields})})});
+    if (!res.ok) throw new Error('webhook ' + res.status);
+  }catch(e){ recipeStatus('Ошибка отправки: ' + (e.message || e), true); if (btn) btn.disabled = false; return; }
+  recipeStatus('Сохраняю в заметки и на стену… (до минуты)');
+  const firstStep = fields.steps[0] || '';
+  const ok = await waitForRecipe(list => list.some(x => x.t === fields.title && (x.st || [])[0] === firstStep), 100000);
+  if (btn) btn.disabled = false;
+  if (ok){ recipeStatus('Готово ✓'); setTimeout(() => location.reload(), 600); }
+  else recipeStatus('Ещё сохраняется. Обнови страницу через минуту.', true);
+}
+async function askDeleteRecipe(r, btn){
+  if (!btn) return;
+  if (!btn.dataset.armed){
+    btn.dataset.armed = '1';
+    btn.textContent = 'Точно удалить?';
+    btn.classList.add('danger');
+    setTimeout(() => { if (btn.dataset.armed){ delete btn.dataset.armed; btn.textContent = '🗑 Удалить'; btn.classList.remove('danger'); } }, 6000);
+    return;
+  }
+  delete btn.dataset.armed;
+  btn.disabled = true; btn.textContent = 'Удаляю…';
+  try{
+    const res = await fetch(RECIPE_ADMIN_WH, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({payload: recipeAdminB64({op: 'delete', key: r.k})})});
+    if (!res.ok) throw new Error('webhook ' + res.status);
+  }catch(e){ btn.disabled = false; btn.textContent = '🗑 Удалить'; return; }
+  const gone = await waitForRecipe(list => !list.some(x => x.k === r.k), 100000);
+  if (gone){ location.href = 'cook.html'; }
+  else { btn.disabled = false; btn.textContent = 'Ещё удаляется…'; }
+}
+function recipeEditorInit(){
+  const m = document.getElementById('rcpModal'); if (!m || m._wired) return; m._wired = true;
+  m.addEventListener('click', ev => { if (ev.target === m) closeRecipeEditor(); });
+  const x = document.getElementById('rmClose'); if (x) x.onclick = closeRecipeEditor;
+  const c = document.getElementById('rmCancel'); if (c) c.onclick = closeRecipeEditor;
+  const sb = document.getElementById('rmSave');
+  if (sb) sb.onclick = () => { const r = R[state.id]; if (r) saveRecipeEdit(r); };
+}
+recipeEditorInit();
 
 function renderLog(){
   const logs = clLogs().slice().reverse();

@@ -38,6 +38,7 @@ SECRETS = pathlib.Path(os.environ.get("KITCHEN_SECRETS", "/config/secrets.yaml")
 IDEA_OUT = WWW / "recipe_idea.json"
 INBOX_OUT = WWW / "recipe_inbox.json"
 HISTORY_OUT = WWW / "recipe_ideas_history.json"
+ADMIN_OUT = WWW / "recipe_admin.json"
 
 COVERAGE_MIN = 0.8
 MINUTES_MAX = 45
@@ -534,6 +535,38 @@ def new_id() -> str:
     return time.strftime("%Y%m%d-%H%M%S") + "-" + str(random.randint(10, 99))
 
 
+def admin_enqueue(b64: str) -> int:
+    """Queue a recipe edit/delete request from the cook page (base64 JSON payload).
+
+    The laptop timer (recipe_commit.py) drains /config/www/kitchen/recipe_admin.json: it rewrites or
+    moves the vault note and re-syncs recipes.json.
+    """
+    import base64
+    try:
+        raw = base64.b64decode(str(b64 or "").strip().encode(), validate=False).decode("utf-8")
+        req = json.loads(raw)
+    except Exception as exc:  # noqa: BLE001
+        print("bad admin payload: " + str(exc)[:120])
+        return 1
+    op = str(req.get("op") or "")
+    if op not in ("edit", "delete"):
+        print("unknown admin op")
+        return 1
+    rows = load_json(ADMIN_OUT, [])
+    if not isinstance(rows, list):
+        rows = []
+    rows.append({
+        "id": new_id(), "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
+        "status": "queued", "op": op,
+        "key": str(req.get("key") or ""), "fields": req.get("fields") or {},
+    })
+    tmp = ADMIN_OUT.with_suffix(".tmp")
+    tmp.write_text(json.dumps(rows[-60:], ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, ADMIN_OUT)
+    print("queued " + op + " " + str(req.get("key") or ""))
+    return 0
+
+
 def idea_line(idea: dict) -> str:
     if idea.get("origin") == "library":
         miss = idea.get("missing") or []
@@ -692,6 +725,8 @@ def main() -> int:
     cmd = (args[0] if args else "status").lower()
     rest = args[1:]
     wish = " ".join(rest).strip()
+    if cmd == "admin":
+        return admin_enqueue(rest[0] if rest else "")
     if cmd == "new":
         return cmd_new(wish)
     if cmd == "search":
