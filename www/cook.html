@@ -236,7 +236,7 @@ const DATA_URL = '/local/kitchen/recipes.json';
 const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
 let R = [];            // recipes
 let MATCH = null;      // match.json snapshot (stock coverage)
-let state = { screen:'list', q:'', tag:'', id:null, servings:1 };
+let state = { screen:'list', q:'', tag:'', cui:'', id:null, servings:1 };
 const view = document.getElementById('view');
 const hdr  = document.getElementById('hdr');
 
@@ -334,6 +334,11 @@ function tags(){
   R.forEach(r => (r.tg||[]).forEach(t => c[t]=(c[t]||0)+1));
   return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);
 }
+function cuisines(){
+  const c = {};
+  R.forEach(r => { if (r.cu) c[r.cu]=(c[r.cu]||0)+1; });
+  return Object.entries(c).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).map(x=>x[0]);
+}
 
 const RESUME_KEY = 'kw_cook_resume';
 const RESUME_MAX_MS = 12 * 3600 * 1000;
@@ -392,6 +397,7 @@ function renderList(){
   const q = state.q.toLowerCase().trim();
   let list = R.filter(r => {
     if(state.tag && !(r.tg||[]).includes(state.tag)) return false;
+    if(state.cui && r.cu !== state.cui) return false;
     if(!q) return true;
     return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q);
   });
@@ -402,16 +408,21 @@ function renderList(){
       <button class="chip ${state.tag===''?'on':''}" data-tag="">все</button>
       ${tags().map(t=>`<button class="chip ${state.tag===t?'on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}
     </div>
+    <div class="chips" id="cuichips" style="margin-top:-4px">
+      <button class="chip ${state.cui===''?'on':''}" data-cui="">все кухни</button>
+      ${cuisines().map(t=>`<button class="chip ${state.cui===t?'on':''}" data-cui="${esc(t)}">${esc(t)}</button>`).join('')}
+    </div>
     ${(!MATCH || !MATCH.in_stock_products) ? '<div class="stockbanner">Запасы в Grocy пока пусты. Бейдж «есть N из M» появится, как только появятся продукты в наличии.</div>' : ''}
     <div id="rows">${list.length? list.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>'}</div>
     <button class="btn" id="openCookLogBtn" type="button" style="margin:14px 0 4px">📓 Журнал готовки${clLogs().length ? ' (' + clLogs().length + ')' : ''}</button>
     <div class="muted" style="text-align:center;padding:18px 0;font-size:13px">${list.length} из ${R.length} рецептов</div>`;
   document.getElementById('q').oninput = e => { state.q = e.target.value; const rows=document.getElementById('rows');
     const q=e.target.value.toLowerCase().trim();
-    const l = R.filter(r => (!state.tag || (r.tg||[]).includes(state.tag)) && (!q || (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q)));
+    const l = R.filter(r => (!state.tag || (r.tg||[]).includes(state.tag)) && (!state.cui || r.cu===state.cui) && (!q || (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q)));
     rows.innerHTML = l.length? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
     attachRows(); };
   document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{ state.tag=c.dataset.tag; renderList(); });
+  document.querySelectorAll('#cuichips .chip').forEach(c=>c.onclick=()=>{ state.cui=c.dataset.cui; renderList(); });
   const clb = document.getElementById('openCookLogBtn');
   if (clb) clb.onclick = () => { if (window.FX && FX.tap) FX.tap(); go('log'); };
   const rc = document.getElementById('resumeCard');
