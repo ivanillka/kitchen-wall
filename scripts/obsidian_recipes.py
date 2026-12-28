@@ -446,7 +446,12 @@ def _numbered_steps(content: str) -> list[str]:
 def _heading_steps_annotated(
     content: str, current_sec: str,
 ) -> tuple[list[str], list[str], list[list], list[list], str]:
-    """### 1. Title / ### 1) Title blocks: title + the prose beneath it (tables/quotes skipped)."""
+    """### 1. Title / ### 1) Title blocks: title + the prose beneath it (tables/quotes/wiki links skipped).
+
+    A numbered list nested under the heading (``1. ...`` lines) is expanded into separate steps with the
+    heading title kept as the step section, so sub-steps are not squashed into one paragraph and no step
+    is lost. Prose after an unnumbered ### sub-heading (timings, variations) is not glued to the step.
+    """
     parts = re.split(r"^###\s+(?=\d+[.)]\s*)(.+)$", content, flags=re.M)
     if len(parts) < 3:
         return [], [], [], [], current_sec
@@ -454,21 +459,51 @@ def _heading_steps_annotated(
     sec: list[str] = []
     stm: list[list] = []
     cw: list[list] = []
-    for k in range(1, len(parts) - 1, 2):
-        title = re.sub(r"^\d+[.)]\s*", "", parts[k]).strip()
-        body = " ".join(x.strip() for x in parts[k + 1].splitlines()
-                        if x.strip() and not x.strip().startswith(("#", ">", "|", "- **")))
-        body = re.sub(r"\s+", " ", body).strip()
-        combined = (title + ": " + body) if title and body else (title or body)
-        if not combined:
-            continue
-        text, tms, cws = _strip_step_annotations(combined)
-        text = link_name(text).replace("  ", " ").strip()
-        if text and len(text) > 3:
-            steps.append(text)
-            sec.append(current_sec)
+
+    def add(text: str, secval: str | None = None) -> None:
+        t, tms, cws = _strip_step_annotations(text)
+        t = link_name(t).replace("  ", " ").strip()
+        if t and len(t) > 3:
+            steps.append(t)
+            sec.append(current_sec if secval is None else secval)
             stm.append(tms)
             cw.append(cws)
+
+    for k in range(1, len(parts) - 1, 2):
+        title = re.sub(r"^\d+[.)]\s*", "", parts[k]).strip()
+        prose: list[str] = []
+        subs: list[list[str]] = []
+        for raw in parts[k + 1].splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            if line.startswith("###"):
+                break  # an unnumbered sub-heading starts a new context, not part of this step
+            if line.startswith(("#", ">", "|")):
+                continue
+            if "[[" in line and "]]" in line:
+                continue  # wiki-link cross references are not cooking steps
+            m = re.match(r"^\d+[.)]\s+(.*)$", line)
+            if m:
+                subs.append([m.group(1).strip()])
+            else:
+                cleaned = re.sub(r"^[-*+]\s+", "", line).strip()
+                if not cleaned:
+                    continue
+                if subs:
+                    subs[-1].append(cleaned)
+                else:
+                    prose.append(cleaned)
+        prose_text = re.sub(r"\s+", " ", " ".join(prose)).strip()
+        if subs:
+            if prose_text:
+                add((title + ": " + prose_text) if title else prose_text)
+            for sub in subs:
+                add(" ".join(sub), title or None)
+        else:
+            combined = (title + ": " + prose_text) if title and prose_text else (title or prose_text)
+            if combined:
+                add(combined)
     return steps, sec, stm, cw, current_sec
 
 
@@ -496,6 +531,19 @@ def _clean_steps_annotated(
     return out_s, out_sec, out_stm, out_cw
 
 
+METHOD_TITLE_RE = re.compile(
+    r"(технолог|приготовл|инструкц|instruction|method|steps|preparation|directions|"
+    r"шаг|пошагов|готовим|готовк|готовить|процесс|этап|assembly|сборк|подготовк|"
+    r"варим|варк|намазк|финал|как делать|как готов|как правильно|быстрый порядок|"
+    r"соус|sauce|salsa|тесто|dough|маринад|marinade|глазур|glaze)", re.I)
+
+NON_METHOD_TITLE_RE = re.compile(
+    r"(правил[аоы]\b|философ|суть метод|наука|совет|вариац|вариант|если |применен|применя|связан|"
+    r"подач|подава|сервиров|история|заметк|записк|notes|хранен|что такое|цель|видео|карточк|"
+    r"температур|время|результат|\bлог\b|куда использ|секрет|ингредиент|ingredient|состав|"
+    r"что нужно|пропорц|заготовк|база|базов|безопасн|ошибк|миф|почему|с чем)", re.I)
+
+
 def parse_steps(secs: list[tuple[str, str]]) -> tuple[list[str], list[str], list[list], list[list]]:
     def is_ing(title: str) -> bool:
         return title.lower().startswith(("ингредиент", "ingredient", "состав", "что нужно"))
@@ -506,19 +554,47 @@ def parse_steps(secs: list[tuple[str, str]]) -> tuple[list[str], list[str], list
             return hs, hsec, hstm, hcw, current_sec
         return _numbered_steps_annotated(content, current_sec)
 
+    # Two identically named sections usually mean a second recipe pasted into the same note:
+    # only the first one belongs to this recipe.
+    seen_titles: set[str] = set()
+    sections: list[tuple[str, str]] = []
     for title, content in secs:
+        nt = re.sub(r"\s+", " ", (title or "").strip().lower()).rstrip(":")
+        if nt and nt in seen_titles:
+            continue
+        if nt:
+            seen_titles.add(nt)
+        sections.append((title, content))
+
+    # a recipe may split its method across several titled sections (Подготовка + Готовим + Соус + Сборка):
+    # collect the steps of every method section in document order instead of taking only the first match
+    p_s: list[str] = []
+    p_sec: list[str] = []
+    p_stm: list[list] = []
+    p_cw: list[list] = []
+    current_sec = ""
+    for title, content in sections:
         if is_ing(title):
             continue
-        if PRIMARY_METHOD_RE.search(title):
-            steps, sec, stm, cw, _ = take_annotated(content)
-            if steps:
-                return _clean_steps_annotated(steps, sec, stm, cw)
+        if NON_METHOD_TITLE_RE.search(title):
+            continue
+        if not METHOD_TITLE_RE.search(title):
+            continue
+        s, sc, st, cw, current_sec = take_annotated(content, current_sec)
+        if s:
+            p_s += s
+            p_sec += sc
+            p_stm += st
+            p_cw += cw
+    if p_s:
+        return _clean_steps_annotated(p_s, p_sec, p_stm, p_cw)
+
     secondary_s: list[str] = []
     secondary_sec: list[str] = []
     secondary_stm: list[list] = []
     secondary_cw: list[list] = []
     current_sec = ""
-    for title, content in secs:
+    for title, content in sections:
         if is_ing(title):
             continue
         hs, hsec, hstm, hcw, current_sec = _heading_steps_annotated(content, current_sec)

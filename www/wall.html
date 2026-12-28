@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-27-f">
-<link rel="stylesheet" href="mascot.css?v=2026-12-27-f">
-<link rel="stylesheet" href="fx.css?v=2026-12-27-f">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-a">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-a">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-a">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1135,6 +1135,10 @@
   #expireSheet .expire-act.red{background:rgba(255,120,110,.14); border-color:rgba(255,120,110,.35); color:#ffc4bf;}
   #expireSheet .expire-act.blue{background:rgba(96,146,226,.16); border-color:rgba(96,146,226,.4); color:#b8d4ff;}
   #expireSheet .expire-cancel{width:100%; min-height:40px; border-radius:999px; border:0; background:transparent; color:var(--ct-dim); font:inherit; font-size:13px; cursor:pointer;}
+  #expireSheet .expire-tip{font-size:13px; line-height:1.4; color:var(--fg); background:rgba(140,220,170,.10); border:1px solid rgba(140,220,170,.28); border-radius:12px; padding:10px 12px; margin:0 0 10px;}
+  #expireSheet .expire-tip[hidden]{display:none !important;}
+  #smartList .srow{cursor:pointer;}
+  #smartList .srow:active{background:rgba(255,255,255,.05);}
   #scr-kitchen .ct-tile{padding:12px 14px;}
   #scr-kitchen .k-shop-panel.ct-tile{padding:14px 16px;}
   #scr-kitchen #menuHero{display:none;}
@@ -1438,7 +1442,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-27-f"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-a"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1455,7 +1459,7 @@
               <span class="n pm-exp" id="expSoonCount">0 истекает</span>
               <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
             </div>
-            <span class="pm-hint">тап по ○: действие</span>
+            <span class="pm-hint">тап по строке: действия</span>
           </div>
           <div id="shopExtras" class="shop-extras" hidden>
             <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
@@ -1504,7 +1508,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-27-f"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-a"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1822,11 +1826,8 @@
     <div class="expire-card" role="dialog" aria-labelledby="expireSheetTitle">
       <div class="expire-title" id="expireSheetTitle">…</div>
       <div class="expire-meta" id="expireSheetMeta"></div>
-      <div class="expire-acts">
-        <button type="button" class="expire-act sage" id="expireUsed">✓ Использовано</button>
-        <button type="button" class="expire-act red" id="expireThrown">🗑 Выброшено</button>
-        <button type="button" class="expire-act blue" id="expireShop">🛒 В список покупок</button>
-      </div>
+      <div class="expire-acts" id="expireActs"></div>
+      <div class="expire-tip" id="expireTipBox" hidden></div>
       <button type="button" class="expire-cancel" id="expireCancel">Отмена</button>
     </div>
   </div>
@@ -1877,9 +1878,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-27-f"></script>
-<script src="fx.js?v=2026-12-27-f"></script>
-<script src="icons.js?v=2026-12-27-f"></script>
+<script src="mascot.js?v=2026-12-28-a"></script>
+<script src="fx.js?v=2026-12-28-a"></script>
+<script src="icons.js?v=2026-12-28-a"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1946,10 +1947,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-27-f", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-a", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-27-f", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-a", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -4764,6 +4765,7 @@ function renderSmartList(){
     const pill = expireRowPill(it.d);
     if (inList) row.appendChild(el("span", "srow-pill done-buy", "в списке ✓"));
     else row.appendChild(el("span", "srow-pill " + pill.cls, esc(pill.t)));
+    row.addEventListener("click", () => { openExpireSheet(it); if (window.FX && FX.tap) FX.tap(); });
     box.appendChild(row);
   });
   shop.forEach(s => {
@@ -4785,16 +4787,94 @@ function renderSmartList(){
     let buyLbl = "купить";
     if (s.due) buyLbl += " · " + fmtDueChip(String(s.due).slice(0, 10));
     row.appendChild(el("span", "srow-pill buy", esc(buyLbl)));
+    row.addEventListener("click", () => { openShopSheet(s); if (window.FX && FX.tap) FX.tap(); });
     box.appendChild(row);
   });
 }
+let _sheetKind = "expire";
 function openExpireSheet(it){
-  _expireSheetItem = it;
-  const sh = $("#expireSheet"); if (!sh) return;
-  const t = $("#expireSheetTitle");
+  _expireSheetItem = it; _sheetKind = "expire";
+  renderSmartSheet();
+}
+function openShopSheet(s){
+  _expireSheetItem = s; _sheetKind = "shop";
+  renderSmartSheet();
+}
+function expireStateLine(d){
+  if (d == null) return "";
+  if (d < 0) return "просрочено " + (-d) + " дн";
+  if (d === 0) return "срок сегодня";
+  if (d === 1) return "срок завтра";
+  return "срок через " + d + " дн";
+}
+function expireTipFor(name){
+  const n = String(name || "").toLowerCase();
+  const has = (...ws) => ws.some(w => n.includes(w));
+  if (has("молок", "mleko", "mléko", "milk")) return "Молоко: если не горчит и не пахнет, сделай творог: нагрей до 85 °C, влей лимонный сок, дай свернуться. Резкий запах: выбрось.";
+  if (has("йогурт", "jogurt", "yogurt")) return "Йогурт спокойно живёт 2–3 дня после срока в холодильнике: в маринад к курице, соус или смузи.";
+  if (has("творог", "tvaroh")) return "Творог: если не кислит и не горчит, то сырники, запеканка или начинка. С плесенью: выбрось.";
+  if (has("сыр", "syr", "sýr", "cheese")) return "Сыр: твёрдый: срежь плесень с запасом 2 см; мягкий с плесенью: выбрось. Остатки: в соус или запеканку.";
+  if (has("хлеб", "chleb", "chléb", "bread", "батон")) return "Чёрствый хлеб → сухари, крутоны или панировка.";
+  if (has("яйц", "vejce", "egg")) return "Яйца: опусти в миску с водой: всплыло, значит испорчено; утонуло: можно готовить.";
+  if (has("куриц", "kuř", "kurec", "мясо", "говяд", "свин", "фарш", "hověz", "vepř", "maso")) return "Мясо и птица: просрочка больше 1 дня: не рискуй, выбрось. Срок сегодня: готовь сразу или заморозь.";
+  if (has("рыб", "лосос", "тунец", "ryb", "losos", "tuna", "сардин", "sardink")) return "Рыба портится быстро: липкая или резкий запах: выбрось. Иначе готовь сегодня же.";
+  if (has("огур", "помидор", "rajč", "rajce", "перец", "капуст", "морков", "кабач", "баклаж", "cuket", "lilek", "mrkev", "kapust", "okurk")) return "Подвявшие овощи → суп, рагу или соте; мягкие помидоры: в соус.";
+  if (has("банан", "яблок", "груш", "ягод", "клубник", "banan", "jabl", "hrusk", "jahod")) return "Переспелые фрукты → компот, смузи или выпечка.";
+  return "Проверь запах и вид: сомневаешься: не рискуй и выбрось. Из подвявшего: суп или рагу, из мягких фруктов: смузи.";
+}
+function renderSmartSheet(){
+  const sh = $("#expireSheet"); const it = _expireSheetItem;
+  if (!sh || !it) return;
+  const kind = _sheetKind;
+  const title = kind === "shop" ? (it.t || it.name || "") : (it.name || it.t || "");
+  const t = $("#expireSheetTitle"); if (t) t.textContent = title;
   const m = $("#expireSheetMeta");
-  if (t) t.textContent = it.name || "";
-  if (m) m.textContent = smartAmtLine(it);
+  if (m) m.textContent = kind === "shop"
+    ? (it.due ? ("купить · до " + fmtDueChip(String(it.due).slice(0, 10))) : "в списке покупок")
+    : (smartAmtLine(it) + (expireStateLine(it.d) ? " · " + expireStateLine(it.d) : ""));
+  const tb = $("#expireTipBox"); if (tb) { tb.hidden = true; tb.textContent = ""; }
+  const acts = $("#expireActs"); if (!acts) return;
+  acts.innerHTML = "";
+  const addBtn = (label, cls, fn, id) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "expire-act " + cls; b.textContent = label;
+    if (id) b.id = id;
+    b.addEventListener("click", fn);
+    acts.appendChild(b);
+    return b;
+  };
+  if (kind === "expire") {
+    addBtn("✓ Использовано", "sage", async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { await expireStockAction(TAKE_WH_CONSUME, it); if (window.Routine && Routine.log) Routine.log("used"); toast("Использовано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
+      catch(e){ toast(String(e.message || e)); b.disabled = false; }
+    }, "expireUsed");
+    addBtn("🗑 Выброшено", "red", async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { await expireStockAction(EXPIRE_WH_SPOIL, it); if (window.Routine && Routine.log) Routine.log("thrown"); toast("Списано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
+      catch(e){ toast(String(e.message || e)); b.disabled = false; }
+    }, "expireThrown");
+    addBtn("🛒 В список покупок", "blue", () => {
+      addShopText(it.name); _expireInList.add(stockRowKey(it));
+      if (window.Routine && Routine.log) Routine.log("shopped");
+      toast("Добавлено в покупки ✓"); closeExpireSheet(); renderSmartList();
+      if (window.FX && FX.tap) FX.tap();
+    }, "expireShop");
+  } else {
+    addBtn("✓ Куплено", "sage", () => { completeShopItem(it); closeExpireSheet(); }, "shopDone");
+    addBtn("🗑 Убрать из списка", "red", () => { removeShopItem(it); closeExpireSheet(); }, "shopDel");
+  }
+  addBtn("🍳 Что приготовить", "blue", () => {
+    const nm = title.split(",")[0].split("(")[0].trim();
+    closeExpireSheet();
+    ideaStart("что приготовить из " + nm);
+  }, "smartRecipe");
+  addBtn("💡 Подсказка", "sage", () => {
+    if (!tb) return;
+    if (!tb.hidden){ tb.hidden = true; return; }
+    tb.textContent = "💡 " + expireTipFor(title);
+    tb.hidden = false;
+  }, "smartTip");
   sh.classList.add("on");
   sh.setAttribute("aria-hidden", "false");
 }
@@ -4802,7 +4882,8 @@ function closeExpireSheet(){
   const sh = $("#expireSheet"); if (!sh) return;
   sh.classList.remove("on");
   sh.setAttribute("aria-hidden", "true");
-  _expireSheetItem = null;
+  _expireSheetItem = null; _sheetKind = "expire";
+  const tb = $("#expireTipBox"); if (tb) { tb.hidden = true; tb.textContent = ""; }
 }
 async function refreshStockFromHa(){
   try{
@@ -5312,44 +5393,7 @@ function expireSheetInit(){
   const sh = $("#expireSheet"); if (!sh) return;
   sh.addEventListener("click", ev => { if (ev.target === sh) closeExpireSheet(); });
   const cancel = $("#expireCancel");
-  if (cancel) cancel.addEventListener("click", () => { closeExpireSheet(); if (window.FX && FX.tap) FX.tap(); });
-  const used = $("#expireUsed");
-  if (used) used.addEventListener("click", async () => {
-    const it = _expireSheetItem; if (!it) return;
-    used.disabled = true;
-    try {
-      await expireStockAction(TAKE_WH_CONSUME, it);
-      if (window.Routine && Routine.log) Routine.log("used");
-      toast("Использовано ✓");
-      closeExpireSheet();
-      if (window.FX && FX.done) FX.done();
-    } catch(e){ toast(String(e.message || e)); }
-    used.disabled = false;
-  });
-  const thrown = $("#expireThrown");
-  if (thrown) thrown.addEventListener("click", async () => {
-    const it = _expireSheetItem; if (!it) return;
-    thrown.disabled = true;
-    try {
-      await expireStockAction(EXPIRE_WH_SPOIL, it);
-      if (window.Routine && Routine.log) Routine.log("thrown");
-      toast("Списано ✓");
-      closeExpireSheet();
-      if (window.FX && FX.done) FX.done();
-    } catch(e){ toast(String(e.message || e)); }
-    thrown.disabled = false;
-  });
-  const shopBtn = $("#expireShop");
-  if (shopBtn) shopBtn.addEventListener("click", () => {
-    const it = _expireSheetItem; if (!it) return;
-    addShopText(it.name);
-    _expireInList.add(stockRowKey(it));
-    if (window.Routine && Routine.log) Routine.log("shopped");
-    toast("Добавлено в покупки ✓");
-    closeExpireSheet();
-    renderSmartList();
-    if (window.FX && FX.tap) FX.tap();
-  });
+  if (cancel) cancel.addEventListener("click", () => { closeExpireSheet(); if (window.FX && window.FX.tap) FX.tap(); });
 }
 function takeInit(){
   const sh = $("#takeSheet"); if (!sh) return;
@@ -6407,7 +6451,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-27-f";
+const WALL_VER = "2026-12-28-a";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
