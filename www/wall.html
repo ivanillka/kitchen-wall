@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-a">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-a">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-a">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-b">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-b">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-b">
 <style>
   :root{
     --bg:#0b0d10; --bg2:#111418; --card:#15181d; --card2:#1b1f26;
@@ -1442,7 +1442,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-a"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-b"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1508,7 +1508,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-a"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-b"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1878,9 +1878,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-a"></script>
-<script src="fx.js?v=2026-12-28-a"></script>
-<script src="icons.js?v=2026-12-28-a"></script>
+<script src="mascot.js?v=2026-12-28-b"></script>
+<script src="fx.js?v=2026-12-28-b"></script>
+<script src="icons.js?v=2026-12-28-b"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -1947,10 +1947,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-a", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-b", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-a", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-b", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -5631,17 +5631,61 @@ function cookParseIngQty(ing){
   }
   return null;
 }
+function cookUnitNorm(u){
+  const s = String(u || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!s) return "";
+  if (["г", "гр", "g", "gram", "grams"].indexOf(s) >= 0) return "g";
+  if (["кг", "kg", "kilogram"].indexOf(s) >= 0) return "kg";
+  if (["мл", "ml", "milliliter"].indexOf(s) >= 0) return "ml";
+  if (["л", "l", "литр", "litr"].indexOf(s) >= 0) return "l";
+  if (["шт", "pc", "pcs", "piece", "pieces", "ks", "ks.", "szt"].indexOf(s) >= 0) return "pcs";
+  if (["зуб", "зубч", "clove", "cloves"].indexOf(s) >= 0) return "clove";
+  if (["уп", "pack", "baleni"].indexOf(s) >= 0) return "pack";
+  if (s === "ст.л." || s === "tbsp") return "tbsp";
+  if (s === "ч.л." || s === "tsp") return "tsp";
+  return s;
+}
+function cookUnitLabel(u){
+  const n = cookUnitNorm(u);
+  const m = { g: "г", kg: "кг", ml: "мл", l: "л", pcs: "шт", clove: "зуб", pack: "уп", tbsp: "ст. л.", tsp: "ч. л." };
+  return m[n] || String(u || "");
+}
+function cookConvertQty(qty, fromU, toU){
+  const f = cookUnitNorm(fromU), t = cookUnitNorm(toU);
+  if (!f || !t || f === t) return qty;
+  const w = { g: 1, kg: 1000 }, v = { ml: 1, l: 1000 };
+  if (w[f] && w[t]) return qty * w[f] / w[t];
+  if (v[f] && v[t]) return qty * v[f] / v[t];
+  return null;
+}
+function cookConsumePlan(ing, prod){
+  const qty = cookParseIngQty(ing);
+  const pu = (prod && prod.u) ? String(prod.u) : (ing[2] || "");
+  const bulk = prod ? productKind(prod) === "bulk" : false;
+  const ru = ing[2] || "";
+  if (qty != null){
+    const conv = cookConvertQty(qty, ru, pu);
+    if (conv != null){
+      let amt = conv;
+      if (cookUnitNorm(pu) === "pcs") amt = Math.max(1, Math.ceil(amt - 1e-9));
+      return { amount: Math.round(amt * 1000) / 1000, unit: cookUnitLabel(pu || ru) };
+    }
+    if (bulk) return { amount: qty, unit: cookUnitLabel(ru || pu || "г") };
+    return { amount: 1, unit: cookUnitLabel(pu || "шт"), note: "в рецепте " + qty + " " + cookUnitLabel(ru) };
+  }
+  if (bulk) return { amount: (cookUnitNorm(pu) === "kg" || cookUnitNorm(pu) === "l") ? 0.1 : 100, unit: cookUnitLabel(pu || "г") };
+  return { amount: 1, unit: cookUnitLabel(pu || "шт") };
+}
 function cookRecLabel(ing, prod, inStock){
   const ingName = String(ing[0] || "");
   const low = ingName.toLowerCase();
   if (/масл|oil|соус|sauce|кетчуп|горчиц|майонез/.test(low)) return "совет: открыл";
-  if (prod && productKind(prod) === "bulk" && inStock){
-    const qty = cookParseIngQty(ing);
-    const u = (prod.u || ing[2] || "г");
-    if (qty != null) return "совет: списать " + qty + " " + u;
-    return "совет: списать 100 г";
+  if (prod && inStock){
+    if (/спец|spice|соль|перец|приправ/.test(low)) return "";
+    const plan = cookConsumePlan(ing, prod);
+    if (plan.note) return "совет: списать ? (" + plan.note + ")";
+    return "совет: списать " + plan.amount + " " + plan.unit;
   }
-  if (inStock && !/масл|oil|соус|sauce|спец|spice|соль|перец|приправ/.test(low)) return "совет: списать 1";
   return "";
 }
 function cookIngSuggest(ing){
@@ -5699,17 +5743,35 @@ async function openCookReview(){
     if (prod && inStock){
       const bc = (prod.b && prod.b[0]) || "";
       const bulk = productKind(prod) === "bulk";
-      let consumeAmt = 1;
-      if (bulk){
-        const parsed = cookParseIngQty(ing);
-        consumeAmt = parsed != null ? parsed : (String(prod.u || "").toLowerCase() === "кг" || String(prod.u || "").toLowerCase() === "kg" ? 0.1 : 100);
-      }
-      const eatLbl = bulk ? ("🍽 −" + consumeAmt) : "🍽 −1";
-      row._consume = { barcode: bc, name: prod.name, amount: consumeAmt };
+      const plan = cookConsumePlan(ing, prod);
+      const cu = plan.unit || "";
+      row._consume = { barcode: bc, name: prod.name, amount: plan.amount, unit: cu };
       const mk = (label, fn) => { const b = el("button", "", esc(label)); b.type = "button"; b.onclick = fn; return b; };
-      acts.appendChild(mk(eatLbl, () => cookReviewAction(row, () =>
+      const eatLbl = "🍽 −" + plan.amount + (cu ? " " + cu : "");
+      const eatBtn = mk(eatLbl, () => cookReviewAction(row, () =>
         fetch(COOK_WH_CONSUME, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ barcode: bc, name: prod.name, amount: consumeAmt }) }))));
+          body: JSON.stringify({ barcode: bc, name: prod.name, amount: row._consume.amount }) })));
+      acts.appendChild(eatBtn);
+      acts.appendChild(mk("✏ кол-во", () => {
+        let ed = row.querySelector(".cr-qty");
+        if (ed){ const inp = ed.querySelector("input"); try{ inp.focus(); inp.select(); }catch(e){} return; }
+        ed = el("div", "cr-inv cr-qty");
+        const inp = el("input", "ui-field"); inp.type = "number"; inp.min = "0"; inp.step = "any";
+        inp.value = String(row._consume.amount);
+        const apply = () => {
+          const val = parseFloat(String(inp.value).replace(",", "."));
+          if (!isFinite(val) || val < 0) return;
+          row._consume.amount = Math.round(val * 1000) / 1000;
+          eatBtn.textContent = "🍽 −" + row._consume.amount + (cu ? " " + cu : "");
+          ed.remove();
+        };
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter"){ ev.preventDefault(); apply(); } });
+        ed.appendChild(inp);
+        if (cu) ed.appendChild(el("span", "", cu));
+        ed.appendChild(mk("✓", apply));
+        row.appendChild(ed);
+        try{ inp.focus(); inp.select(); }catch(e){}
+      }));
       const invBtn = mk("✏ остаток", () => {
         let inv = row.querySelector(".cr-inv");
         if (!inv){
@@ -6451,7 +6513,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-a";
+const WALL_VER = "2026-12-28-b";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
