@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-m">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-m">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-m">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-n">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-n">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-n">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1416,6 +1416,11 @@
   .k-btn.solid{color:var(--on-primary);}
   .shop-who-row .ui-chip.sel{color:var(--on-primary);}
   .actbtn.primary{color:var(--on-primary);}
+  /* idea notice readability: wider card, bigger type, title on two lines */
+  #noticeDeck{width:min(640px, 94vw);}
+  #noticeDeck .nt{padding:12px 14px; gap:10px 12px;}
+  #noticeDeck .nt-t{font-size:15.5px; font-weight:650; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  #noticeDeck .nt-s{font-size:13.5px; line-height:1.35; color:rgba(226,226,233,.84);}
 </style>
 </head>
 <body>
@@ -1495,7 +1500,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-m"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-n"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1561,7 +1566,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-m"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-n"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1932,9 +1937,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-m"></script>
-<script src="fx.js?v=2026-12-28-m"></script>
-<script src="icons.js?v=2026-12-28-m"></script>
+<script src="mascot.js?v=2026-12-28-n"></script>
+<script src="fx.js?v=2026-12-28-n"></script>
+<script src="icons.js?v=2026-12-28-n"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2001,10 +2006,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-m", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-n", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-m", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-n", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -6507,8 +6512,7 @@ function ideaCardText(idea){
 function ideaShow(idea){
   if (!idea || idea.status !== "pending" || !idea.id || idea.id === _ideaShownId) return;
   _ideaShownId = idea.id;
-  let title = "💡 Идея рецепта: " + (idea.title || "");
-  if (title.length > 70) title = title.slice(0, 68) + "…";
+  const title = "💡 Идея рецепта: " + (idea.title || "");
   if (typeof Notice !== "undefined" && Notice.push){
     Notice.push({
       kind: "info", icon: "pot", title,
@@ -6712,7 +6716,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-m";
+const WALL_VER = "2026-12-28-n";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
