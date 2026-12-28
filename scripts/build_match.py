@@ -3,13 +3,14 @@
 
 Reads Grocy stock (GET /api/stock) and products, scores every recipe in
 recipes.json (slug, ingredients), writes a compact snapshot the kitchen app
-can fetch without ever holding the API key.
+can fetch without ever holding the API key. Per recipe: h/t/p counts, m/mi missing names/ids and
+f - a "10..." string of per-ingredient have/not flags aligned with the recipe ingredient list.
 
 Usage: python3 build_match.py [recipes.json] [out.json]
 Key:   GROCY-API-KEY env var, or grocy_api_key in /config/secrets.yaml,
        or ~/grocy-api-key.txt
 """
-import json, os, re, sys, pathlib, urllib.request
+import difflib, json, os, re, sys, pathlib, unicodedata, urllib.request
 
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
 RECIPES = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/config/www/kitchen/recipes.json")
@@ -88,6 +89,131 @@ SYNONYMS = {
 def norm(s):
     return re.sub(r"\s+", " ", s.strip().lower()).replace("ё", "е")
 
+CYR = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z", "и": "i",
+       "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t",
+       "у": "u", "ф": "f", "х": "h", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y",
+       "ь": "", "э": "e", "ю": "yu", "я": "ya", "і": "i", "ї": "i", "є": "e", "ґ": "g"}
+
+# Substitution families: an ingredient / product belongs to the family whose keyword phrase occurs
+# in its normalised latin name (any word order, word-level or 5+ char prefix). Lets "колбаса"
+# match any kolbasa/salami/sausage in stock (another manufacture / variant of the same item).
+KINDS = {
+    "olive_oil": ["olivkovoe maslo", "olive oil", "olio", "extra virgin"],
+    "veg_oil": ["rastitelnoe maslo", "sunflower oil", "podslnecnicoe maslo", "vegetable oil", "slunecnicovy olej"],
+    "sesame_oil": ["kunzhutnoe maslo", "sesame oil", "sezamovy olej"],
+    "butter": ["slivochnoe maslo", "maslo", "butter", "maslo sladke"],
+    "cheese": ["syr", "cheese", "emmentaler", "parmezan", "parmesan", "parmazan", "gouda", "edam", "mozzarella",
+               "mascarpone", "feta", "cheddar", "burrata", "kasetaler", "kaese", "eidam"],
+    "cottage_cheese": ["tvaroh", "cottage cheese", "tvorog", "quark"],
+    "yogurt": ["jogurt", "yogurt", "yoghurt"],
+    "sour_cream": ["smetana", "sour cream", "kysana smetana"],
+    "cream": ["slivki", "cream", "slehacka", "smotana na slahanie"],
+    "kolbasa": ["kolbasa", "klobasa", "salami", "salama", "sausage", "kielbasa", "chorizo", "bratwurst",
+                "jamon", "prosciutto", "parky", "parenky", "tocenka", "sunkа", "sunka", "slanina"],
+    "flour": ["muka", "flour", "mouka"],
+    "sugar": ["sahar", "sugar", "cukr"],
+    "salt": ["sol", "salt", "sul"],
+    "pepper_black": ["chernyy perets", "chernyy perec", "black pepper", "cerny pepr", "belyy perets", "belyy perec"],
+    "milk": ["moloko", "mleko", "milk"],
+    "eggs": ["yaytsa", "eggs", "jajka", "vejce", "yaytso", "vajicka"],
+    "garlic": ["chesnok", "cesnek", "garlic", "palicka cesneku"],
+    "onion": ["luk", "cibule", "onion", "cibulka"],
+    "tomato": ["pomidor", "pomidory", "rajcata", "rajce", "tomat", "paradajky", "tomaty"],
+    "potato": ["kartofel", "brambory", "potato", "zemak"],
+    "carrot": ["morkov", "mrkev", "carrot", "mrkvicka"],
+    "lemon": ["limon", "citron", "lemon"],
+    "lime": ["laym", "lime", "limeta"],
+    "pasta": ["pasta", "spagetti", "spaghetti", "penne", "makarony", "těstoviny", "testoviny", "fusilli", "tagliatelle"],
+    "rice": ["ris", "rice", "ryze", "ryza", "jasmínová rýže", "basmati"],
+    "chicken": ["kuritsa", "kurinye", "chicken", "kureci", "kuriatko", "prsia"],
+    "beef": ["govyadina", "beef", "hovezi", "hovězí"],
+    "pork": ["svinina", "pork", "veprove", "veprzove"],
+    "turkey": ["indeyka", "turkey", "kruti", "krutí"],
+    "salmon": ["losos", "salmon"],
+    "tuna": ["tunets", "tuna", "tunak"],
+    "fish": ["ryba", "ryby", "fish", "rybi", "pangasius", "treska", "dorsch"],
+    "shrimp": ["krevetki", "krevetka", "shrimp", "prawn", "kreveta", "krevety", "gambas"],
+    "mushroom": ["griby", "houby", "mushroom", "zampion", "zampiony", "champignon", "hliva", "shitake", "maslaki", "liška", "lisa"],
+    "bread": ["hleb", "bread", "chleb", "toast", "bageta", "vika", "veka", "rohlik"],
+    "honey": ["med", "honey"],
+    "cauliflower": ["tsvetnaya kapusta", "cvetnaya kapusta", "cauliflower", "kvetak", "karfiol"],
+    "broccoli": ["brokkoli", "broccoli", "brokolice"],
+    "cabbage": ["kapusta", "cabbage", "zeli", "kel", "kapusta bila", "kapusta cervena", "red cabbage", "cervene zeli"],
+    "cucumber": ["ogurets", "ogurec", "ogurcy", "ogurtsy", "ogurchik", "cucumber", "okurka", "okurky", "pickle", "nakladane okurky"],
+    "bell_pepper": ["paprika", "bell pepper", "bolgarskiy perets", "bolgarskiy perec", "sladka paprika", "kapie", "baby paprika"],
+    "zucchini": ["kabachok", "kabachki", "zucchini", "courgette", "cuketa", "cukety"],
+    "eggplant": ["baklazhan", "baklazhany", "eggplant", "aubergine", "lilek", "lilky", "patlizan"],
+    "pumpkin": ["tykva", "pumpkin", "dyne", "tykev", "hokaido", "butternut", "dynovy"],
+    "spinach": ["shpinat", "spinach", "spenat", "spenat listovy"],
+    "lettuce": ["salat", "lettuce", "rukola", "rukkola", "arugula", "rocket", "ledovy salat", "hlavkovy salat", "listovy salat"],
+    "celery": ["selderey", "celery", "celer", "celerova nat"],
+    "leek": ["porey", "leek", "porek", "luk porey"],
+    "peas": ["goroshek", "goroh", "peas", "hrasek", "mrazene hrasek"],
+    "corn": ["kukuruza", "corn", "maize", "kukurice", "kukurica"],
+    "beans": ["fasol", "beans", "fazole", "bean", "cocka", "lentil", "chechevitsa", "socovice", "cizrna"],
+    "beet": ["svekla", "beetroot", "beet", "cvikla", "cervena repa"],
+    "radish": ["redis", "rediski", "redkva", "radish", "redkev", "redkvicka"],
+    "olives": ["olivki", "olives", "olivy", "maseny", "masliny", "olive"],
+    "avocado": ["avokado", "avocado", "avokádo"],
+    "banana": ["banan", "banany", "banana", "bananek"],
+    "apple": ["yabloko", "yabloki", "apple", "jablko", "jablka"],
+    "pear": ["grusha", "pear", "hruska", "hrusky"],
+    "orange": ["apelsin", "orange", "pomeranc"],
+    "mandarin": ["mandarin", "mandarinka", "tangerine"],
+    "grapes": ["vinograd", "grapes", "hrozny"],
+    "strawberry": ["klubnika", "strawberry", "jahoda", "jahody"],
+    "raspberry": ["malina", "raspberry", "malina", "maliny"],
+    "blueberry": ["chernika", "blueberry", "boruvka", "bilberry"],
+    "blackberry": ["ezhevika", "blackberry", "ostruzina"],
+    "ginger": ["imbir", "ginger", "zazvor"],
+    "chili": ["chili", "chilli", "chily", "feferonka", "chilli papricka"],
+    "parsley": ["petrushka", "parsley", "petrzel"],
+    "dill": ["ukrop", "dill", "kopr"],
+    "basil": ["bazilik", "basil", "bazalka"],
+    "mint": ["myata", "mint", "mata"],
+    "cilantro": ["kinza", "koriandr", "cilantro", "coriander"],
+    "rosemary": ["rozmarin", "rosemary", "rozmaryn"],
+    "thyme": ["timyan", "thyme", "tymian", "chabrec"],
+    "oregano": ["oregano", "dobromysl"],
+    "bay_leaf": ["lavrovyy list", "lavrushka", "bay leaf", "bobkovy list"],
+    "nuts": ["orehi", "nuts", "orechy", "orech"],
+    "almond": ["mindal", "almonds", "mandle"],
+    "walnut": ["gretskiy oreh", "walnut", "vlassky orech"],
+    "pine_nuts": ["kedrovye", "pine nuts", "piniove orisky", "pignola"],
+    "sesame": ["kunzhut", "sesame", "sezam"],
+    "mustard": ["gorchitsa", "mustard", "horcice"],
+}
+
+
+def key(s):
+    """Lowercase, transliterate cyrillic to latin, strip diacritics, keep [a-z0-9 ] words."""
+    s = (s or "").lower().replace("ё", "е")
+    s = "".join(CYR.get(ch, ch) for ch in s)
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def _tok_hit(tok, w):
+    if tok == w:
+        return True
+    return len(tok) >= 5 and len(w) >= 5 and (tok.startswith(w) or w.startswith(tok))
+
+
+def _has_phrase(tokens, phrase):
+    return all(any(_tok_hit(t, w) for t in tokens) for w in phrase.split())
+
+
+def family_of(k):
+    tokens = k.split()
+    best, bl = None, 0
+    for fam, kws in KINDS.items():
+        for w in kws:
+            if _has_phrase(tokens, w) and len(w) > bl:
+                best, bl = fam, len(w)
+    return best
+
+
 
 def canon(name):
     n = norm(name)
@@ -109,12 +235,40 @@ def main():
     # vault grocery-note aliases: normalised alias -> grocy product id
     ALIAS = load_aliases()
 
+    KEY_PROD = [(p["id"], p["name"], key(p["name"])) for p in products]
+    PFF = [(pid, nm, pk, family_of(pk)) for pid, nm, pk in KEY_PROD]
+
     def pid_for(text):
         n = norm(text)
         a = ALIAS.get(n)
-        if a in by_id:
-            return a
-        return prod_id.get(canon(text)) or prod_id.get(n)
+        p = a if a in by_id else (prod_id.get(canon(text)) or prod_id.get(n))
+        k = key(text)
+        if not p and k:
+            for pid, _nm, pk in KEY_PROD:
+                if pk == k:
+                    p = pid
+                    break
+        # canonical product known & in stock -> done
+        if p and p in in_stock:
+            return p
+        if k:
+            fam = family_of(k)
+            if fam:
+                # another manufacture / variant of the same item that IS in stock
+                ins = [pid for pid, _nm, pk, pf in PFF if pf == fam and pid in in_stock]
+                if ins:
+                    return ins[0]
+        if p:
+            return p
+        if k:
+            best_s, best_pid = 0.0, None
+            for pid, _nm, pk in KEY_PROD:
+                sc = difflib.SequenceMatcher(None, k, pk).ratio()
+                if sc > best_s:
+                    best_s, best_pid = sc, pid
+            if best_s >= 0.87:
+                return best_pid
+        return None
 
     # product id -> amount in stock (only positive amounts)
     in_stock = {}
@@ -132,6 +286,9 @@ def main():
             continue
         core = [i for i in r["i"] if not i[3]] or r["i"]
         have, missing, missing_ids, seen_mi = [], [], [], set()
+        flags = []  # per-ingredient "have in stock" boolean, aligned with r["i"] (1 = есть, 0 = нет)
+        for ii in r["i"]:
+            flags.append(1 if pid_for(ii[0]) in in_stock else 0)
         for i in core:
             pid = pid_for(i[0])
             label = by_id[pid]["name"] if pid in by_id else canon(i[0])
@@ -150,6 +307,7 @@ def main():
             "p": round(100 * len(have) / total),
             "m": missing[:12],
             "mi": missing_ids[:12],
+            "f": "".join("1" if x else "0" for x in flags),
         }
 
     snap = {

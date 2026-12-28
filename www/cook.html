@@ -143,6 +143,28 @@
     .back,.cook-nav .btn,.btn{min-height:44px}
     body{padding-bottom:max(14px, env(safe-area-inset-bottom))}
   }
+  #precook{position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(4,7,11,.74); padding:12px;}
+  #precook.on{display:flex;}
+  #precook .pc-box{width:min(720px,100%); max-height:94vh; overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 16px 16px; display:flex; flex-direction:column;}
+  #precook .pc-head{display:flex; align-items:flex-start; gap:10px; margin-bottom:4px;}
+  #precook .pc-title{font-size:19px; font-weight:650; flex:1; line-height:1.2;}
+  #precook .pc-sub{color:var(--muted); font-size:13px; margin:2px 0 10px; line-height:1.35;}
+  #precook .pc-serv{display:flex; align-items:center; gap:10px; margin:2px 0 8px;}
+  #precook .pc-serv button{width:46px; height:46px; border-radius:12px; border:1px solid var(--line); background:var(--bg); font-size:24px; line-height:1;}
+  #precook .pc-serv .pc-n{font-size:20px; font-weight:650; min-width:118px; text-align:center;}
+  #precook ul.pc-ing{list-style:none; margin:4px 0 0; padding:0; flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  #precook ul.pc-ing li{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px dashed var(--line); font-size:16px;}
+  #precook ul.pc-ing li:last-child{border-bottom:0;}
+  #precook .pc-name{flex:1; min-width:0;}
+  #precook .pc-st{flex:0 0 auto; font-size:12.5px; font-weight:650; border-radius:999px; padding:3px 10px; border:1px solid var(--line); color:var(--muted);}
+  #precook .pc-st.have{background:rgba(90,200,140,.16); border-color:rgba(90,200,140,.45); color:#bff0d2;}
+  #precook .pc-st.miss{background:rgba(255,120,110,.14); border-color:rgba(255,120,110,.4); color:#ffc4bf;}
+  #precook #pcShop{margin-top:10px; min-height:42px; padding:10px 12px; flex:0 0 auto;}
+  #precook .pc-acts{display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-top:10px;}
+  #precook .pc-acts .btn{padding:14px 10px;}
+  ul.ing .haveflag{flex:0 0 auto; font-size:11.5px; font-weight:650; border-radius:999px; padding:2px 7px; border:1px solid var(--line); color:var(--muted); margin-top:3px; white-space:nowrap;}
+  ul.ing .haveflag.have{color:#bff0d2; border-color:rgba(90,200,140,.45); background:rgba(90,200,140,.14);}
+  ul.ing .haveflag.miss{color:#ffc4bf; border-color:rgba(255,120,110,.4); background:rgba(255,120,110,.12);}
 </style>
 </head>
 <body>
@@ -226,6 +248,27 @@
     <div class="cl-actions">
       <button class="btn" id="clSkip" type="button">Не сейчас</button>
       <button class="btn primary" id="clSave" type="button">Сохранить в журнал</button>
+    </div>
+  </div>
+</div>
+
+<div id="precook" aria-hidden="true">
+  <div class="pc-box" role="dialog" aria-labelledby="pcTitle">
+    <div class="pc-head">
+      <div class="pc-title" id="pcTitle"></div>
+      <button class="back" id="pcClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="pc-sub" id="pcSub"></div>
+    <div class="pc-serv">
+      <button type="button" id="pcMinus" aria-label="Меньше порций">−</button>
+      <span class="pc-n" id="pcN">1 порция</span>
+      <button type="button" id="pcPlus" aria-label="Больше порций">+</button>
+    </div>
+    <ul class="pc-ing" id="pcIng"></ul>
+    <button class="btn" id="pcShop" type="button" hidden></button>
+    <div class="pc-acts">
+      <button class="btn" id="pcBack" type="button">Назад</button>
+      <button class="btn primary" id="pcGo" type="button">👨‍🍳 Начать готовить</button>
     </div>
   </div>
 </div>
@@ -487,6 +530,11 @@ function recipeHasScalableQty(r){
   return r.i.some(i => i[1] && /^(\d+(?:[.,]\d+)?)/.test(String(i[1])));
 }
 
+function pcFlags(r){
+  const m = MATCH && MATCH.recipes && MATCH.recipes[r.k];
+  return (m && typeof m.f === 'string') ? m.f : '';
+}
+
 function renderRecipe(){
   const r = R[state.id];
   if(!r){ view.innerHTML='<div class="empty">Рецепт не найден</div>'; return; }
@@ -534,7 +582,7 @@ function renderRecipe(){
       <button class="ui-btn ghost" type="button" id="shopAllIng" title="Добавить все ингредиенты в список покупок">＋ всё в покупки</button></div>
     <div class="card"><ul class="ing" id="ings">
       ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
-        <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">— по желанию</span>':''}</div>
+        <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">&mdash; по желанию</span>':''}${(()=>{const f=pcFlags(r); if(!f || n>=f.length) return ''; return f[n]==='1'?'<span class="haveflag have">есть</span>':'<span class="haveflag miss">нет</span>';})()}</div>
         <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div>
         <button class="ui-btn ghost shop-ing-add" type="button" title="В список покупок" data-ing="${esc(i[0])}">＋</button></li>`).join('')}
     </ul></div>
@@ -601,7 +649,7 @@ function renderRecipe(){
   const saveServ = ()=>{ cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; }); };
   document.getElementById('sminus').onclick = ()=>{ if(state.servings>1){state.servings--; saveServ(); renderRecipe();} };
   document.getElementById('splus').onclick = ()=>{ if(state.servings>=12) return; state.servings++; saveServ(); renderRecipe(); };
-  document.getElementById('startCook').onclick = ()=>startCook();
+  document.getElementById('startCook').onclick = ()=>openPreCook();
   const lpb = document.getElementById('cookLogPhotoBtn');
   if (lpb) lpb.onclick = () => document.getElementById('cookLogPhotoInp').click();
   const lpi = document.getElementById('cookLogPhotoInp');
@@ -625,6 +673,92 @@ function renderRecipe(){
   };
 }
 
+
+/* ---------- pre-cook check card: chosen servings + ingredients have/not (yes/no only), agree to start ---------- */
+function pcServWord(n){ return n === 1 ? 'порция' : (n > 1 && n < 5 ? 'порции' : 'порций'); }
+function renderPreCook(){
+  const r = R[state.id]; if (!r) return;
+  const pc = document.getElementById('precook'); if (!pc) return;
+  document.getElementById('pcTitle').textContent = r.t || '';
+  document.getElementById('pcN').textContent = state.servings + ' ' + pcServWord(state.servings);
+  const f = pcFlags(r);
+  const ul = document.getElementById('pcIng');
+  ul.innerHTML = '';
+  let missN = 0, totalN = 0;
+  (r.i || []).forEach((ing, n) => {
+    const li = document.createElement('li');
+    const nm = document.createElement('span');
+    nm.className = 'pc-name';
+    nm.textContent = ing[0] + (ing[3] ? ' (по желанию)' : '');
+    li.appendChild(nm);
+    const st = document.createElement('span');
+    st.className = 'pc-st';
+    if (!f) {
+      st.textContent = '-';
+    } else if (f[n] === '1') {
+      st.classList.add('have'); st.textContent = '✓ есть';
+    } else {
+      st.classList.add('miss'); st.textContent = '✗ нет'; missN++;
+    }
+    if (!ing[3]) totalN++;
+    li.appendChild(st);
+    ul.appendChild(li);
+  });
+  const sub = document.getElementById('pcSub');
+  if (!f) sub.textContent = 'Проверьте продукты сами: данных о запасах сейчас нет';
+  else if (missN) sub.textContent = 'Нет ' + missN + ' из ' + (r.i || []).length + ' продуктов. Можно добавить их в список покупок или готовить из того, что есть.';
+  else sub.textContent = 'Все продукты есть: можно начинать';
+  const shopBtn = document.getElementById('pcShop');
+  const mi = (MATCH && MATCH.recipes && MATCH.recipes[r.k] && MATCH.recipes[r.k].mi) || [];
+  if (shopBtn) { shopBtn.hidden = !mi.length; shopBtn.textContent = '🛒 Добавить в список покупок (' + mi.length + ')'; }
+  document.getElementById('pcN').dataset.miss = String(missN);
+}
+function openPreCook(){
+  renderPreCook();
+  const pc = document.getElementById('precook'); if (!pc) return;
+  pc.classList.add('on');
+  pc.setAttribute('aria-hidden', 'false');
+  if (window.FX && FX.tap) FX.tap();
+}
+function closePreCook(){
+  const pc = document.getElementById('precook'); if (!pc) return;
+  pc.classList.remove('on');
+  pc.setAttribute('aria-hidden', 'true');
+}
+let _preCookWired = false;
+function preCookInit(){
+  if (_preCookWired) return; _preCookWired = true;
+  const pc = document.getElementById('precook'); if (!pc) return;
+  const saveServ = () => cookSave(s => { s.serv = s.serv || {}; s.serv[state.id] = state.servings; });
+  const bump = (d) => {
+    const r = R[state.id]; if (!r) return;
+    if (d < 0 && state.servings <= 1) return;
+    if (d > 0 && state.servings >= 12) return;
+    state.servings += d;
+    saveServ(); renderRecipe(); renderPreCook();
+  };
+  pc.addEventListener('click', ev => { if (ev.target === pc) closePreCook(); });
+  document.getElementById('pcMinus').onclick = () => bump(-1);
+  document.getElementById('pcPlus').onclick = () => bump(1);
+  document.getElementById('pcBack').onclick = () => closePreCook();
+  document.getElementById('pcClose').onclick = () => closePreCook();
+  document.getElementById('pcGo').onclick = () => { closePreCook(); startCook(); };
+  document.getElementById('pcShop').onclick = async () => {
+    const r = R[state.id]; if (!r) return;
+    const mi = (MATCH && MATCH.recipes && MATCH.recipes[r.k] && MATCH.recipes[r.k].mi) || [];
+    const ids = mi.map(x => x[0]);
+    const names = mi.map(x => x[1]);
+    if (!names.length) return;
+    const b = document.getElementById('pcShop');
+    b.disabled = true; const was = b.textContent; b.textContent = 'Добавляю…';
+    try{
+      const res = await fetch('/api/webhook/kitchen_missing_a93952c589a2', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids, names})});
+      b.textContent = res.ok ? '✓ Добавлено в список покупок' : ('Ошибка ' + res.status);
+      if (!res.ok) b.disabled = false;
+    }catch(e){ b.textContent = 'Ошибка сети'; b.disabled = false; }
+  };
+}
+preCookInit();
 
 function renderLog(){
   const logs = clLogs().slice().reverse();

@@ -846,6 +846,103 @@ def check_wall_camera_box() -> list[str]:
     return errors
 
 
+def check_recipe_full_steps() -> list[str]:
+    """Parser keeps steps from every method section and expands nested numbered sub-steps."""
+    errors: list[str] = []
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import obsidian_recipes as orp  # type: ignore
+    except ImportError as exc:
+        return [f"scripts/obsidian_recipes.py: import failed: {exc}"]
+    note = """---
+servings: 2
+tags: [recipe]
+---
+# Full steps test
+
+## Ингредиенты
+- молоко – 1 л
+
+## Air Fryer Instructions:
+1. Разогреть до 200 C.
+2. Жарить 20 минут.
+
+## Сборка (Zero Dish Method):
+### 1) Соус
+1. Смешать йогурт.
+2. Посолить.
+
+### 2) Подача
+- Полить соусом.
+"""
+    def _parse(text: str) -> dict:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
+            fh.write(text)
+            path = pathlib.Path(fh.name)
+        try:
+            r = orp.parse_recipe_file(path)
+        finally:
+            path.unlink(missing_ok=True)
+        if not r:
+            raise ValueError("parse returned None")
+        return r
+    try:
+        r = _parse(note)
+        st = r.get("st") or []
+        if len(st) < 5:
+            errors.append(f"recipe steps: multi-section method lost steps: {st!r}")
+        joined = " | ".join(st)
+        for needle in ("Разогреть до 200 C", "Смешать йогурт", "Посолить"):
+            if needle not in joined:
+                errors.append(f"recipe steps: {needle!r} missing from parsed steps")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"recipe steps: parser test failed: {exc}")
+    finally:
+        if str(SCRIPTS) in sys.path:
+            sys.path.remove(str(SCRIPTS))
+    return errors
+
+
+def check_cook_precook() -> list[str]:
+    """Pre-cook ingredient check card: servings + yes/no have/not, agree to start."""
+    errors: list[str] = []
+    cook = (WWW / "cook.html").read_text(encoding="utf-8")
+    for needle in ('id="precook"', 'id="pcIng"', 'id="pcGo"', 'id="pcMinus"', 'id="pcPlus"',
+                   "function renderPreCook", "function openPreCook", "function pcFlags",
+                   "document.getElementById('startCook').onclick = ()=>openPreCook();",
+                   "haveflag have", "haveflag miss", "✓ есть", "✗ нет"):
+        if needle not in cook:
+            errors.append(f"www/cook.html: {needle} missing (pre-cook check card)")
+    pc_go = cook.split("document.getElementById('pcGo').onclick", 1)
+    if len(pc_go) < 2 or "startCook()" not in pc_go[1][:200]:
+        errors.append("www/cook.html: pcGo must start cooking only after the check card")
+    return errors
+
+
+def check_match_flags() -> list[str]:
+    """match.json emits per-ingredient have/not flags + multilingual vegetable families."""
+    errors: list[str] = []
+    bm = (SCRIPTS / "build_match.py").read_text(encoding="utf-8")
+    for needle in ('"f":', "flags", "cauliflower", "broccoli", "cucumber", "zucchini", "eggplant",
+                   "tsvetnaya kapusta", "kvetak", "cuketa", "lilek", "hrasek", "fazole", "mrkev"):
+        if needle not in bm:
+            errors.append(f"scripts/build_match.py: {needle} missing (per-ingredient flags / multilingual veg)")
+    return errors
+
+
+def check_wall_smart_actions() -> list[str]:
+    """Kitchen list rows open smart actions: consume / bin / recipe idea / tip."""
+    errors: list[str] = []
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    for needle in ("function renderSmartSheet", "function openShopSheet", "function expireTipFor",
+                   'id="expireActs"', 'id="expireTipBox"', "openExpireSheet(it); if (window.FX",
+                   "openShopSheet(s); if (window.FX", "smartRecipe", "smartTip", "ideaStart(\"что приготовить из \"",
+                   "shopDone", "shopDel", "expireUsed", "expireThrown", "expireShop"):
+        if needle not in wall:
+            errors.append(f"www/wall.html: {needle} missing (smart item actions)")
+    return errors
+
+
 def check_scan_flow() -> list[str]:
     """Scanner decision card: in-stock actions, redate webhook, back-to-wall idle return."""
     errors: list[str] = []
@@ -1612,7 +1709,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-27-f"),
+        ("wall.html", "icons.js?v=2026-12-28-a"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1690,8 +1787,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-27-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-f")
+    if 'const WALL_VER = "2026-12-28-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-a")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1780,8 +1877,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-27-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-f (smart notices)")
+    if 'const WALL_VER = "2026-12-28-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-a (smart notices)")
     return errors
 
 
@@ -1836,8 +1933,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-27-f"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-27-f (routine layer)")
+    if 'const WALL_VER = "2026-12-28-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-28-a (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -2124,6 +2221,10 @@ CHECKS = [
     ("fridge-quick-mark", check_fridge_quick_mark),
     ("scan-fridge-draft", check_scan_fridge_draft),
     ("scan-flow", check_scan_flow),
+    ("recipe-full-steps", check_recipe_full_steps),
+    ("cook-precook", check_cook_precook),
+    ("match-flags", check_match_flags),
+    ("wall-smart-actions", check_wall_smart_actions),
     ("wall-camera-box", check_wall_camera_box),
     ("openclaw-vision", check_openclaw_vision),
     ("shop-tags", check_shop_tags),
