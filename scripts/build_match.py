@@ -192,6 +192,35 @@ KINDS = {
     "mustard": ["gorchitsa", "mustard", "horcice"],
 }
 
+# Extra substitution coverage (variants, cross-language names, inflections).
+KINDS["olive_oil"] += ["olivovy olej", "olivovy"]
+KINDS["veg_oil"] += ["olej"]
+KINDS["cheese"] += ["wensleydale", "brie", "camembert", "halloumi", "ricotta", "pecorino", "manchego",
+                    "suluguni", "adygeyskiy", "brynza", "brinza", "motsarella", "mozzarella", "chechil",
+                    "tilsit", "maasdam", "provolone", "padano", "grana", "gorgonzola", "roquefort", "dorblu"]
+KINDS["cream"] += ["slivok"]
+KINDS["eggs"] += ["yaits"]
+KINDS["mustard"] += ["moutarde", "dijon"]
+KINDS["mayonnaise"] = ["mayonez", "majoneza", "majonez", "mayonnaise", "mayo"]
+KINDS["broth"] = ["bulyon", "vyvar", "knorr", "bouillon", "broth"]
+KINDS["ketchup"] = ["ketchup", "kecup", "kecap"]
+KINDS["water"] = ["voda", "water"]
+
+# Products that only look like a family but are not a substitute (condensed or plant "milk" is not milk).
+EXCLUDE_FAMILY = {
+    "milk": ["zahustene", "condensed", "susene", "kokos", "mandl", "ovesn", "sojov", "ryzov", "rastlinne",
+             "plant", "almond", "soy", "oat", "coconut"],
+}
+
+# Kitchen tools that sometimes sit in a recipe ingredient list (Lazerson-style notes): never count them.
+EQUIP_RE = re.compile(
+    r"\b(кастрюл\w*|сито|дуршлаг\w*|марл\w*|полотенц\w*|термометр\w*|груз|миск\w*|тарелк\w*|вилк\w*|венчик\w*|"
+    r"блендер\w*|нож|доск\w*|форм\w*|крышк\w*|пакет\w*|плёнк\w*|пленк\w*|фольг\w*|пергамент\w*|духовк\w*|"
+    r"микроволнов\w*|сотейник\w*|шумовк\w*|половник\w*|лопатк\w*|щипц\w*|кисточк\w*|пиал\w*|решётк\w*|"
+    r"решетк\w*|контейнер\w*|бутылк\w*|скалк\w*|ступк\w*|пестик\w*|ситечк\w*|мешок\w*|перчатк\w*|"
+    r"салфетк\w*|стакан\w*|трубочк\w*|шпажк\w*|зубочистк\w*|керамическ\w*|диаметр\w*|стеклянн\w*)\b",
+    re.I)
+
 
 def key(s):
     """Lowercase, transliterate cyrillic to latin, strip diacritics, keep [a-z0-9 ] words."""
@@ -202,10 +231,36 @@ def key(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+_ENDINGS = ("yami", "ami", "ogo", "ego", "omu", "emu", "ymi", "imi", "aya", "yaya", "uyu", "yuyu",
+            "ov", "ev", "ey", "oy", "om", "em", "ah", "yah", "ou", "ech", "am", "yam", "im", "ym", "ich", "ych")
+
+
+def _stem(w):
+    """Crude RU/CZ stemmer: strips one multi-char case ending, then trailing vowels."""
+    for suf in _ENDINGS:
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            w = w[:-len(suf)]
+            break
+    while len(w) > 3 and w[-1] in "aeiouy":
+        w = w[:-1]
+    return w
+
+
 def _tok_hit(tok, w):
     if tok == w:
         return True
-    return len(tok) >= 5 and len(w) >= 5 and (tok.startswith(w) or w.startswith(tok))
+    if len(tok) >= 5 and len(w) >= 5 and abs(len(tok) - len(w)) <= 2 and (tok.startswith(w) or w.startswith(tok)):
+        return True
+    # inflected forms: "молока" vs "moloko", "сыром" vs "syr", "мукой" vs "muka"
+    st, sw = _stem(tok), _stem(w)
+    if st and sw:
+        if st == sw:
+            return True
+        if len(sw) >= 5 and st.startswith(sw) and len(st) - len(sw) <= 3:
+            return True
+    if len(w) <= 4 and tok.startswith(w) and len(tok) - len(w) <= 3:
+        return True
+    return False
 
 
 def _has_phrase(tokens, phrase):
@@ -219,7 +274,25 @@ def family_of(k):
         for w in kws:
             if _has_phrase(tokens, w) and len(w) > bl:
                 best, bl = fam, len(w)
+    if best in EXCLUDE_FAMILY:
+        ex = EXCLUDE_FAMILY[best]
+        if any(_tok_hit(t, x) or t.startswith(x) for t in tokens for x in ex):
+            return None
     return best
+
+
+def is_equipment_row(row):
+    """True for a tool/utensil row (no amount and no unit, equipment wording)."""
+    if len(row) > 1 and str(row[1] or "").strip():
+        return False
+    if len(row) > 2 and str(row[2] or "").strip():
+        return False
+    return bool(EQUIP_RE.search(str(row[0] or "")))
+
+
+def is_always_have(text):
+    """Tap water is not tracked in Grocy but is always on hand."""
+    return family_of(key(text)) == "water"
 
 
 
@@ -307,12 +380,18 @@ def main():
         slug = r.get("k")
         if not slug:
             continue
-        core = [i for i in r["i"] if not i[3]] or r["i"]
+        core = [i for i in r["i"] if not i[3] and not is_equipment_row(i)] or r["i"]
         have, missing, missing_ids, seen_mi = [], [], [], set()
         flags = []  # per-ingredient "have in stock" boolean, aligned with r["i"] (1 = есть, 0 = нет)
         for ii in r["i"]:
-            flags.append(1 if pid_for(ii[0]) in in_stock else 0)
+            if is_equipment_row(ii) or is_always_have(ii[0]):
+                flags.append(1)
+            else:
+                flags.append(1 if pid_for(ii[0]) in in_stock else 0)
         for i in core:
+            if is_always_have(i[0]):
+                have.append(canon(i[0]))
+                continue
             pid = pid_for(i[0])
             label = by_id[pid]["name"] if pid in by_id else canon(i[0])
             if pid in in_stock:
