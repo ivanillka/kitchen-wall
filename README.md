@@ -148,6 +148,13 @@ python3 scripts/ha_health.py [--quiet]          # live check: static files, matc
 `check.py` runs `version-sync` too, so a half-bumped wall version fails CI. `ha_health.py` exits non-zero and
 prints a report on problems; `--quiet` prints nothing when healthy (watchdog mode for a cron job).
 
+Real-browser layout checks run in CI on a 1007x602 viewport (Playwright Chromium against a tiny fake HA server):
+
+```bash
+pip install playwright==1.60.0 && playwright install chromium
+python3 -m unittest discover -s e2e -v    # cook list top < 240px, search result above the fold, filter sheet, refresh, wall multi-select clicks, tap targets >= 40px
+```
+
 ## Install
 
 1. Copy the files to your HA config (or run `install.sh` on the HA host):
