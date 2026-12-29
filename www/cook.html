@@ -28,6 +28,21 @@
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--muted)}
   .chip.on{border-color:var(--accent-btn);color:#fff;background:var(--accent-btn)}
+  .flt-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .flt-btn{flex:0 0 auto;min-height:40px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px}
+  .flt-btn.on{border-color:var(--accent-btn);background:var(--accent-btn);color:#fff}
+  .flt-active{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .flt-active::-webkit-scrollbar{display:none}
+  .flt-active .chip{flex:0 0 auto;min-height:40px;padding:8px 12px;font-size:13.5px}
+  .flt-n{flex:0 0 auto;font-size:13px;color:var(--muted);white-space:nowrap}
+  #fltsheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,16,.72)}
+  #fltsheet[hidden]{display:none}
+  .flt-box{width:min(640px,100%);max-height:88vh;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px 18px;display:flex;flex-direction:column;gap:10px}
+  .flt-head{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:700}
+  .flt-scroll{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+  .flt-scroll .chips{margin-top:6px}
+  .flt-acts{display:flex;gap:10px}
+  .flt-acts .btn{flex:1;padding:14px;font-size:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
   .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
   .row .t{font-weight:600;font-size:18px}
@@ -300,6 +315,22 @@
   </div>
 </div>
 
+<div id="fltsheet" hidden>
+  <div class="flt-box" role="dialog" aria-label="Фильтры рецептов">
+    <div class="flt-head"><span>Фильтры</span><button class="back" id="fltX" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="flt-scroll">
+      <div class="cl-lbl">Кухня</div>
+      <div class="chips" id="cuichips"></div>
+      <div class="cl-lbl" style="margin-top:14px">Тег</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="flt-acts">
+      <button class="btn" id="fltReset" type="button">Сбросить</button>
+      <button class="btn primary" id="fltDone" type="button">Показать</button>
+    </div>
+  </div>
+</div>
+
 <div id="rcpModal" aria-hidden="true">
   <div class="rm-box" role="dialog" aria-labelledby="rmTitle">
     <div class="rm-head">
@@ -553,42 +584,109 @@ function savedCookStep(){
   return 0;
 }
 
-function renderList(){
-  const resume = findResumeCook();
+function listFiltered(){
   const q = state.q.toLowerCase().trim();
-  let list = R.filter(r => {
-    if(state.tag && !(r.tg||[]).includes(state.tag)) return false;
-    if(state.cui && r.cu !== state.cui) return false;
-    if(!q) return true;
+  return R.filter(r => {
+    if (state.cui && r.cu !== state.cui) return false;
+    if (state.tag && !(r.tg||[]).includes(state.tag)) return false;
+    if (!q) return true;
     return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q);
   });
+}
+function fltActiveCount(){ return (state.tag ? 1 : 0) + (state.cui ? 1 : 0); }
+function renderFilterBar(){
+  const btn = document.getElementById('fltOpen');
+  if (btn){
+    const n = fltActiveCount();
+    btn.textContent = '🏷 Фильтры' + (n ? ' · ' + n : '');
+    btn.classList.toggle('on', n > 0);
+  }
+  const box = document.getElementById('fltActive');
+  if (box){
+    box.innerHTML = '';
+    if (state.cui){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+      b.textContent = '🌍 ' + state.cui + ' ✕';
+      b.onclick = () => { state.cui = ''; updateListRows(); if (window.FX && FX.tap) FX.tap(); };
+      box.appendChild(b);
+    }
+    if (state.tag){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+      b.textContent = '🏷 ' + state.tag + ' ✕';
+      b.onclick = () => { state.tag = ''; updateListRows(); if (window.FX && FX.tap) FX.tap(); };
+      box.appendChild(b);
+    }
+  }
+}
+function renderFilterSheet(){
+  const cui = document.getElementById('cuichips');
+  if (cui) cui.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.cui === state.cui));
+  const tg = document.getElementById('chips');
+  if (tg) tg.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.tag === state.tag));
+}
+function updateListRows(){
+  const rows = document.getElementById('rows'); if (!rows) return;
+  const l = listFiltered();
+  rows.innerHTML = l.length ? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
+  attachRows();
+  const n = document.getElementById('fltN'); if (n) n.textContent = l.length + ' из ' + R.length;
+  const foot = document.getElementById('listFoot'); if (foot) foot.textContent = l.length + ' из ' + R.length + ' рецептов';
+  renderFilterBar();
+  renderFilterSheet();
+}
+function buildFilterSheet(){
+  const cui = document.getElementById('cuichips');
+  const tg = document.getElementById('chips');
+  if (cui){
+    cui.innerHTML = `<button class="chip ${state.cui===''?'on':''}" data-cui="">все кухни</button>` +
+      cuisines().map(t=>`<button class="chip ${state.cui===t?'on':''}" data-cui="${esc(t)}">${esc(t)}</button>`).join('');
+    cui.querySelectorAll('.chip').forEach(x => x.onclick = () => { state.cui = x.dataset.cui; updateListRows(); if (window.FX && FX.tap) FX.tap(); });
+  }
+  if (tg){
+    tg.innerHTML = `<button class="chip ${state.tag===''?'on':''}" data-tag="">все теги</button>` +
+      tags().map(t=>`<button class="chip ${state.tag===t?'on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+    tg.querySelectorAll('.chip').forEach(x => x.onclick = () => { state.tag = x.dataset.tag; updateListRows(); if (window.FX && FX.tap) FX.tap(); });
+  }
+}
+let _fltWired = false;
+function wireFilterSheet(){
+  if (_fltWired) return; _fltWired = true;
+  const sh = document.getElementById('fltsheet');
+  const close = () => { sh.hidden = true; };
+  document.getElementById('fltX').onclick = close;
+  document.getElementById('fltDone').onclick = close;
+  document.getElementById('fltReset').onclick = () => { state.tag = ''; state.cui = ''; updateListRows(); if (window.FX && FX.tap) FX.tap(); };
+  sh.addEventListener('click', (e) => { if (e.target === sh) close(); });
+}
+function openFilters(){
+  buildFilterSheet();
+  wireFilterSheet();
+  document.getElementById('fltsheet').hidden = false;
+  if (window.FX && FX.tap) FX.tap();
+}
+function renderList(){
+  const resume = findResumeCook();
   view.innerHTML = `
     ${resume ? `<button type="button" class="btn primary" id="resumeCard" style="margin:0 0 14px;text-align:left;padding:16px 18px">🍳 Продолжить готовку: ${esc(resume.dish)} · шаг ${resume.step + 1} из ${resume.total}</button>` : ''}
-    <input class="search" id="q" placeholder="Найти блюдо или ингредиент…" value="${esc(state.q)}">
-    <div class="chips" id="chips">
-      <button class="chip ${state.tag===''?'on':''}" data-tag="">все</button>
-      ${tags().map(t=>`<button class="chip ${state.tag===t?'on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}
-    </div>
-    <div class="chips" id="cuichips" style="margin-top:-4px">
-      <button class="chip ${state.cui===''?'on':''}" data-cui="">все кухни</button>
-      ${cuisines().map(t=>`<button class="chip ${state.cui===t?'on':''}" data-cui="${esc(t)}">${esc(t)}</button>`).join('')}
+    <input class="search" id="q" placeholder="Найти блюдо или ингредиент…" value="${esc(state.q)}" autocomplete="off">
+    <div class="flt-row">
+      <button class="flt-btn" id="fltOpen" type="button"></button>
+      <div class="flt-active" id="fltActive"></div>
+      <span class="flt-n" id="fltN"></span>
     </div>
     ${(!MATCH || !MATCH.in_stock_products) ? '<div class="stockbanner">Запасы в Grocy пока пусты. Бейдж «есть N из M» появится, как только появятся продукты в наличии.</div>' : ''}
-    <div id="rows">${list.length? list.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>'}</div>
+    <div id="rows"></div>
     <button class="btn" id="openCookLogBtn" type="button" style="margin:14px 0 4px">📓 Журнал готовки${clLogs().length ? ' (' + clLogs().length + ')' : ''}</button>
-    <div class="muted" style="text-align:center;padding:18px 0;font-size:13px">${list.length} из ${R.length} рецептов</div>`;
-  document.getElementById('q').oninput = e => { state.q = e.target.value; const rows=document.getElementById('rows');
-    const q=e.target.value.toLowerCase().trim();
-    const l = R.filter(r => (!state.tag || (r.tg||[]).includes(state.tag)) && (!state.cui || r.cu===state.cui) && (!q || (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q)));
-    rows.innerHTML = l.length? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
-    attachRows(); };
-  document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{ state.tag=c.dataset.tag; renderList(); });
-  document.querySelectorAll('#cuichips .chip').forEach(c=>c.onclick=()=>{ state.cui=c.dataset.cui; renderList(); });
+    <div class="muted" style="text-align:center;padding:18px 0;font-size:13px" id="listFoot"></div>`;
+  const q = document.getElementById('q');
+  q.oninput = e => { state.q = e.target.value; updateListRows(); };
+  q.onfocus = () => { setTimeout(() => { try { window.scrollTo(0, 0); } catch(e){} }, 80); };
+  document.getElementById('fltOpen').onclick = openFilters;
   const clb = document.getElementById('openCookLogBtn');
   if (clb) clb.onclick = () => { if (window.FX && FX.tap) FX.tap(); go('log'); };
   const rc = document.getElementById('resumeCard');
   if (rc && resume) rc.onclick = () => { location.href = 'cook.html?cook=1#' + encodeURIComponent(resume.key); };
-  attachRows();
+  updateListRows();
 }
 function rowHtml(r){
   const idx = R.indexOf(r);

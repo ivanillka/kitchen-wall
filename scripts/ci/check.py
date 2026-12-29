@@ -698,7 +698,8 @@ def check_cook_cuisine() -> list[str]:
     errors: list[str] = []
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
     for needle in ("function cuisines()", 'id="cuichips"', "data-cui=", "state.cui",
-                   "r.cu !== state.cui", "r.cu===state.cui"):
+                   "r.cu !== state.cui", "function listFiltered", 'id="fltsheet"', "function openFilters",
+                   "function updateListRows"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cuisine filter)")
     ob = (SCRIPTS / "obsidian_recipes.py").read_text(encoding="utf-8")
