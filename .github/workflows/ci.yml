@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,3 +31,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Page behaviour tests (cook / wall / scan)
         run: node --test tests/js/*.test.mjs
+      - name: Install Playwright Chromium
+        run: |
+          python -m pip install playwright==1.60.0
+          python -m playwright install --with-deps chromium
+      - name: Browser layout tests (Playwright, 1007x602)
+        run: python -m unittest discover -s e2e -v

@@ -1,0 +1,162 @@
+"""Real-browser (Playwright Chromium) layout tests for the Kitchen Wall pages on a 1007x602 tablet viewport.
+
+Run: python -m unittest discover -s e2e -v   (needs `pip install playwright && playwright install chromium`)
+"""
+from __future__ import annotations
+
+import pathlib
+import re
+import shutil
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import server as fake  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+WALL_VERSION = re.search(r'const WALL_VER = "([^"]+)"',
+                         (ROOT / "www" / "wall.html").read_text(encoding="utf-8")).group(1)
+
+
+def launch_browser(pw):
+    """Prefer Playwright's bundled Chromium; fall back to a system Chrome/Chromium when offline."""
+    try:
+        return pw.chromium.launch()
+    except Exception:  # noqa: BLE001
+        for name in ("chromium", "chromium-browser", "google-chrome"):
+            exe = shutil.which(name)
+            if exe:
+                return pw.chromium.launch(executable_path=exe)
+        raise
+
+
+class E2EBase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.routes = fake.default_routes(WALL_VERSION)
+        cls.srv = fake.FakeServer(ROOT / "www", cls.routes).start()
+        cls.pw = sync_playwright().start()
+        cls.browser = launch_browser(cls.pw)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.srv.stop()
+
+    def open_page(self, path: str):
+        ctx = self.browser.new_context(viewport={"width": 1007, "height": 602}, locale="ru-RU")
+        self.addCleanup(ctx.close)
+        ctx.add_init_script("window.WebSocket = function(){ return { send(){}, close(){} }; };")
+        page = ctx.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+        def _on_console(m):
+            if m.type != "error":
+                return
+            # Chromium blocks navigator.vibrate until the first user gesture; not an app error
+            if "Blocked call to navigator.vibrate" in m.text:
+                return
+            errors.append(f"console: {m.text}")
+        page.on("console", _on_console)
+        page.goto(f"{self.srv.url}/kitchen/{path}", wait_until="load")
+        page.wait_for_timeout(500)
+        return page, errors
+
+
+class CookLayoutTest(E2EBase):
+    def test_recipe_list_starts_high_and_search_results_stay_visible(self):
+        page, errors = self.open_page("cook.html")
+        self.assertEqual(errors, [])
+        self.assertEqual(page.locator("#rows .card").count(), 30)
+        rows_top = page.locator("#rows").bounding_box()["y"]
+        self.assertLess(rows_top, 240, f"recipe list starts too low: {rows_top}px")
+        first_card = page.locator("#rows .card").first.bounding_box()
+        self.assertLess(first_card["y"] + first_card["height"], 602,
+                        "first recipe card is below the fold")
+        # no horizontal scrolling on the tablet viewport
+        overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        self.assertLessEqual(overflow, 1, f"horizontal overflow: {overflow}px")
+        # the filter button row is a single compact line (no chip wall)
+        self.assertEqual(page.locator("#view .chip").count(), 0)
+
+        page.fill("#q", "молоко")
+        page.wait_for_timeout(100)
+        self.assertEqual(page.locator("#rows .card").count(), 1)
+        self.assertEqual(page.locator("#fltN").inner_text(), "1 из 30")
+        card = page.locator("#rows .card").first.bounding_box()
+        self.assertLess(card["y"] + card["height"], 602, "search result hidden below the fold")
+        self.assertIn("Панир", page.locator("#rows .card").first.inner_text())
+        self.assertEqual(errors, [])
+
+    def test_filter_sheet_flow_in_real_browser(self):
+        page, errors = self.open_page("cook.html")
+        page.click("#fltOpen")
+        self.assertTrue(page.locator("#fltsheet").is_visible())
+        page.click('#chips .chip[data-tag="quick"]')
+        self.assertEqual(page.locator("#rows .card").count(), 1)
+        self.assertIn("· 1", page.locator("#fltOpen").inner_text())
+        page.click("#fltDone")
+        self.assertFalse(page.locator("#fltsheet").is_visible())
+        self.assertIn("quick", page.locator("#fltActive").inner_text())
+        page.click("#fltActive .chip")
+        self.assertEqual(page.locator("#rows .card").count(), 30)
+        self.assertEqual(page.locator("#fltN").inner_text(), "30 из 30")
+        self.assertEqual(errors, [])
+
+    def test_live_refresh_adds_recipe_without_reload(self):
+        page, errors = self.open_page("cook.html")
+        self.assertEqual(page.locator("#rows .card").count(), 30)
+        fresh = dict(fake.RECIPES[0], k="novyy-sup", t="Новый суп", tg=["test"], cu="Test")
+        self.routes["recipes.json"] = fake.RECIPES + [fresh]
+        try:
+            page.evaluate("refreshRecipes()")
+            page.wait_for_timeout(300)
+            self.assertEqual(page.locator("#rows .card").count(), 31)
+            self.assertIn("31 из 31", page.locator("#fltN").inner_text())
+        finally:
+            self.routes["recipes.json"] = fake.RECIPES
+        self.assertEqual(errors, [])
+
+
+class WallLayoutTest(E2EBase):
+    def test_wall_boots_and_multi_select_works_with_real_clicks(self):
+        page, errors = self.open_page("wall.html")
+        self.assertEqual(errors, [])
+        self.assertIn(WALL_VERSION, page.title())
+        page.wait_for_selector("#smartList", state="attached")
+        page.evaluate("""() => {
+            SNAP.stock = [{ id: 1, name: 'Молоко', a: 1, d: 1 }];
+            SNAP.shopping = [{ t: 'Хлеб', done: false, uid: 'u1' }];
+            renderSmartList();
+        }""")
+        rows = page.locator("#smartList .srow")
+        self.assertEqual(rows.count(), 2)
+        self.assertTrue(page.locator("#selBar").is_hidden())
+        page.locator("#smartList .srow", has_text="Молоко").locator(".srow-tick").click()
+        page.locator("#smartList .srow", has_text="Хлеб").locator(".srow-tick").click()
+        self.assertTrue(page.locator("#selBar").is_visible())
+        self.assertEqual(page.locator("#selN").inner_text(), "Выбрано: 2")
+        self.assertTrue(page.locator("#selShop").is_visible())
+        page.click("#selShop")
+        page.wait_for_timeout(150)
+        shop = page.evaluate("SNAP.shopping.map(s => s.t)")
+        self.assertEqual(shop, ["Хлеб", "Молоко"])
+        # bulk shopping clears the expired rows; a selected shopping row stays selected
+        self.assertEqual(page.locator("#selN").inner_text(), "Выбрано: 1")
+        self.assertTrue(page.locator("#selShop").is_hidden())
+        page.click("#selClear")
+        self.assertTrue(page.locator("#selBar").is_hidden())
+        # the tick target is big enough to tap on the tablet
+        box = page.locator("#smartList .srow .srow-tick").first.bounding_box()
+        self.assertGreaterEqual(round(box["width"]), 40)
+        self.assertGreaterEqual(round(box["height"]), 40)
+        self.assertEqual(errors, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
