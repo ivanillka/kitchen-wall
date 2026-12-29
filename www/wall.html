@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-28-n">
-<link rel="stylesheet" href="mascot.css?v=2026-12-28-n">
-<link rel="stylesheet" href="fx.css?v=2026-12-28-n">
+<link rel="stylesheet" href="ui.css?v=2026-12-28-o">
+<link rel="stylesheet" href="mascot.css?v=2026-12-28-o">
+<link rel="stylesheet" href="fx.css?v=2026-12-28-o">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1095,6 +1095,15 @@
     border:2px solid rgba(255,255,255,.22); background:transparent; color:var(--fg); font:inherit;
   }
   .srow-tick:disabled{opacity:.35; cursor:default;}
+  .srow-tick.on{background:var(--accent, #A8C8FF); border-color:var(--accent, #A8C8FF); color:#06203f; font-weight:700; font-size:16px; line-height:1;}
+  .srow.sel{background:rgba(168,200,255,.09);}
+  #purchasesModule .selbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; flex:0 0 auto;}
+  #purchasesModule .selbar[hidden]{display:none !important;}
+  #purchasesModule .selbar .sel-n{font-size:12px; color:var(--ct-mut); font-weight:600; white-space:nowrap;}
+  #purchasesModule .selbar button{min-height:40px; height:40px; border-radius:999px; border:1px solid var(--ct-line); background:var(--ct-chip); color:var(--fg); font:inherit; font-size:12.5px; font-weight:600; padding:0 12px; cursor:pointer;}
+  #purchasesModule .selbar button.sel-recipe{background:rgba(96,146,226,.18); border-color:rgba(96,146,226,.42); color:#b8d4ff;}
+  #purchasesModule .selbar button.sel-shop{background:rgba(140,220,170,.14); border-color:rgba(140,220,170,.35); color:#c7f2d8;}
+  #purchasesModule .selbar button.sel-clear{width:40px; padding:0;}
   .srow-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px;}
   .srow-title{font-size:16px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .srow-meta{font-size:11.5px; color:var(--ct-mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -1500,7 +1509,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-n"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-28-o"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1517,7 +1526,7 @@
               <span class="n pm-exp" id="expSoonCount">0 истекает</span>
               <button class="shopclear" id="shopClear" type="button" hidden>убрать купленное</button>
             </div>
-            <span class="pm-hint">тап по строке: действия</span>
+            <span class="pm-hint">кружок: выбрать · тап: действия</span>
           </div>
           <div id="shopExtras" class="shop-extras" hidden>
             <div class="shop-who-row" id="shopWhoRow" aria-label="Кто добавил"></div>
@@ -1528,6 +1537,12 @@
           <div id="smartList" aria-label="Список покупок и сроки"></div>
           <div id="shopping-list" class="kw-hide" aria-hidden="true"></div>
           <div class="k-muted kw-hide" id="shop-more" aria-hidden="true"></div>
+          <div id="selBar" class="selbar" hidden>
+            <span class="sel-n" id="selN">Выбрано: 0</span>
+            <button id="selRecipe" class="sel-recipe" type="button">🍳 Что приготовить</button>
+            <button id="selShop" class="sel-shop" type="button" hidden>🛒 В список</button>
+            <button id="selClear" class="sel-clear" type="button" title="Снять выбор" aria-label="Снять выбор">✕</button>
+          </div>
           <div class="k-shopadd shopadd">
             <input id="shopNew" type="text" inputmode="text" autocomplete="off" placeholder="Добавить в список…" aria-label="Новый продукт в список покупок">
             <button id="shopAdd" type="button" title="Добавить">＋</button>
@@ -1566,7 +1581,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-28-n"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-28-o"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1937,9 +1952,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-28-n"></script>
-<script src="fx.js?v=2026-12-28-n"></script>
-<script src="icons.js?v=2026-12-28-n"></script>
+<script src="mascot.js?v=2026-12-28-o"></script>
+<script src="fx.js?v=2026-12-28-o"></script>
+<script src="icons.js?v=2026-12-28-o"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2006,10 +2021,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-n", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-28-o", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-n", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-28-o", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -3109,6 +3124,7 @@ function addShopItem(){
   if (window.FX && FX.tap) FX.tap();
 }
 function removeShopItem(s){
+  dropSmartSel("s", s);
   if (HA.connected && s.uid) {
     shopMetaPost({op: "del", uid: s.uid});
     HA.call("todo", "remove_item", { entity_id: "todo.shopping_list", item: s.uid }).then(() => refreshShopping());
@@ -4549,6 +4565,7 @@ function renderRecipes(){
   }
 }
 function completeShopItem(s){
+  dropSmartSel("s", s);
   if (HA.connected && s.uid) {
     if (window.FX && FX.tap) FX.tap();
     HA.call("todo", "update_item", { entity_id: "todo.shopping_list", item: s.uid, status: "completed" }).then(() => refreshShopping());
@@ -4836,6 +4853,51 @@ function renderNowModule(){
   }
   nowTick();
 }
+let _smartSel = new Map();
+function smartSelKey(kind, it){
+  return kind === "e" ? "e:" + stockRowKey(it) : "s:" + String((it && (it.uid || it.t)) || "");
+}
+function smartSelEntries(){ return Array.from(_smartSel.values()); }
+function toggleSmartSel(kind, it){
+  const k = smartSelKey(kind, it);
+  if (_smartSel.has(k)) _smartSel.delete(k);
+  else _smartSel.set(k, {kind: kind, it: it});
+  renderSmartList();
+}
+function dropSmartSel(kind, it){
+  try { _smartSel.delete(smartSelKey(kind, it)); } catch(e) {}
+}
+function renderSelBar(){
+  const bar = $("#selBar"); if (!bar) return;
+  const items = smartSelEntries();
+  if (!items.length){ bar.hidden = true; return; }
+  bar.hidden = false;
+  const n = $("#selN"); if (n) n.textContent = "Выбрано: " + items.length;
+  const sb = $("#selShop"); if (sb) sb.hidden = !items.some(x => x.kind === "e");
+}
+function selSelRecipe(){
+  const names = smartSelEntries().map(x => x.kind === "e" ? (x.it.name || "") : (x.it.t || ""))
+    .map(x => String(x).split(",")[0].split("(")[0].trim()).filter(Boolean);
+  if (!names.length) return;
+  _smartSel.clear(); renderSmartList();
+  ideaStart("что приготовить из " + names.join(", "));
+}
+function selSelShop(){
+  const exp = smartSelEntries().filter(x => x.kind === "e");
+  if (!exp.length) return;
+  exp.forEach(x => {
+    addShopText(x.it.name);
+    _expireInList.add(stockRowKey(x.it));
+    _smartSel.delete(smartSelKey("e", x.it));
+  });
+  if (window.Routine && Routine.log) Routine.log("shopped");
+  toast("Добавлено в покупки ✓");
+  renderSmartList();
+  if (window.FX && FX.tap) FX.tap();
+}
+{ const _sr = $("#selRecipe"); if (_sr) _sr.addEventListener("click", selSelRecipe);
+  const _ss = $("#selShop"); if (_ss) _ss.addEventListener("click", selSelShop);
+  const _sc = $("#selClear"); if (_sc) _sc.addEventListener("click", () => { _smartSel.clear(); renderSmartList(); if (window.FX && FX.tap) FX.tap(); }); }
 function renderSmartList(){
   renderNowModule();
   const box = $("#smartList"); if (!box) return;
@@ -4846,18 +4908,23 @@ function renderSmartList(){
   const ec = $("#expSoonCount");
   if (ec) ec.textContent = (expire.length ? expire.length + " истекает" : "0 истекает");
   if (!expire.length && !shop.length) {
+    _smartSel.clear();
+    renderSelBar();
     box.appendChild(el("div", "smart-empty", "Всё в порядке: ничего не истекает, список пуст"));
     return;
   }
+  const live = new Set();
   expire.forEach(it => {
     const key = stockRowKey(it);
+    const sk = smartSelKey("e", it); live.add(sk);
     const inList = _expireInList.has(key);
-    const row = el("div", "srow" + (inList ? " dimmed" : ""));
-    const tick = el("button", "srow-tick");
+    const sel = _smartSel.has(sk);
+    const row = el("div", "srow" + (inList ? " dimmed" : "") + (sel ? " sel" : ""));
+    const tick = el("button", "srow-tick" + (sel ? " on" : ""), sel ? "✓" : "");
     tick.type = "button";
-    tick.title = inList ? "Уже в списке покупок" : "Отметить";
-    if (inList) tick.disabled = true;
-    else tick.addEventListener("click", (ev) => { ev.stopPropagation(); openExpireSheet(it); if (window.FX && FX.tap) FX.tap(); });
+    tick.title = sel ? "Снять выбор" : "Выбрать";
+    tick.setAttribute("aria-pressed", sel ? "true" : "false");
+    tick.addEventListener("click", (ev) => { ev.stopPropagation(); toggleSmartSel("e", it); if (window.FX && FX.tap) FX.tap(); });
     row.appendChild(tick);
     const body = el("div", "srow-body");
     body.appendChild(el("div", "srow-title", esc(it.name)));
@@ -4870,11 +4937,14 @@ function renderSmartList(){
     box.appendChild(row);
   });
   shop.forEach(s => {
-    const row = el("div", "srow");
-    const tick = el("button", "srow-tick");
+    const sk = smartSelKey("s", s); live.add(sk);
+    const sel = _smartSel.has(sk);
+    const row = el("div", "srow" + (sel ? " sel" : ""));
+    const tick = el("button", "srow-tick" + (sel ? " on" : ""), sel ? "✓" : "");
     tick.type = "button";
-    tick.title = "Отметить купленным";
-    tick.addEventListener("click", (ev) => { ev.stopPropagation(); completeShopItem(s); });
+    tick.title = sel ? "Снять выбор" : "Выбрать";
+    tick.setAttribute("aria-pressed", sel ? "true" : "false");
+    tick.addEventListener("click", (ev) => { ev.stopPropagation(); toggleSmartSel("s", s); if (window.FX && FX.tap) FX.tap(); });
     row.appendChild(tick);
     const body = el("div", "srow-body");
     body.appendChild(el("div", "srow-title", esc(s.t)));
@@ -4891,6 +4961,8 @@ function renderSmartList(){
     row.addEventListener("click", () => { openShopSheet(s); if (window.FX && FX.tap) FX.tap(); });
     box.appendChild(row);
   });
+  for (const k of Array.from(_smartSel.keys())) if (!live.has(k)) _smartSel.delete(k);
+  renderSelBar();
 }
 let _sheetKind = "expire";
 let _sheetAmt = 1;
@@ -4983,16 +5055,18 @@ function renderSmartSheet(){
   if (kind === "expire") {
     addBtn("✓ Использовано", "sage", async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
+      dropSmartSel("e", it);
       try { await expireStockAction(TAKE_WH_CONSUME, it, sheetAmtNow()); if (window.Routine && Routine.log) Routine.log("used"); toast("Использовано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
       catch(e){ toast(String(e.message || e)); b.disabled = false; }
     }, "expireUsed");
     addBtn("🗑 Выброшено", "red", async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
+      dropSmartSel("e", it);
       try { await expireStockAction(EXPIRE_WH_SPOIL, it, sheetAmtNow()); if (window.Routine && Routine.log) Routine.log("thrown"); toast("Списано ✓"); closeExpireSheet(); if (window.FX && FX.done) FX.done(); }
       catch(e){ toast(String(e.message || e)); b.disabled = false; }
     }, "expireThrown");
     addBtn("🛒 В список покупок", "blue", () => {
-      addShopText(it.name); _expireInList.add(stockRowKey(it));
+      addShopText(it.name); _expireInList.add(stockRowKey(it)); dropSmartSel("e", it);
       if (window.Routine && Routine.log) Routine.log("shopped");
       toast("Добавлено в покупки ✓"); closeExpireSheet(); renderSmartList();
       if (window.FX && FX.tap) FX.tap();
@@ -6716,7 +6790,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-28-n";
+const WALL_VER = "2026-12-28-o";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
