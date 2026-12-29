@@ -952,6 +952,15 @@ def check_live_refresh() -> list[str]:
     return errors
 
 
+def check_version_sync() -> list[str]:
+    """WALL_VER, every ?v= in wall.html and the check.py needles must be one version string."""
+    sys.path.insert(0, str(SCRIPTS))
+    import bump_version  # noqa: PLC0415 - local helper script
+    wall = (WWW / "wall.html").read_text(encoding="utf-8")
+    check = pathlib.Path(__file__).read_text(encoding="utf-8")
+    return bump_version.check_sync(wall, check)
+
+
 def check_match_substitutes() -> list[str]:
     """Ingredient matching tolerates RU/CZ inflections, similar products / other brands, ignores tools and tap water."""
     errors: list[str] = []
@@ -2316,6 +2325,7 @@ CHECKS = [
     ("recipe-full-steps", check_recipe_full_steps),
     ("cook-precook", check_cook_precook),
     ("match-flags", check_match_flags),
+    ("version-sync", check_version_sync),
     ("live-refresh", check_live_refresh),
     ("match-substitutes", check_match_substitutes),
     ("wall-smart-actions", check_wall_smart_actions),

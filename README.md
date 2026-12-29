@@ -138,6 +138,16 @@ the compact recipe search and filter sheet, live recipe/match refresh without re
 across list inserts, smart-list multi-select and the bulk shopping / recipe-idea actions, and the scanner's
 "add to shopping list" button on both success and webhook failure.
 
+Version and deployment health helpers:
+
+```bash
+python3 scripts/bump_version.py 2026-12-29-a    # bump WALL_VER in wall.html + the check.py needles together (--check to verify)
+python3 scripts/ha_health.py [--quiet]          # live check: static files, match.json freshness/coverage, Grocy, HA /api/, disk over ssh
+```
+
+`check.py` runs `version-sync` too, so a half-bumped wall version fails CI. `ha_health.py` exits non-zero and
+prints a report on problems; `--quiet` prints nothing when healthy (watchdog mode for a cron job).
+
 ## Install
 
 1. Copy the files to your HA config (or run `install.sh` on the HA host):
