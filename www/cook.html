@@ -172,6 +172,12 @@
   #precook .pc-acts{display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-top:10px;}
   #precook .pc-acts .btn{padding:14px 10px;}
   ul.ing .haveflag{flex:0 0 auto; font-size:11.5px; font-weight:650; border-radius:999px; padding:2px 7px; border:1px solid var(--line); color:var(--muted); margin-top:3px; white-space:nowrap;}
+  .subline{font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.3;}
+  .subline.exp{color:#ffc4bf;}
+  .subline.soon{color:#fde68a;}
+  #precook .pc-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  #precook .pc-main .pc-name{flex:none;}
+  #precook .pc-main .subline{margin-top:0; font-size:11.5px;}
   ul.ing .haveflag.have{color:#bff0d2; border-color:rgba(90,200,140,.45); background:rgba(90,200,140,.14);}
   ul.ing .haveflag.miss{color:#ffc4bf; border-color:rgba(255,120,110,.4); background:rgba(255,120,110,.12);}
   .rcp-tools{display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 40px;}
@@ -599,6 +605,30 @@ function pcFlags(r){
   const m = MATCH && MATCH.recipes && MATCH.recipes[r.k];
   return (m && typeof m.f === 'string') ? m.f : '';
 }
+function pcSubOf(r, n){
+  const m = MATCH && MATCH.recipes && MATCH.recipes[r.k];
+  const arr = (m && Array.isArray(m.sub)) ? m.sub : null;
+  if (!arr) return null;
+  const f = pcFlags(r);
+  if (!f || f[n] !== '1') return null;
+  const parts = String(arr[n] || '').split('|');
+  const name = parts[0] || '';
+  if (!name) return null;
+  const nrm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+  const ing = nrm((r.i[n] || [''])[0]), prod = nrm(name);
+  if (ing === prod || ing.startsWith(prod + ' ')) return null;
+  return { name: name, st: parts[1] || 'ok', dd: parts[2] || '' };
+}
+function pcSubHtml(r, n){
+  const s = pcSubOf(r, n);
+  if (!s) return '';
+  const cls = s.st === 'exp' ? 'exp' : (s.st === 'soon' ? 'soon' : 'ok');
+  let tail = '';
+  if (s.st === 'exp') tail = ' · просрочено' + (s.dd ? ' (' + s.dd + ')' : '');
+  else if (s.st === 'soon') tail = ' · скоро срок' + (s.dd ? ' ' + s.dd : '');
+  else if (s.dd) tail = ' · до ' + s.dd;
+  return '<div class="subline ' + cls + '">↳ ' + esc(s.name) + esc(tail) + '</div>';
+}
 
 function renderRecipe(){
   const r = R[state.id];
@@ -647,7 +677,7 @@ function renderRecipe(){
       <button class="ui-btn ghost" type="button" id="shopAllIng" title="Добавить все ингредиенты в список покупок">＋ всё в покупки</button></div>
     <div class="card"><ul class="ing" id="ings">
       ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
-        <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">&mdash; по желанию</span>':''}${(()=>{const f=pcFlags(r); if(!f || n>=f.length) return ''; return f[n]==='1'?'<span class="haveflag have">есть</span>':'<span class="haveflag miss">нет</span>';})()}</div>
+        <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">&mdash; по желанию</span>':''}${(()=>{const f=pcFlags(r); if(!f || n>=f.length) return ''; return f[n]==='1'?'<span class="haveflag have">есть</span>':'<span class="haveflag miss">нет</span>';})()}${pcSubHtml(r, n)}</div>
         <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div>
         <button class="ui-btn ghost shop-ing-add" type="button" title="В список покупок" data-ing="${esc(i[0])}">＋</button></li>`).join('')}
     </ul></div>
@@ -761,7 +791,15 @@ function renderPreCook(){
     const nm = document.createElement('span');
     nm.className = 'pc-name';
     nm.textContent = ing[0] + (ing[3] ? ' (по желанию)' : '');
-    li.appendChild(nm);
+    const wrap = document.createElement('div');
+    wrap.className = 'pc-main';
+    wrap.appendChild(nm);
+    const subline = pcSubHtml(r, n);
+    if (subline) {
+      const tmp = document.createElement('div'); tmp.innerHTML = subline;
+      if (tmp.firstChild) wrap.appendChild(tmp.firstChild);
+    }
+    li.appendChild(wrap);
     const st = document.createElement('span');
     st.className = 'pc-st';
     if (!f) {
