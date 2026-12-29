@@ -11,6 +11,7 @@ Key:   GROCY-API-KEY env var, or grocy_api_key in /config/secrets.yaml,
        or ~/grocy-api-key.txt
 """
 import difflib, json, os, re, sys, pathlib, unicodedata, urllib.request
+from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("GROCY_URL", "http://homeassistant.local:9192")
@@ -235,6 +236,7 @@ _ENDINGS = ("yami", "ami", "ogo", "ego", "omu", "emu", "ymi", "imi", "aya", "yay
             "ov", "ev", "ey", "oy", "om", "em", "ah", "yah", "ou", "ech", "am", "yam", "im", "ym", "ich", "ych")
 
 
+@lru_cache(maxsize=None)
 def _stem(w):
     """Crude RU/CZ stemmer: strips one multi-char case ending, then trailing vowels."""
     for suf in _ENDINGS:
@@ -246,6 +248,7 @@ def _stem(w):
     return w
 
 
+@lru_cache(maxsize=None)
 def _tok_hit(tok, w):
     if tok == w:
         return True
@@ -267,6 +270,7 @@ def _has_phrase(tokens, phrase):
     return all(any(_tok_hit(t, w) for t in tokens) for w in phrase.split())
 
 
+@lru_cache(maxsize=None)
 def family_of(k):
     tokens = k.split()
     best, bl = None, 0
