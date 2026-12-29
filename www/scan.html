@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v45</title>
+<title>Сканер v46</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -262,7 +262,7 @@
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v45 · добавить / убрать / открыть</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v46 · список покупок</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -413,6 +413,7 @@
           <button class="chip" id="actEdit" type="button" hidden>✏ Изменить</button>
           <button class="chip" id="actRecount" type="button" hidden>📋 Пересчёт</button>
           <button class="chip" id="actMorePhoto" type="button" hidden>📷 Ещё фото</button>
+          <button class="chip" id="actShop" type="button" hidden>🛒 В список</button>
         </div>
         <button type="button" id="sheetAll">Ещё ⌄</button>
         <button type="button" id="sheetMore" hidden aria-hidden="true">Ещё…</button>
@@ -441,6 +442,7 @@
   <div class="after-res" id="afterRes"></div>
   <button class="btn" id="again">🔁 Ещё раз</button>
   <button class="btn" id="undo">↩ Отменить</button>
+  <button class="btn" id="afterShop" hidden>🛒 В список</button>
   <button class="btn" id="onmap">🗺 Где лежит</button>
   <button class="btn primary" id="nextscan">📷 Скан ещё</button>
 </div>
@@ -456,6 +458,17 @@
 <script src="/local/kitchen/zxing.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';document.head.appendChild(s);"></script>
 <script>
 const $ = id => document.getElementById(id);
+const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
+async function addToShopping(name){
+  const item = String(name || '').split(',')[0].trim();
+  if (!item) return {ok:false, error:'нет названия'};
+  try{
+    const r = await fetch(SHOP_ADD_WH, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({item: item, by: 'scanner', recipe: ''})});
+    if (!r.ok) return {ok:false, error:'webhook ' + r.status};
+    try{ Routine.log('shopped'); }catch(e){}
+    return {ok:true, item: item};
+  }catch(e){ return {ok:false, error: String(e.message || e)}; }
+}
 
 const ROUTINE_STATS_KEY = "kw_routine_stats";
 const ROUTINE_KINDS = ["added", "used", "thrown", "shopped", "opened", "fixed"];
@@ -695,6 +708,8 @@ function showAfterBar(msg, opts){
   }
   $("undo").hidden = opts.undo === false;
   $("again").hidden = opts.again === false;
+  const shb = $("afterShop");
+  if (shb){ shb.hidden = opts.shop !== true; shb.disabled = false; shb.textContent = "🛒 В список"; shb.dataset.name = opts.shopName || ""; }
   closeSheet({keepAfter: true});
   $("after").hidden = false;
   afterHideTimer = setTimeout(() => { $("after").hidden = true; }, 12000);
@@ -1400,7 +1415,7 @@ function applyDecisionCard(prod){
   const bulk = prod && productKind(prod) === "bulk";
   const az = $('actionZone');
   if (az) az.classList.remove('delight-pop');
-  const ids = ['actEat','actOpen','actAdd','actAddPrimary','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock','actMorePhoto'];
+  const ids = ['actEat','actOpen','actAdd','actAddPrimary','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock','actMorePhoto','actShop'];
   ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('heroRow').classList.remove('single');
   $('locbtn').hidden = false;
@@ -1477,6 +1492,7 @@ function applyDecisionCard(prod){
     if (az) az.classList.add('delight-pop');
     updateSheetGroupPill(null);
   }
+  if (!scanModeTake){ $('actShop').hidden = false; $('actShop').textContent = '🛒 В список'; }
   updDueIn();
   updateQtyLabels();
   if (typeof applySheetState === 'function') applySheetState(prod);
@@ -1491,7 +1507,7 @@ function updateSheetAll(){
 function applyTakeModeSheetUI(prod){
   if (!scanModeTake) return;
   const st = stockOf(prod);
-  ['actAdd','actAddPrimary','actOpen','actEdit','actRecount','actMore','actRefill','openToggle','actEditDate','actRemove','actMorePhoto'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  ['actAdd','actAddPrimary','actOpen','actEdit','actRecount','actMore','actRefill','openToggle','actEditDate','actRemove','actMorePhoto','actShop'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
   $('quickActs').hidden = true;
   $('takeNoStock').hidden = true;
   const eatEl = $('actEat');
@@ -2371,6 +2387,25 @@ async function saveStock(openMode, opts){
 }
 
 $('again').onclick = () => { if (lastSaved) saveStock(false); };
+$('actShop').onclick = async () => {
+  touchActivity();
+  const nm = current ? current.name : String($('sname').value || '').trim();
+  const res = $('sres');
+  if (!nm){ res.textContent = 'Сначала выбери или назови продукт'; res.className = 'sres err'; return; }
+  res.className = 'sres'; res.textContent = 'Добавляю в список покупок…';
+  const r = await addToShopping(nm);
+  if (r.ok){ res.textContent = '✓ В списке покупок: ' + r.item; res.className = 'sres ok'; vibrate(30); const b = $('actShop'); b.textContent = '✓ В списке'; setTimeout(() => { if (b.textContent === '✓ В списке') b.textContent = '🛒 В список'; }, 2500); }
+  else { res.textContent = 'Не добавилось: ' + r.error; res.className = 'sres err'; }
+};
+$('afterShop').onclick = async () => {
+  const b = $('afterShop');
+  const nm = b.dataset.name || '';
+  if (!nm || b.disabled) return;
+  b.disabled = true; b.textContent = 'Добавляю…';
+  const r = await addToShopping(nm);
+  if (r.ok){ b.textContent = '✓ В списке покупок'; }
+  else { b.textContent = '🛒 Не вышло, ещё раз'; b.disabled = false; }
+};
 $('onmap').onclick = () => { location.href = 'kitchen.html?find=' + (lastSaved && lastSaved.pid ? lastSaved.pid : ''); };
 
 $('undo').onclick = async () => {
@@ -2404,6 +2439,7 @@ $('undo').onclick = async () => {
     }
     if (out.ok){
       const okMsg = '↩ ' + barcodeName(out.name) + ': отменено';
+      { const shb = $('afterShop'); if (shb) shb.hidden = true; }
       if (ar){ ar.textContent = okMsg; ar.className = 'after-res ok'; }
       res.textContent = okMsg; res.className = 'sres ok';
       undoStack.pop(); lastSaved = undoStack[undoStack.length - 1] || null;
@@ -2493,7 +2529,8 @@ async function doConsume(amt){
         expires: st && st.due ? String(st.due).slice(0, 10) : '', barcode: lastCode, loc: (current && current.loc) || chosenLoc, kind: 'consume'};
       undoStack.push(lastSaved); if (undoStack.length > 5) undoStack.shift();
       saveScanState();
-      showAfterBar(emsg, {undo: true});
+      const depleted = !st || !((Number(st.a) || 0) > 0);
+      showAfterBar(emsg, {undo: true, shop: depleted, shopName: current.name});
     } else { res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'sres err'; }
   }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'sres err'; $('actEat').disabled = false; }
 }
