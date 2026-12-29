@@ -128,6 +128,15 @@
   #clNote{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;color:var(--fg);font-size:16px}
   .cl-actions{display:flex;gap:10px}
   .cl-actions .btn{flex:1;padding:15px;font-size:16px}
+  .cl-store{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+  .cl-store-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #clStoreName{flex:1 1 180px;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;color:var(--fg);font-size:16px}
+  #clStoreAmt{width:86px;padding:12px 10px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;color:var(--fg);font-size:16px;text-align:center}
+  #clStoreExp{flex:1 1 150px;min-width:140px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;color:var(--fg);font-size:15px}
+  .cl-unit{font-size:14px;color:var(--muted)}
+  .cl-store .btn{width:100%;padding:14px;font-size:16px}
+  .cl-hint.ok{color:var(--ok)}
+  .cl-hint.err{color:var(--bad)}
   .logline{margin:12px 0 0;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:#0f1a2b;font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .logline .btn{width:auto;padding:8px 12px;font-size:13.5px}
   .logline img{width:72px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
@@ -260,6 +269,23 @@
         <button type="button" data-t="меньше масла">меньше масла</button>
       </div>
       <input id="clNote" type="text" placeholder="Заметка (необязательно)" autocomplete="off" style="margin-top:8px">
+    </div>
+    <div class="cl-store" id="clStore">
+      <div class="cl-lbl">Оставить в запасе</div>
+      <div class="cl-store-row">
+        <input id="clStoreName" type="text" autocomplete="off" placeholder="Название блюда">
+        <input id="clStoreAmt" type="number" step="0.5" min="0.5" inputmode="decimal" aria-label="Сколько">
+        <span class="cl-unit">шт</span>
+      </div>
+      <div class="cl-store-row">
+        <input id="clStoreExp" type="date" aria-label="Годен до">
+        <div class="cl-chips" id="clStoreLoc">
+          <button type="button" class="on" data-loc="3">Холодильник</button>
+          <button type="button" data-loc="4">Морозилка</button>
+        </div>
+      </div>
+      <button class="btn" id="clStoreBtn" type="button">🍲 В запас</button>
+      <div class="cl-hint" id="clStoreRes"></div>
     </div>
     <div class="cl-actions">
       <button class="btn" id="clSkip" type="button">Не сейчас</button>
@@ -1119,6 +1145,13 @@ function openCookLog(){
   document.querySelectorAll('#clRate button').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#clTags button').forEach(b => b.classList.remove('on'));
   document.getElementById('clNote').value = '';
+  const sname = document.getElementById('clStoreName'); if (sname) sname.value = r.t || '';
+  const samt = document.getElementById('clStoreAmt'); if (samt) samt.value = 1;
+  const sexp = document.getElementById('clStoreExp'); if (sexp) sexp.value = clIsoPlus(3);
+  clStoreLoc = 3;
+  document.querySelectorAll('#clStoreLoc button').forEach(b => b.classList.toggle('on', b.dataset.loc === '3'));
+  const sbtn = document.getElementById('clStoreBtn'); if (sbtn){ sbtn.disabled = false; sbtn.textContent = '🍲 В запас'; }
+  const sres = document.getElementById('clStoreRes'); if (sres){ sres.textContent = ''; sres.className = 'cl-hint'; }
   document.getElementById('cooklog').hidden = false;
 }
 function closeCookLog(){ document.getElementById('cooklog').hidden = true; }
@@ -1167,6 +1200,44 @@ document.querySelectorAll('#clTags button').forEach(b => b.onclick = () => {
 });
 document.getElementById('clSave').onclick = () => saveCookLog(false);
 document.getElementById('clSkip').onclick = () => saveCookLog(true);
+const STOCK_ADD_WH = '/api/webhook/kitchen_stock_2065f8aed248';
+let clStoreLoc = 3;
+function clIsoPlus(days){ const d = new Date(); d.setDate(d.getDate() + days); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+document.querySelectorAll('#clStoreLoc button').forEach(b => b.onclick = () => {
+  clStoreLoc = Number(b.dataset.loc) || 3;
+  document.querySelectorAll('#clStoreLoc button').forEach(x => x.classList.toggle('on', x === b));
+});
+async function clAddToStock(){
+  const btn = document.getElementById('clStoreBtn');
+  const res = document.getElementById('clStoreRes');
+  const name = String((document.getElementById('clStoreName') || {}).value || '').trim();
+  const amt = parseFloat(String((document.getElementById('clStoreAmt') || {}).value || '1').replace(',', '.'));
+  const exp = String((document.getElementById('clStoreExp') || {}).value || '').trim();
+  if (!name){ res.textContent = 'Нужно название блюда'; res.className = 'cl-hint err'; return; }
+  if (!isFinite(amt) || amt <= 0){ res.textContent = 'Укажите количество больше 0'; res.className = 'cl-hint err'; return; }
+  let before = '';
+  try{ const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json(); before = String(j && j.ts || ''); }catch(e){}
+  btn.disabled = true; btn.textContent = 'Записываю в запас…'; res.className = 'cl-hint'; res.textContent = '';
+  try{
+    const r = await fetch(STOCK_ADD_WH, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({barcode:'', name: name, amount: amt, location_id: clStoreLoc, expires: exp, link_to:'', unit:'шт'})});
+    if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'cl-hint err'; btn.disabled = false; btn.textContent = '🍲 В запас'; return; }
+    let out = null;
+    for (let i = 0; i < 30; i++){
+      await new Promise(w => setTimeout(w, 400));
+      try{
+        const j = await (await fetch('/local/kitchen/last_add.json?ts=' + Date.now(), {cache:'no-store'})).json();
+        if (j && j.ts && j.ts !== before){ out = j; break; }
+      }catch(e){}
+    }
+    if (!out){ res.textContent = 'Ответа нет: проверьте склад позже'; res.className = 'cl-hint err'; btn.disabled = false; btn.textContent = '🍲 В запас'; return; }
+    if (!out.ok){ res.textContent = 'Ошибка: ' + (out.error || '?'); res.className = 'cl-hint err'; btn.disabled = false; btn.textContent = '🍲 В запас'; return; }
+    btn.textContent = '✓ В запасе';
+    const dd = exp ? exp.slice(8, 10) + '.' + exp.slice(5, 7) : '';
+    res.textContent = '✓ ' + (out.name || name) + ' · ' + amt + ' шт · до ' + dd + (clStoreLoc === 4 ? ' (морозилка)' : ' (холодильник)');
+    res.className = 'cl-hint ok';
+  }catch(e){ res.textContent = 'Сеть: ' + (e.message || e); res.className = 'cl-hint err'; btn.disabled = false; btn.textContent = '🍲 В запас'; }
+}
+document.getElementById('clStoreBtn').onclick = clAddToStock;
 const DUR_UNIT_RE = '(?:час(?:а|ов)?|ч\\.|hours?|мин(?:ута|уты|ут)?|мин\\.|minutes?|сек(?:унда|унды|унд)?|сек\\.|seconds?|sec)';
 function durNumPart(part){
   return parseFloat(String(part).replace(',', '.'));
