@@ -397,6 +397,51 @@ function initCookChromeIcons(){
 }
 
 // ---------- load ----------
+let _recipesSig = "";
+function recipesSig(arr){
+  return (Array.isArray(arr) ? arr.length : 0) + ":" + (Array.isArray(arr) ? arr.map(r => (r && r.k) || "").join(",") : "");
+}
+async function refreshRecipes(){
+  try{
+    const r = await fetch(DATA_URL + '?v=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return false;
+    const arr = await r.json();
+    if(!Array.isArray(arr)) return false;
+    const sig = recipesSig(arr);
+    let changed = false;
+    if (sig !== _recipesSig){
+      const curKey = (state.screen === 'recipe' && R[state.id]) ? (R[state.id].k || null) : null;
+      R = arr; _recipesSig = sig;
+      try{ localStorage.setItem('recipes_v1', JSON.stringify(R)); }catch(e){}
+      changed = true;
+      const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
+      if (state.screen === 'list'){
+        const inSearch = document.activeElement && document.activeElement.id === 'q';
+        const sc = window.scrollY || 0;
+        if (!inSearch){ renderList(); window.scrollTo(0, sc); }
+      } else if (curKey && state.screen === 'recipe'){
+        const ix = resolveRecipeId(curKey);
+        if (ix !== null){ state.id = ix; if (!cookOn) renderRecipe(); }
+      }
+    }
+    try{
+      const mr = await fetch('/local/kitchen/match.json?v=' + Date.now(), {cache:'no-store'});
+      if (mr.ok){
+        const m = await mr.json();
+        if (m && (!MATCH || m.ts !== MATCH.ts)){
+          MATCH = m;
+          const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
+          if (!changed && state.screen === 'recipe' && !cookOn) renderRecipe();
+        }
+      }
+    }catch(e){}
+    return changed;
+  }catch(e){ return false; }
+}
+setInterval(refreshRecipes, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRecipes(); });
+window.addEventListener('focus', refreshRecipes);
+
 async function boot(){
   initCookChromeIcons();
   // instant paint from cache
@@ -408,9 +453,11 @@ async function boot(){
     const r = await fetch(DATA_URL + '?v=' + Date.now());
     if(r.ok){
       R = await r.json();
+      _recipesSig = recipesSig(R);
       localStorage.setItem('recipes_v1', JSON.stringify(R));
     }
   }catch(e){ /* offline — keep cache */ }
+  if (!_recipesSig) _recipesSig = recipesSig(R);
   try{
     const mr = await fetch('/local/kitchen/match.json?v=' + Date.now());
     if(mr.ok){ MATCH = await mr.json(); }
