@@ -1,0 +1,121 @@
+// Behaviour tests for www/wall.html: smart list multi-select, bulk actions, live refresh.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadPage } from './harness.mjs';
+
+const RECIPES = [
+  { k: 'bliny', t: 'Блины на сыворотке', s: '4', tm: { total: '35 min' }, tg: ['russian'], cu: 'Russian', i: [['сыворотка', '500', 'ml', 0]], st: ['шаг'] },
+  { k: 'panir', t: 'Панир', s: '2', tm: { total: '30 min' }, tg: ['indian'], cu: 'Indian', i: [['молоко', '2', 'l', 0]], st: ['шаг'] },
+];
+const MATCH = { ts: 'm1', in_stock_products: 48, recipes: { bliny: { h: 1, t: 7, p: 14 }, panir: { h: 2, t: 3, p: 80 } } };
+
+async function openWall(t, store) {
+  const data = store || { recipes: structuredClone(RECIPES), match: structuredClone(MATCH) };
+  const page = await loadPage('wall.html', {
+    routes: {
+      'recipes.json': () => data.recipes,
+      'match.json': () => data.match,
+      'stock.json': { items: [] },
+      'products.json': [],
+      'version.json': { v: 'test' },
+      'week_menu.json': { days: {} },
+      'last_add.json': {}, 'cooking.json': {}, 'cook_timers.json': {}, 'shopping_meta.json': {},
+      'recipe_idea.json': {}, 'audit.json': {}, 'baby.json': {}, 'wall_card.json': {},
+      'wall-token.txt': '', 'announce.json': {},
+      'todo.shopping_list': {},
+    },
+  });
+  t.after(() => page.dom.window.close());
+  page.store = data;
+  return page;
+}
+
+function setSmart(win, stock, shopping) {
+  win.eval(`SNAP.stock = ${JSON.stringify(stock)}; SNAP.shopping = ${JSON.stringify(shopping)}; renderSmartList();`);
+}
+const rowByText = (doc, text) => [...doc.querySelectorAll('#smartList .srow')].find((r) => r.textContent.includes(text));
+const tick = (doc, text) => rowByText(doc, text).querySelector('.srow-tick');
+
+test('wall: smart list renders empty state and hides the selection bar', async (t) => {
+  const { win, doc, errors } = await openWall(t);
+  assert.deepEqual(errors, []);
+  setSmart(win, [], []);
+  assert.ok(doc.querySelector('#smartList .smart-empty'));
+  assert.equal(doc.getElementById('selBar').hidden, true);
+});
+
+test('wall: ticking rows selects them and shows combined actions', async (t) => {
+  const { win, doc } = await openWall(t);
+  setSmart(win, [{ id: 1, name: 'Молоко', a: 1, d: 1 }], [{ t: 'Хлеб', done: false, uid: 'u1' }]);
+  assert.equal(doc.querySelectorAll('#smartList .srow').length, 2);
+  tick(doc, 'Молоко').click();
+  assert.equal(doc.getElementById('selBar').hidden, false);
+  assert.equal(doc.getElementById('selN').textContent, 'Выбрано: 1');
+  assert.equal(doc.getElementById('selShop').hidden, false);
+  tick(doc, 'Хлеб').click();
+  assert.equal(doc.getElementById('selN').textContent, 'Выбрано: 2');
+  assert.equal(doc.querySelectorAll('#smartList .srow.sel').length, 2);
+  const selTick = tick(doc, 'Хлеб');
+  assert.equal(selTick.textContent, '✓');
+  assert.equal(selTick.getAttribute('aria-pressed'), 'true');
+  // second tap unselects
+  selTick.click();
+  assert.equal(doc.getElementById('selN').textContent, 'Выбрано: 1');
+  assert.equal(rowByText(doc, 'Хлеб').classList.contains('sel'), false);
+});
+
+test('wall: only shopping rows selected hides the bulk shopping button', async (t) => {
+  const { win, doc } = await openWall(t);
+  setSmart(win, [{ id: 1, name: 'Молоко', a: 1, d: 1 }], [{ t: 'Хлеб', done: false, uid: 'u1' }]);
+  tick(doc, 'Хлеб').click();
+  assert.equal(doc.getElementById('selBar').hidden, false);
+  assert.equal(doc.getElementById('selShop').hidden, true);
+  assert.equal(doc.getElementById('selRecipe').hidden, false);
+});
+
+test('wall: bulk shopping adds expired items and marks rows as in list', async (t) => {
+  const { win, doc } = await openWall(t);
+  setSmart(win, [{ id: 1, name: 'Молоко', a: 1, d: 1 }], [{ t: 'Хлеб', done: false, uid: 'u1' }]);
+  tick(doc, 'Молоко').click();
+  doc.getElementById('selShop').click();
+  const shop = JSON.parse(win.eval('JSON.stringify(SNAP.shopping)'));
+  assert.deepEqual(shop.map((s) => s.t), ['Хлеб', 'Молоко']);
+  assert.equal(doc.getElementById('selBar').hidden, true);
+  const row = rowByText(doc, 'Молоко');
+  assert.ok(row.classList.contains('dimmed'));
+  assert.ok(row.textContent.includes('в списке'));
+});
+
+test('wall: combined recipe idea sends all selected names and clears the bar', async (t) => {
+  const { win, doc } = await openWall(t);
+  setSmart(win, [{ id: 1, name: 'Молоко', a: 1, d: 1 }], [{ t: 'Хлеб', done: false, uid: 'u1' }]);
+  win.eval('window.__wish = null; ideaStart = function(w){ window.__wish = w; };');
+  tick(doc, 'Молоко').click();
+  tick(doc, 'Хлеб').click();
+  doc.getElementById('selRecipe').click();
+  assert.equal(win.eval('window.__wish'), 'что приготовить из Молоко, Хлеб');
+  assert.equal(doc.getElementById('selBar').hidden, true);
+  assert.equal(doc.querySelectorAll('#smartList .srow.sel').length, 0);
+});
+
+test('wall: clear button drops the selection', async (t) => {
+  const { win, doc } = await openWall(t);
+  setSmart(win, [{ id: 1, name: 'Молоко', a: 1, d: 1 }], []);
+  tick(doc, 'Молоко').click();
+  assert.equal(doc.getElementById('selBar').hidden, false);
+  doc.getElementById('selClear').click();
+  assert.equal(doc.getElementById('selBar').hidden, true);
+  assert.equal(doc.querySelectorAll('#smartList .srow.sel').length, 0);
+});
+
+test('wall: refreshRecipesLight picks up new recipes and match scores', async (t) => {
+  const { win, store } = await openWall(t);
+  const before = win.eval('JSON.stringify({count: SNAP.recipeCount, rows: SNAP.recipes.map(r => r.t)})');
+  assert.ok(JSON.parse(before).rows.includes('Панир'));
+  store.recipes.push({ k: 'novyy', t: 'Новый суп', s: '2', tm: { total: '20 min' }, tg: [], cu: 'Russian', i: [], st: ['шаг'] });
+  store.match = { ts: 'm2', in_stock_products: 48, recipes: { novyy: { h: 5, t: 1, p: 90 }, bliny: { h: 1, t: 7, p: 14 } } };
+  await win.eval('refreshRecipesLight()');
+  const after = JSON.parse(win.eval('JSON.stringify({count: SNAP.recipeCount, rows: SNAP.recipes.map(r => r.t)})'));
+  assert.equal(after.count, 2);
+  assert.equal(after.rows[0], 'Новый суп');
+});

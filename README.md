@@ -126,6 +126,18 @@ runtime json files), a `wall_card.py` smoke test and a few `wall.html` invariant
 python3 scripts/ci/check.py          # /usr/bin/python3 has PyYAML locally; plain python3 skips that check
 ```
 
+Behaviour tests sit next to the static gate and run in the same CI job:
+
+```bash
+python3 -m unittest discover -s tests -v     # scripts/build_match.py, recipe_idea.py, obsidian/sync, week_menu, shopping_meta, cook_log
+npm ci && node --test tests/js/*.test.mjs    # cook.html / wall.html / scan.html rendered in jsdom with a stubbed fetch
+```
+
+The jsdom tests load the real pages with their inline scripts (plus `icons.js`, `fx.js`, `mascot.js`) and cover:
+the compact recipe search and filter sheet, live recipe/match refresh without reload, keeping the open recipe
+across list inserts, smart-list multi-select and the bulk shopping / recipe-idea actions, and the scanner's
+"add to shopping list" button on both success and webhook failure.
+
 ## Install
 
 1. Copy the files to your HA config (or run `install.sh` on the HA host):
