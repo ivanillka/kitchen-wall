@@ -10,7 +10,7 @@ Usage: python3 build_match.py [recipes.json] [out.json]
 Key:   GROCY-API-KEY env var, or grocy_api_key in /config/secrets.yaml,
        or ~/grocy-api-key.txt
 """
-import difflib, json, os, re, sys, pathlib, unicodedata, urllib.request
+import datetime, difflib, json, os, re, sys, pathlib, unicodedata, urllib.request
 from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 
@@ -194,11 +194,19 @@ KINDS = {
 }
 
 # Extra substitution coverage (variants, cross-language names, inflections).
-KINDS["olive_oil"] += ["olivovy olej", "olivovy"]
-KINDS["veg_oil"] += ["olej"]
-KINDS["cheese"] += ["wensleydale", "brie", "camembert", "halloumi", "ricotta", "pecorino", "manchego",
-                    "suluguni", "adygeyskiy", "brynza", "brinza", "motsarella", "mozzarella", "chechil",
-                    "tilsit", "maasdam", "provolone", "padano", "grana", "gorgonzola", "roquefort", "dorblu"]
+KINDS["olive_oil"] += ["olivovy olej", "olivovy", "olivkovoe"]
+KINDS["veg_oil"] += ["repkovy olej", "slunecnicovy olej", "rostlinny olej", "olej repkovy", "olej slunecnicovy",
+                     "neytralnoe maslo", "rapsovoe maslo", "podsolnechnoe maslo", "maslo dlya zharki",
+                     "maslo dlya obzharki", "maslo dlya podzharivaniya"]
+KINDS.pop("cheese", None)
+KINDS["hard_cheese"] = ["syr", "cheese", "emmentaler", "parmezan", "parmesan", "parmazan", "gouda", "edam", "eidam",
+                        "cheddar", "grana", "padano", "pecorino", "manchego", "maasdam", "tilsit", "kasetaler",
+                        "kaese", "provolone", "wensleydale", "gruyer", "graviyer", "syr tverdyy", "tverdyy syr",
+                        "amerikanskiy syr"]
+KINDS["soft_cheese"] = ["mozzarella", "motsarella", "mascarpone", "ricotta", "burrata", "brie", "camembert",
+                        "feta", "suluguni", "brynza", "brinza", "halloumi", "adygeyskiy", "chechil",
+                        "slivochnyy syr", "cream cheese", "philadelphia"]
+KINDS["fish"] += ["anchous", "anchousy", "anchousov", "anchovy", "anchoa", "sardel", "sardinka", "sardinky"]
 KINDS["cream"] += ["slivok"]
 KINDS["eggs"] += ["yaits"]
 KINDS["mustard"] += ["moutarde", "dijon"]
@@ -211,6 +219,11 @@ KINDS["water"] = ["voda", "water"]
 EXCLUDE_FAMILY = {
     "milk": ["zahustene", "condensed", "susene", "kokos", "mandl", "ovesn", "sojov", "ryzov", "rastlinne",
              "plant", "almond", "soy", "oat", "coconut"],
+    "veg_oil": ["sardinky", "tunak", "tuna", "ryba", "rybi", "olivy", "olivki", "susene", "sušene"],
+    "tomato": ["fasol", "fazole", "beans", "boby", "sardinky", "sous", "sauce", "souse", "soup", "sup",
+               "ketchup", "kecup", "juice", "sok"],
+    "carrot": ["kost", "kosti", "kostochka"],
+    "mayonnaise": ["mayoran", "majoran", "marjoram"],
 }
 
 # Kitchen tools that sometimes sit in a recipe ingredient list (Lazerson-style notes): never count them.
@@ -259,7 +272,7 @@ def _tok_hit(tok, w):
     if st and sw:
         if st == sw:
             return True
-        if len(sw) >= 5 and st.startswith(sw) and len(st) - len(sw) <= 3:
+        if len(sw) >= 5 and st.startswith(sw) and len(st) - len(sw) <= 1:
             return True
     if len(w) <= 4 and tok.startswith(w) and len(tok) - len(w) <= 3:
         return True
@@ -370,13 +383,37 @@ def main():
                 return best_pid
         return None
 
-    # product id -> amount in stock (only positive amounts)
+    # product id -> amount in stock (only positive amounts) and earliest best-before date
     in_stock = {}
+    stock_due = {}
     for row in stock:
         pid = row.get("product_id")
         amt = float(row.get("amount") or 0)
         if amt > 0 and pid in by_id:
             in_stock[pid] = round(in_stock.get(pid, 0) + amt, 3)
+            bb = str(row.get("best_before_date") or "")[:10]
+            if bb and (pid not in stock_due or bb < stock_due[pid]):
+                stock_due[pid] = bb
+
+    today = datetime.date.today()
+
+    def sub_of(text, pid):
+        """Substitute label per ingredient: product name|status(ok|soon|exp)|DD.MM (empty when no substitution)."""
+        if is_always_have(text):
+            return ""
+        if pid is None or pid not in in_stock:
+            return ""
+        nm = by_id[pid]["name"]
+        bb = stock_due.get(pid) or ""
+        stt, dd = "ok", ""
+        if bb:
+            try:
+                d = (datetime.date.fromisoformat(bb) - today).days
+                dd = bb[8:10] + "." + bb[5:7]
+                stt = "exp" if d < 0 else ("soon" if d <= 2 else "ok")
+            except Exception:
+                pass
+        return nm + "|" + stt + "|" + dd
 
     recipes = json.loads(RECIPES.read_text())
     out = {}
@@ -387,11 +424,15 @@ def main():
         core = [i for i in r["i"] if not i[3] and not is_equipment_row(i)] or r["i"]
         have, missing, missing_ids, seen_mi = [], [], [], set()
         flags = []  # per-ingredient "have in stock" boolean, aligned with r["i"] (1 = есть, 0 = нет)
+        subs = []   # per-ingredient substitute label, aligned with r["i"] ("" = no substitution shown)
         for ii in r["i"]:
             if is_equipment_row(ii) or is_always_have(ii[0]):
                 flags.append(1)
+                subs.append("")
             else:
-                flags.append(1 if pid_for(ii[0]) in in_stock else 0)
+                pid_i = pid_for(ii[0])
+                flags.append(1 if pid_i in in_stock else 0)
+                subs.append(sub_of(ii[0], pid_i))
         for i in core:
             if is_always_have(i[0]):
                 have.append(canon(i[0]))
@@ -414,6 +455,7 @@ def main():
             "m": missing[:12],
             "mi": missing_ids[:12],
             "f": "".join("1" if x else "0" for x in flags),
+            "sub": subs,
         }
 
     snap = {
@@ -461,7 +503,6 @@ def main():
             })
         pj.write_text(json.dumps(sorted(rich, key=lambda x: x["name"].lower()), ensure_ascii=False))
         # stock snapshot for the "expiring soon" list on the scanner page
-        import datetime
         today = datetime.date.today()
         agg = {}
         for srow in stock:
