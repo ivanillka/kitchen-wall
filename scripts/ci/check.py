@@ -715,7 +715,9 @@ def check_cook_log() -> list[str]:
     cook = (WWW / "cook.html").read_text(encoding="utf-8")
     for needle in ("kw_cook_log", "kw_cook_session", "function finishCook", "function openCookLog",
                    "clPhotoInp", "function enoughTime", "function clDownscale", "function renderLog",
-                   "cookLogCoverBtn", "id=\"clCover\""):
+                   "cookLogCoverBtn", "id=\"clCover\"", "id=\"clStoreBtn\"", "id=\"clStoreName\"",
+                   "id=\"clStoreExp\"", "STOCK_ADD_WH = '/api/webhook/kitchen_stock_2065f8aed248'",
+                   "function clAddToStock", "function clIsoPlus"):
         if needle not in cook:
             errors.append(f"www/cook.html: {needle} missing (cooking journal)")
     m = re.search(r"CL_WEBHOOK = '/api/webhook/([a-z0-9_]+)'", cook)
@@ -732,6 +734,9 @@ def check_cook_log() -> list[str]:
             errors.append("packages/kitchen_cook_log.yaml: shell_command action missing")
         if "base64_encode" not in ptext:
             errors.append("packages/kitchen_cook_log.yaml: base64 text arguments missing")
+    spkg = ROOT / "packages" / "kitchen_stock.yaml"
+    if spkg.is_file() and "webhook_id: kitchen_stock_2065f8aed248" not in spkg.read_text(encoding="utf-8"):
+        errors.append("packages/kitchen_stock.yaml: stock webhook id for cook result missing")
     script = ROOT / "scripts" / "cook_log.py"
     if not script.is_file():
         errors.append("scripts/cook_log.py: missing")
