@@ -931,6 +931,18 @@ def check_match_flags() -> list[str]:
     return errors
 
 
+def check_match_substitutes() -> list[str]:
+    """Ingredient matching tolerates RU/CZ inflections, similar products / other brands, ignores tools and tap water."""
+    errors: list[str] = []
+    bm = (SCRIPTS / "build_match.py").read_text(encoding="utf-8")
+    for needle in ("def _stem", "def _tok_hit", "def is_equipment_row", "def is_always_have", "EXCLUDE_FAMILY",
+                   "wensleydale", "mayonez", "voda", "zahustene", "is_equipment_row(ii)", "is_always_have(ii[0])",
+                   "is_equipment_row(i)", "is_always_have(i[0])"):
+        if needle not in bm:
+            errors.append(f"scripts/build_match.py: {needle} missing (smart substitutes)")
+    return errors
+
+
 def check_wall_smart_actions() -> list[str]:
     """Kitchen list rows open smart actions: consume / bin / recipe idea / tip."""
     errors: list[str] = []
@@ -2278,6 +2290,7 @@ CHECKS = [
     ("recipe-full-steps", check_recipe_full_steps),
     ("cook-precook", check_cook_precook),
     ("match-flags", check_match_flags),
+    ("match-substitutes", check_match_substitutes),
     ("wall-smart-actions", check_wall_smart_actions),
     ("design-system", check_design_system),
     ("recipe-admin", check_recipe_admin),
