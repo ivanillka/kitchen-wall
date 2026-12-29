@@ -937,7 +937,8 @@ def check_match_substitutes() -> list[str]:
     bm = (SCRIPTS / "build_match.py").read_text(encoding="utf-8")
     for needle in ("def _stem", "def _tok_hit", "def is_equipment_row", "def is_always_have", "EXCLUDE_FAMILY",
                    "wensleydale", "mayonez", "voda", "zahustene", "is_equipment_row(ii)", "is_always_have(ii[0])",
-                   "is_equipment_row(i)", "is_always_have(i[0])"):
+                   "is_equipment_row(i)", "is_always_have(i[0])", "from functools import lru_cache",
+                   "@lru_cache(maxsize=None)\ndef _tok_hit"):
         if needle not in bm:
             errors.append(f"scripts/build_match.py: {needle} missing (smart substitutes)")
     return errors
