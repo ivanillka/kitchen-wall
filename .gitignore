@@ -4,3 +4,4 @@ __pycache__/
 # runtime data generated on the HA host (never part of the repo)
 wall_card.json
 www/*.json
+node_modules/
