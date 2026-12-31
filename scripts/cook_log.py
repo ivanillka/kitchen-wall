@@ -6,7 +6,7 @@ Called by HA shell_command from the webhook fired by www/cook.html at the end of
 the shell command line; the photo (base64 JPEG from the page canvas) is stored as
 /config/www/kitchen/cook_photos/<ts>_<slug>.jpg.
 
-argv: id k title_b64 ts mins steps timers rating tags_b64 note_b64 pending photo_b64 cover
+argv: id k title_b64 ts mins steps timers rating tags_b64 note_b64 pending photo_b64 cover [variant_b64]
 
 A later "add photo" from the recipe page comes back with the same id, so the entry is replaced in
 place (never duplicated). Run with no arguments to print the current journal.
@@ -71,7 +71,7 @@ def write_entries(path: str, entries: list) -> None:
 
 
 def main() -> int:
-    args = list(sys.argv[1:]) + [""] * (13 - len(sys.argv[1:]))
+    args = list(sys.argv[1:]) + [""] * (14 - len(sys.argv[1:]))
     eid = to_int(args[0])
     if not eid:
         print("cook_log: empty id")
@@ -93,6 +93,7 @@ def main() -> int:
         "pending": to_int(args[10]) != 0,
         "photo": None,
         "cover": to_int(args[12]) != 0,
+        "variant": d64(args[13]).strip(),
     }
 
     entries = read_entries(OUT)

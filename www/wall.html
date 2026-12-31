@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2026-12-29-a">
-<link rel="stylesheet" href="mascot.css?v=2026-12-29-a">
-<link rel="stylesheet" href="fx.css?v=2026-12-29-a">
+<link rel="stylesheet" href="ui.css?v=2026-12-31-a">
+<link rel="stylesheet" href="mascot.css?v=2026-12-31-a">
+<link rel="stylesheet" href="fx.css?v=2026-12-31-a">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1509,7 +1509,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-29-a"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2026-12-31-a"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1581,7 +1581,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2026-12-29-a"></a>
+          <a class="k-btn outline" href="scan.html?v=2026-12-31-a"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1952,9 +1952,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2026-12-29-a"></script>
-<script src="fx.js?v=2026-12-29-a"></script>
-<script src="icons.js?v=2026-12-29-a"></script>
+<script src="mascot.js?v=2026-12-31-a"></script>
+<script src="fx.js?v=2026-12-31-a"></script>
+<script src="icons.js?v=2026-12-31-a"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2021,10 +2021,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-29-a", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2026-12-31-a", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-29-a", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2026-12-31-a", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -5689,12 +5689,12 @@ function renderCookBanner(){
   const mode = cookBannerMode();
   if (!mode){ box.hidden = true; box.innerHTML = ""; return; }
   const c = SNAP.cooking || {};
-  const dish = esc(c.dish || c.key || "блюдо");
+  const dish = esc(c.dish || c.key || "блюдо") + (c.variant ? " · " + esc(c.variant) : "");
   box.hidden = false;
   if (mode === "cooking"){
     const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - Number(c.start || 0)));
     const clock = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
-    const cookLink = 'cook.html?cook=1#' + encodeURIComponent(String(c.key || ""));
+    const cookLink = 'cook.html?cook=1&resume=1' + (c.variant_id ? '&var=' + encodeURIComponent(String(c.variant_id)) : '') + '#' + encodeURIComponent(String(c.key || ""));
     box.innerHTML = '<div class="ui-banner cook-banner-inner"><span class="cook-banner-txt">' + ic("pot", "sm") + ' <a href="' + cookLink + '" style="color:inherit;text-decoration:underline">' + dish + '</a>' +
       ' · <span id="cookBannerClock">' + clock + '</span></span><span class="cook-banner-btns">' +
       '<button type="button" class="ui-btn primary cook-done-btn">' + ic("check", "sm") + ' Готово</button>' +
@@ -5783,7 +5783,13 @@ function renderCookTimerRow(tickOnly){
       a.className = "ct-chip";
       a.innerHTML = cookTimerChipLabel(t, now);
       const k = String(t.key || (due && due.key) || "");
-      a.onclick = () => { location.href = "cook.html?cook=1#" + encodeURIComponent(k); };
+      const ck = SNAP.cooking || {};
+      const sameCook = cookBannerMode() === "cooking" && String(ck.key || "") === k;
+      let timerHref = "cook.html?cook=1";
+      if (sameCook) timerHref += "&resume=1";
+      if (sameCook && ck.variant_id) timerHref += "&var=" + encodeURIComponent(String(ck.variant_id));
+      timerHref += "#" + encodeURIComponent(k);
+      a.onclick = () => { location.href = timerHref; };
       row.appendChild(a);
     });
   }
@@ -6827,7 +6833,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2026-12-29-a";
+const WALL_VER = "2026-12-31-a";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";

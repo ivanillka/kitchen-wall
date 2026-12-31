@@ -4,7 +4,7 @@
 
 shell_command:
   kitchen_cooking: >-
-    python3 /config/scripts/cooking.py '{{ op }}' '{{ key }}' '{{ dish }}'
+    python3 /config/scripts/cooking.py '{{ op }}' '{{ key }}' '{{ dish }}' '{{ variant | default("") }}'
 
 automation:
   - alias: "Kitchen - cooking session start"
@@ -20,6 +20,7 @@ automation:
           op: start
           key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
           dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+          variant: "{{ (trigger.json.variant | default('') | string).encode('utf-8') | base64_encode }}"
       - action: rest_command.kitchen_wall_screen_on
         continue_on_error: true
       - action: rest_command.kitchen_wall_set_brightness
@@ -41,6 +42,7 @@ automation:
           op: done
           key: "{{ trigger.json.key | default('') | string | replace(\"'\", \"\") }}"
           dish: "{{ (trigger.json.dish | default('') | string).encode('utf-8') | base64_encode }}"
+          variant: "{{ (trigger.json.variant | default('') | string).encode('utf-8') | base64_encode }}"
     mode: queued
 
   - alias: "Kitchen - cooking session cancel"
@@ -56,6 +58,7 @@ automation:
           op: cancel
           key: ""
           dish: ""
+          variant: ""
     mode: queued
 
   - alias: "Kitchen - cooking review clear"
@@ -71,6 +74,7 @@ automation:
           op: clear
           key: ""
           dish: ""
+          variant: ""
     mode: queued
 
   - alias: "Kitchen - cooking assistant speech"

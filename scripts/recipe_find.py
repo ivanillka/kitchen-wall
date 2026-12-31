@@ -21,7 +21,10 @@ def main():
         t = norm(r.get("t", ""));
         tg = " ".join(norm(x) for x in (r.get("tg") or []))
         ing = " ".join(norm(x[0]) for x in (r.get("i") or []) if x and x[0])
+        variants = r.get("variants") or []
+        vnames = " ".join(norm(v.get("name", "")) + " " + norm(v.get("id", "")) for v in variants if isinstance(v, dict))
         score = 0
+        vhit = ""
         for w in words:
             w2 = w
             if w2.endswith("ы") or w2.endswith("и") or w2.endswith("а") or w2.endswith("у"):
@@ -29,22 +32,29 @@ def main():
             if w2 in t: score += 10
             elif w2 in tg: score += 4
             elif w2 in ing: score += 2
+            if w2 and w2 in vnames:
+                score += 10
+                if not vhit:
+                    for v in variants:
+                        if isinstance(v, dict) and w2 in (norm(v.get("name", "")) + " " + norm(v.get("id", ""))):
+                            vhit = str(v.get("name", ""))
+                            break
         if score:
-            scored.append((score, i, r))
+            scored.append((score, i, r, vhit))
     scored.sort(key=lambda x: -x[0])
     top = scored[:3]
     auto = ""
     if top and (len(top) == 1 or top[0][0] >= top[1][0] + 5) and top[0][0] >= 10:
         auto = str(top[0][1])
-    out = {"q": q, "auto": auto, "matches": [{"i": i, "k": r.get("k"), "t": r.get("t"), "time": r.get("tm", {}).get("total", ""), "score": s} for s, i, r in top]}
+    out = {"q": q, "auto": auto, "matches": [{"i": i, "k": r.get("k"), "t": r.get("t"), "time": r.get("tm", {}).get("total", ""), "score": s, "variant": vhit} for s, i, r, vhit in top]}
     open(OUT, "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False))
     if not top:
         print(f"Рецепт по запросу «{q}» не нашла. Попробуй другое слово.|||")
         return
     parts = []
-    for n, (s, i, r) in enumerate(top, 1):
+    for n, (s, i, r, vhit) in enumerate(top, 1):
         tm = r.get("tm", {}).get("total", "")
-        parts.append(f"{n}) {r.get('t','?')}" + (f" ({tm})" if tm else ""))
+        parts.append(f"{n}) {r.get('t','?')}" + (f" ({tm})" if tm else "") + (f" · вариант: {vhit}" if vhit else ""))
     print(f"Нашла: " + "; ".join(parts) + "|||" + auto)
 
 if __name__ == "__main__":

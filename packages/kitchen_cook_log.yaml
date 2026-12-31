@@ -12,7 +12,7 @@
 
 shell_command:
   kitchen_cook_log_add: >-
-    python3 /config/scripts/cook_log.py '{{ id }}' '{{ k }}' '{{ t }}' '{{ ts }}' '{{ mins }}' '{{ steps }}' '{{ timers }}' '{{ rating }}' '{{ tags }}' '{{ note }}' '{{ pending }}' '{{ photo }}' '{{ cover }}'
+    python3 /config/scripts/cook_log.py '{{ id }}' '{{ k }}' '{{ t }}' '{{ ts }}' '{{ mins }}' '{{ steps }}' '{{ timers }}' '{{ rating }}' '{{ tags }}' '{{ note }}' '{{ pending }}' '{{ photo }}' '{{ cover }}' '{{ variant | default("") }}'
 
 automation:
   - alias: "Kitchen — cooking session journal"
@@ -38,9 +38,11 @@ automation:
           pending: "{{ trigger.json.pending | default(0) | int }}"
           photo: "{{ trigger.json.photo | default('') | string }}"
           cover: "{{ trigger.json.cover | default(0) | int }}"
+          variant: "{{ (trigger.json.variant | default('') | string).encode('utf-8') | base64_encode }}"
       - action: shell_command.kitchen_cooking
         data:
           op: done
           key: "{{ trigger.json.k | default('') | string | replace(\"'\", \"\") }}"
           dish: "{{ (trigger.json.t | default('') | string).encode('utf-8') | base64_encode }}"
+          variant: "{{ (trigger.json.variant | default('') | string).encode('utf-8') | base64_encode }}"
     mode: queued

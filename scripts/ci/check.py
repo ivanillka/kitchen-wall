@@ -982,6 +982,107 @@ def check_scan_sheet_compact() -> list[str]:
     return errors
 
 
+def check_recipe_variants() -> list[str]:
+    """Recipe variations: parser emits variants, cook flow picks one before start, search finds by variant."""
+    errors: list[str] = []
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import obsidian_recipes as orp  # type: ignore
+    except ImportError as exc:
+        return [f"scripts/obsidian_recipes.py: import failed: {exc}"]
+    note = """---
+servings: "4"
+total_time: 100 min
+tags: [recipe]
+---
+# Пиканья
+
+## Ингредиенты
+- пиканья - 1 кг
+
+## Технология
+1. Разогреть духовку.
+2. Запекать.
+
+## Вариации
+- идея без шагов
+
+### Вариант: в эйр фраере
+**Время:** 25 мин
+
+#### Ингредиенты
+- пиканья - 1 кг
+- масло - 1 ч. л.
+
+1. Нарезать стейки.
+2. Готовить 12 минут.
+
+### Заметка
+Текст без нумерации.
+"""
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
+            fh.write(note)
+            path = pathlib.Path(fh.name)
+        try:
+            r = orp.parse_recipe_file(path)
+        finally:
+            path.unlink(missing_ok=True)
+        if not r:
+            errors.append("recipe variants: parser returned None")
+        else:
+            if len(r.get("st") or []) != 2:
+                errors.append(f"recipe variants: base steps changed: {r.get('st')!r}")
+            vs = r.get("variants") or []
+            if len(vs) != 1:
+                errors.append(f"recipe variants: expected 1 variant (bare heading without steps ignored), got {vs!r}")
+            v = vs[0] if vs else {}
+            if v.get("id") != "v-eyr-fraere" or v.get("name") != "в эйр фраере":
+                errors.append(f"recipe variants: id/name wrong: {v!r}")
+            if len(v.get("st") or []) != 2:
+                errors.append(f"recipe variants: variant steps wrong: {v.get('st')!r}")
+            if (v.get("tm") or {}).get("total") != "25 мин":
+                errors.append(f"recipe variants: variant time wrong: {v.get('tm')!r}")
+            if len(v.get("i") or []) != 2:
+                errors.append(f"recipe variants: variant ingredients wrong: {v.get('i')!r}")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"recipe variants: parser test failed: {exc}")
+    finally:
+        if str(SCRIPTS) in sys.path:
+            sys.path.remove(str(SCRIPTS))
+    needles = {
+        "scripts/obsidian_recipes.py": ("def parse_variants", 'out["variants"] = variants', "VARIANT_PREFIX_RE"),
+        "scripts/sync_recipes.py": ('r.get("variants")',),
+        "scripts/recipe_find.py": ('variants = r.get("variants") or []', '"variant": vhit'),
+        "scripts/recipe_idea.py": ('rec.get("variants")',),
+        "scripts/cook_log.py": ('"variant": d64(args[13]).strip()',),
+        "scripts/cook_state.py": ('"variant": variant',),
+        "scripts/cooking.py": ('"variant": variant',),
+        "packages/kitchen_cook_log.yaml": ("trigger.json.variant",),
+        "packages/kitchen_cook_state.yaml": ("trigger.json.variant",),
+        "packages/kitchen_cooking.yaml": ("trigger.json.variant",),
+        "www/cook.html": (
+            "function recipeVariantList", "function activeSteps", "function setRecipeVariant",
+            'id="pcVar"', 'id="pcVarChips"', "function activeIngredients",
+            "recipeVariantList(R[state.id]).length && !wantResume",
+            "sessStart(state.id, total, cook.step, v0 ? v0.id : '')",
+            "variant: vv ? vv.name : ''", "entry.variant || ''", "variant: entry.variant || ''",
+            "const curvC = recipeVariant(r);", "recipeStepTimers(r, cook.step)",
+        ),
+        "www/wall.html": ("c.variant_id", "cook.html?cook=1&resume=1"),
+    }
+    for rel, reqs in needles.items():
+        path = ROOT / rel
+        if not path.is_file():
+            errors.append(f"{rel}: missing (recipe variants)")
+            continue
+        body = path.read_text(encoding="utf-8")
+        for needle in reqs:
+            if needle not in body:
+                errors.append(f"{rel}: {needle!r} missing (recipe variants)")
+    return errors
+
+
 def check_match_substitutes() -> list[str]:
     """Ingredient matching tolerates RU/CZ inflections, similar products / other brands, ignores tools and tap water."""
     errors: list[str] = []
@@ -1831,7 +1932,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-29-a"),
+        ("wall.html", "icons.js?v=2026-12-31-a"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1909,8 +2010,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-29-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a")
+    if 'const WALL_VER = "2026-12-31-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1999,8 +2100,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-29-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a (smart notices)")
+    if 'const WALL_VER = "2026-12-31-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a (smart notices)")
     return errors
 
 
@@ -2055,8 +2156,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-29-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a (routine layer)")
+    if 'const WALL_VER = "2026-12-31-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -2348,6 +2449,7 @@ CHECKS = [
     ("match-flags", check_match_flags),
     ("version-sync", check_version_sync),
     ("scan-sheet-compact", check_scan_sheet_compact),
+    ("recipe-variants", check_recipe_variants),
     ("live-refresh", check_live_refresh),
     ("match-substitutes", check_match_substitutes),
     ("wall-smart-actions", check_wall_smart_actions),

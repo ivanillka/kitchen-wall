@@ -211,6 +211,12 @@
   #rcpModal .rm-acts .btn{padding:14px 10px;}
   #rcpModal .rm-msg{margin-top:8px; font-size:13px; color:var(--ok);}
   #rcpModal .rm-msg.bad{color:var(--bad);}
+
+  .var-pick{margin-top:10px}
+  .var-pick .chip{min-height:40px}
+  .pc-var{margin:2px 0 8px}
+  .pc-var .chips{margin-top:6px}
+  .pc-var .chip{min-height:40px}
 </style>
 </head>
 <body>
@@ -360,6 +366,10 @@
       <div class="pc-title" id="pcTitle"></div>
       <button class="back" id="pcClose" type="button" aria-label="Закрыть">✕</button>
     </div>
+    <div class="pc-var" id="pcVar" hidden>
+      <div class="cl-lbl">Вариант</div>
+      <div class="chips" id="pcVarChips"></div>
+    </div>
     <div class="pc-sub" id="pcSub"></div>
     <div class="pc-serv">
       <button type="button" id="pcMinus" aria-label="Меньше порций">−</button>
@@ -381,7 +391,7 @@ const DATA_URL = '/local/kitchen/recipes.json';
 const SHOP_ADD_WH = '/api/webhook/kitchen_shopping_add_7c41b9e2d6a3';
 let R = [];            // recipes
 let MATCH = null;      // match.json snapshot (stock coverage)
-let state = { screen:'list', q:'', tag:'', cui:'', id:null, servings:1 };
+let state = { screen:'list', q:'', tag:'', cui:'', id:null, servings:1, variant:'' };
 const view = document.getElementById('view');
 const hdr  = document.getElementById('hdr');
 
@@ -493,7 +503,10 @@ async function boot(){
     const mr = await fetch('/local/kitchen/match.json?v=' + Date.now());
     if(mr.ok){ MATCH = await mr.json(); }
   }catch(e){ /* no stock snapshot yet */ }
-  const wantCook = new URLSearchParams(location.search).get('cook') === '1';
+  const _qp = new URLSearchParams(location.search);
+  const wantCook = _qp.get('cook') === '1';
+  const wantVar = _qp.get('var') || '';
+  const wantResume = _qp.get('resume') === '1';
   if (location.hash){
     const hash = decodeURIComponent(location.hash.slice(1));
     const ix = resolveRecipeId(hash);
@@ -504,9 +517,18 @@ async function boot(){
     const ix = resolveRecipeId(state.id);
     if (ix !== null && R[ix]){
       if (state.screen !== 'recipe') go('recipe', ix);
-      else renderRecipe();
-      startCook();
+      if (wantVar) setRecipeVariant(wantVar, {keepProgress: true});
+      renderRecipe();
+      if (recipeVariantList(R[state.id]).length && !wantResume){
+        // variations must be chosen BEFORE the cooking session starts
+        openPreCook();
+      } else {
+        startCook();
+      }
     }
+  } else if (wantVar && state.screen === 'recipe'){
+    setRecipeVariant(wantVar, {keepProgress: true});
+    renderRecipe();
   }
   clRetryPush();
 }
@@ -535,13 +557,22 @@ function cuisines(){
 const RESUME_KEY = 'kw_cook_resume';
 const RESUME_MAX_MS = 12 * 3600 * 1000;
 
+function savedVariantFor(rk, rid){
+  const sv = (cookSaved().var || {});
+  const v = sv[rk] || sv[rid] || '';
+  return v ? String(v) : '';
+}
 function findResumeCook(){
   const now = Date.now();
   try {
     const r = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
     if (r && r.key && (now - (r.ts || 0)) < RESUME_MAX_MS){
       const ix = resolveRecipeId(r.key);
-      if (ix !== null) return { key: R[ix].k, step: r.step || 0, dish: R[ix].t, total: (R[ix].st || []).length };
+      if (ix !== null){
+        const vid = r.variant !== undefined ? String(r.variant || '') : savedVariantFor(R[ix].k, ix);
+        const vn = variantByIdLocal(R[ix], vid);
+        return { key: R[ix].k, step: r.step || 0, dish: R[ix].t, total: stepsCountFor(R[ix], vid), variant: vid, variantName: vn ? vn.name : '' };
+      }
     }
   } catch(e){}
   try {
@@ -554,7 +585,9 @@ function findResumeCook(){
         let step = steps[rk];
         if (step === undefined) step = steps[ix];
         if (step === undefined) step = sess.stepsMax || 0;
-        return { key: rk, step: step, dish: R[ix].t, total: (R[ix].st || []).length };
+        const vid = String(sess.variantId || savedVariantFor(rk, ix) || '');
+        const vn = variantByIdLocal(R[ix], vid);
+        return { key: rk, step: step, dish: R[ix].t, total: stepsCountFor(R[ix], vid), variant: vid, variantName: vn ? vn.name : '' };
       }
     }
   } catch(e){}
@@ -565,14 +598,18 @@ function findResumeCook(){
     if (ix === null) continue;
     const rk = R[ix].k;
     const hasTimer = timers.some(t => t.key === rk && (t.endsAt > now || (t.alarmUntil && t.alarmUntil > now)));
-    if (hasTimer) return { key: rk, step: steps[key], dish: R[ix].t, total: (R[ix].st || []).length };
+    if (hasTimer){
+      const vid = savedVariantFor(rk, ix);
+      const vn = variantByIdLocal(R[ix], vid);
+      return { key: rk, step: steps[key], dish: R[ix].t, total: stepsCountFor(R[ix], vid), variant: vid, variantName: vn ? vn.name : '' };
+    }
   }
   return null;
 }
 function saveCookResume(){
-  try {
+  try{
     if (!R[state.id]) return;
-    localStorage.setItem(RESUME_KEY, JSON.stringify({ key: cookRecipeKey(), step: cook.step, ts: Date.now() }));
+    localStorage.setItem(RESUME_KEY, JSON.stringify({ key: cookRecipeKey(), step: cook.step, ts: Date.now(), variant: state.variant || '' }));
   } catch(e){}
 }
 function clearCookResume(){ try { localStorage.removeItem(RESUME_KEY); } catch(e){} }
@@ -590,7 +627,8 @@ function listFiltered(){
     if (state.cui && r.cu !== state.cui) return false;
     if (state.tag && !(r.tg||[]).includes(state.tag)) return false;
     if (!q) return true;
-    return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')).toLowerCase().includes(q);
+    const vtxt = (r.variants||[]).map(v => (v.name||'')+' '+(v.id||'')).join(' ');
+    return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')+' '+vtxt).toLowerCase().includes(q);
   });
 }
 function fltActiveCount(){ return (state.tag ? 1 : 0) + (state.cui ? 1 : 0); }
@@ -667,7 +705,7 @@ function openFilters(){
 function renderList(){
   const resume = findResumeCook();
   view.innerHTML = `
-    ${resume ? `<button type="button" class="btn primary" id="resumeCard" style="margin:0 0 14px;text-align:left;padding:16px 18px">🍳 Продолжить готовку: ${esc(resume.dish)} · шаг ${resume.step + 1} из ${resume.total}</button>` : ''}
+    ${resume ? `<button type="button" class="btn primary" id="resumeCard" style="margin:0 0 14px;text-align:left;padding:16px 18px">🍳 Продолжить готовку: ${esc(resume.dish)}${resume.variantName ? ' · ' + esc(resume.variantName) : ''} · шаг ${resume.step + 1} из ${resume.total}</button>` : ''}
     <input class="search" id="q" placeholder="Найти блюдо или ингредиент…" value="${esc(state.q)}" autocomplete="off">
     <div class="flt-row">
       <button class="flt-btn" id="fltOpen" type="button"></button>
@@ -685,7 +723,7 @@ function renderList(){
   const clb = document.getElementById('openCookLogBtn');
   if (clb) clb.onclick = () => { if (window.FX && FX.tap) FX.tap(); go('log'); };
   const rc = document.getElementById('resumeCard');
-  if (rc && resume) rc.onclick = () => { location.href = 'cook.html?cook=1#' + encodeURIComponent(resume.key); };
+  if (rc && resume) rc.onclick = () => { location.href = 'cook.html?cook=1&resume=1' + (resume.variant ? '&var=' + encodeURIComponent(resume.variant) : '') + '#' + encodeURIComponent(resume.key); };
   updateListRows();
 }
 function rowHtml(r){
@@ -695,7 +733,7 @@ function rowHtml(r){
      <img class="thumb" loading="lazy" src="/local/kitchen/img/${r.k}.jpg" alt="" onerror="this.style.display='none'">
      <div style="flex:1">
        <div class="t">${esc(r.t)}</div>
-       <div class="m">${tm? esc(tm)+' · ':''}${r.i.length} ингр. · ${r.st.length} шагов${r.tg&&r.tg.length?' · '+esc(r.tg.slice(0,3).join(', ')):''}</div>
+       <div class="m">${tm? esc(tm)+' · ':''}${r.i.length} ингр. · ${r.st.length} шагов${(r.variants||[]).length?' · '+r.variants.length+' вар.':''}${r.tg&&r.tg.length?' · '+esc(r.tg.slice(0,3).join(', ')):''}</div>
        ${matchBadge(r)}
      </div>
      <div style="font-size:22px;color:var(--muted)">›</div>
@@ -742,15 +780,86 @@ function scaleStepText(text){
   });
 }
 function recipeHasScalableQty(r){
-  if (!r || !r.i || !r.i.length) return false;
-  return r.i.some(i => i[1] && /^(\d+(?:[.,]\d+)?)/.test(String(i[1])));
+  const ings = activeIngredients(r);
+  if (!r || !ings.length) return false;
+  return ings.some(i => i[1] && /^(\d+(?:[.,]\d+)?)/.test(String(i[1])));
+}
+
+// ---------- recipe variations (### Вариант: ... in the vault note) ----------
+function recipeVariantList(r){
+  if (!r || !Array.isArray(r.variants)) return [];
+  return r.variants.filter(v => v && v.id && v.name && Array.isArray(v.st) && v.st.length);
+}
+function variantByIdLocal(r, vid){
+  if (!vid) return null;
+  return recipeVariantList(r).find(v => v.id === vid) || null;
+}
+function recipeVariant(r){
+  return variantByIdLocal(r, state.variant);
+}
+function variantOwnIngredients(r){
+  const v = recipeVariant(r);
+  return !!(v && Array.isArray(v.i) && v.i.length);
+}
+function activeIngredients(r){
+  const v = recipeVariant(r);
+  return (v && Array.isArray(v.i) && v.i.length) ? v.i : ((r && r.i) || []);
+}
+function activeSteps(r){
+  const v = recipeVariant(r);
+  return (v && Array.isArray(v.st) && v.st.length) ? v.st : ((r && r.st) || []);
+}
+function activeTm(r){
+  const v = recipeVariant(r);
+  return (v && v.tm && (v.tm.total || v.tm.cook || v.tm.prep)) ? v.tm : ((r && r.tm) || {});
+}
+function activeSecList(r){
+  const v = recipeVariant(r);
+  return (v && Array.isArray(v.sec) && v.sec.length) ? v.sec : ((r && r.sec) || []);
+}
+function activeStmList(r){
+  const v = recipeVariant(r);
+  return (v && Array.isArray(v.stm) && v.stm.length) ? v.stm : ((r && r.stm) || []);
+}
+function activeCwList(r){
+  const v = recipeVariant(r);
+  return (v && Array.isArray(v.cw) && v.cw.length) ? v.cw : ((r && r.cw) || []);
+}
+function variantDisplayName(r){
+  const v = recipeVariant(r);
+  return v ? (v.name || '') : '';
+}
+function stepsCountFor(r, vid){
+  const v = variantByIdLocal(r, vid);
+  return ((v && Array.isArray(v.st) && v.st.length) ? v.st : ((r && r.st) || [])).length;
+}
+function setRecipeVariant(vid, opts){
+  const r = R[state.id];
+  if (!r) return;
+  const v = variantByIdLocal(r, vid);
+  const next = v ? v.id : '';
+  const key = r.k || state.id;
+  if (next !== (state.variant || '')){
+    state.variant = next;
+    cookSave(s => { s.var = s.var || {}; if (next) s.var[key] = next; else delete s.var[key]; });
+    if (!(opts && opts.keepProgress)){
+      clearRecipeTimers(key);
+      clearCookSpoken(key);
+      clearCookUsed(key);
+      cookSave(s => { if (s.steps){ delete s.steps[key]; delete s.steps[String(state.id)]; } });
+    }
+  } else {
+    state.variant = next;
+  }
 }
 
 function pcFlags(r){
+  if (variantOwnIngredients(r)) return '';
   const m = MATCH && MATCH.recipes && MATCH.recipes[r.k];
   return (m && typeof m.f === 'string') ? m.f : '';
 }
 function pcSubOf(r, n){
+  if (variantOwnIngredients(r)) return null;
   const m = MATCH && MATCH.recipes && MATCH.recipes[r.k];
   const arr = (m && Array.isArray(m.sub)) ? m.sub : null;
   if (!arr) return null;
@@ -760,7 +869,7 @@ function pcSubOf(r, n){
   const name = parts[0] || '';
   if (!name) return null;
   const nrm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
-  const ing = nrm((r.i[n] || [''])[0]), prod = nrm(name);
+  const ing = nrm((activeIngredients(r)[n] || [''])[0]), prod = nrm(name);
   if (ing === prod || ing.startsWith(prod + ' ')) return null;
   return { name: name, st: parts[1] || 'ok', dd: parts[2] || '' };
 }
@@ -783,7 +892,12 @@ function renderRecipe(){
   state.baseServings = state.baseServings || base;
   document.getElementById('title').textContent = r.t;
   document.getElementById('back').hidden = false;
-  const tm = r.tm||{};
+  const tm = activeTm(r);
+  const curv = recipeVariant(r);
+  const vlist = recipeVariantList(r);
+  const ings = activeIngredients(r);
+  const stps = activeSteps(r);
+  const secsV = activeSecList(r);
   const logKid = r.k || state.id;
   const lastLogs = clLogs().filter(x => x.k === logKid);
   const lastLog = lastLogs.length ? lastLogs[lastLogs.length - 1] : null;
@@ -803,6 +917,7 @@ function renderRecipe(){
       <div class="m muted" style="margin-top:6px">
         ${tm.prep?'подготовка '+esc(tm.prep)+' · ':''}${tm.cook?'готовка '+esc(tm.cook)+' · ':''}${tm.total?'всего '+esc(tm.total):''}
       </div>
+      ${vlist.length?`<div class="chips var-pick" id="rcpVars">${['<button type="button" class="chip'+(!curv?' on':'')+'" data-var="">Базовый</button>'].concat(vlist.map(v=>`<button type="button" class="chip${curv&&curv.id===v.id?' on':''}" data-var="${esc(v.id)}">${esc(v.name)}</button>`)).join('')}</div>`:''}
       ${r.tg.length?`<div class="chips">${r.tg.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}
       <div class="serv">
         <button id="sminus">−</button><span class="muted">порций: <b style="color:var(--fg)">${state.servings}</b></span><button id="splus">+</button>
@@ -818,19 +933,19 @@ function renderRecipe(){
         ${m.mi && m.mi.length ? `<button class="btn" id="addMissing" style="margin-top:10px">+ В список покупок (${m.mi.length})</button>` : ''}</div>`;
     })()}
     ${logHtml}
-    <div class="ing-head"><h2>Ингредиенты</h2>
+    <div class="ing-head"><h2>Ингредиенты${curv&&variantOwnIngredients(r)?' · '+esc(curv.name):''}</h2>
       <button class="ui-btn ghost" type="button" id="shopAllIng" title="Добавить все ингредиенты в список покупок">＋ всё в покупки</button></div>
     <div class="card"><ul class="ing" id="ings">
-      ${r.i.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
+      ${ings.map((i,n)=>`<li data-n="${n}"><div class="box">✓</div>
         <div style="flex:1"><span class="nm">${esc(i[0])}</span>${i[3]?' <span class="opt">&mdash; по желанию</span>':''}${(()=>{const f=pcFlags(r); if(!f || n>=f.length) return ''; return f[n]==='1'?'<span class="haveflag have">есть</span>':'<span class="haveflag miss">нет</span>';})()}${pcSubHtml(r, n)}</div>
         <div class="qty">${esc(fmtQty(scaleQty(i[1]), i[2]))}</div>
         <button class="ui-btn ghost shop-ing-add" type="button" title="В список покупок" data-ing="${esc(i[0])}">＋</button></li>`).join('')}
     </ul></div>
-    <h2>Шаги</h2>
+    <h2>Шаги${curv?' · '+esc(curv.name):''}</h2>
     <div class="card"><ol class="steplist">${(() => {
-      const secs = r.sec || [];
+      const secs = secsV;
       let html = '', last = '';
-      (r.st || []).forEach((s, i) => {
+      stps.forEach((s, i) => {
         const sec = String(secs[i] || '').trim();
         if (sec && sec !== last){ html += '<div class="sec-h">' + esc(sec) + '</div>'; last = sec; }
         html += '<li>' + esc(s) + '</li>';
@@ -843,6 +958,13 @@ function renderRecipe(){
       <button class="btn" id="rcpDel" type="button">🗑 Удалить</button>
     </div>`;
   document.getElementById('back').hidden = false;
+  document.querySelectorAll('#rcpVars .chip').forEach(btn => btn.onclick = () => {
+    const y = window.scrollY || 0;
+    setRecipeVariant(btn.getAttribute('data-var') || '');
+    renderRecipe();
+    window.scrollTo(0, y);
+    if (window.FX && FX.tap) FX.tap();
+  });
   document.querySelectorAll('#ings li').forEach(li=>li.onclick=()=>li.classList.toggle('done'));
   async function shopAddIng(btn, item, dish) {
     if (!item || btn.disabled) return;
@@ -867,7 +989,7 @@ function renderRecipe(){
     const was = sai.textContent;
     sai.disabled = true;
     sai.textContent = 'Добавляю…';
-    for (const ing of r.i) {
+    for (const ing of activeIngredients(r)) {
       const name = ing && ing[0];
       if (!name) continue;
       try {
@@ -928,10 +1050,32 @@ function renderPreCook(){
   document.getElementById('pcTitle').textContent = r.t || '';
   document.getElementById('pcN').textContent = state.servings + ' ' + pcServWord(state.servings);
   const f = pcFlags(r);
+  const vlistPc = recipeVariantList(r);
+  const vpBox = document.getElementById('pcVar');
+  const vpChips = document.getElementById('pcVarChips');
+  if (vpBox && vpChips){
+    vpBox.hidden = !vlistPc.length;
+    vpChips.innerHTML = '';
+    if (vlistPc.length){
+      const curvPc = recipeVariant(r);
+      const addChip = (id, label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + ((curvPc ? curvPc.id : '') === id ? ' on' : '');
+        b.textContent = label;
+        b.dataset.var = id;
+        b.onclick = () => { setRecipeVariant(id); renderPreCook(); };
+        vpChips.appendChild(b);
+      };
+      addChip('', 'Базовый');
+      vlistPc.forEach(v => addChip(v.id, v.name));
+    }
+  }
+  const ingsPc = activeIngredients(r);
   const ul = document.getElementById('pcIng');
   ul.innerHTML = '';
   let missN = 0, totalN = 0;
-  (r.i || []).forEach((ing, n) => {
+  ingsPc.forEach((ing, n) => {
     const li = document.createElement('li');
     const nm = document.createElement('span');
     nm.className = 'pc-name';
@@ -960,11 +1104,11 @@ function renderPreCook(){
   });
   const sub = document.getElementById('pcSub');
   if (!f) sub.textContent = 'Проверьте продукты сами: данных о запасах сейчас нет';
-  else if (missN) sub.textContent = 'Нет ' + missN + ' из ' + (r.i || []).length + ' продуктов. Можно добавить их в список покупок или готовить из того, что есть.';
+  else if (missN) sub.textContent = 'Нет ' + missN + ' из ' + ingsPc.length + ' продуктов. Можно добавить их в список покупок или готовить из того, что есть.';
   else sub.textContent = 'Все продукты есть: можно начинать';
   const shopBtn = document.getElementById('pcShop');
   const mi = (MATCH && MATCH.recipes && MATCH.recipes[r.k] && MATCH.recipes[r.k].mi) || [];
-  if (shopBtn) { shopBtn.hidden = !mi.length; shopBtn.textContent = '🛒 Добавить в список покупок (' + mi.length + ')'; }
+  if (shopBtn) { shopBtn.hidden = !mi.length || variantOwnIngredients(r); shopBtn.textContent = '🛒 Добавить в список покупок (' + mi.length + ')'; }
   document.getElementById('pcN').dataset.miss = String(missN);
 }
 function openPreCook(){
@@ -1123,6 +1267,7 @@ function renderLog(){
         <b style="font-size:17px">${esc(e.t || e.k)}</b>
         <span class="pill">${clDate(e.ts)}</span>
         <span class="pill">${e.mins || 0} мин</span>
+        ${e.variant ? `<span class="pill">${esc(e.variant)}</span>` : ''}
         ${e.rating ? `<span class="pill">${clRatingLabel(e.rating)}</span>` : ''}
         ${e.cover ? '<span class="pill">🖼 обложка</span>' : ''}
       </div>
@@ -1234,8 +1379,11 @@ function sessLoad(k){
   }catch(e){}
   return null;
 }
-function sessStart(k, total, step){
-  sess = sessLoad(k) || { k: k, start: Date.now(), stepsMax: step || 0, total: total, timers: 0 };
+function sessStart(k, total, step, variantId){
+  const vid = variantId || '';
+  const ex = sessLoad(k);
+  sess = (ex && (ex.variantId || '') === vid) ? ex : { k: k, start: Date.now(), stepsMax: step || 0, total: total, timers: 0, variantId: vid };
+  sess.variantId = vid;
   sess.total = total; sess.stepsMax = Math.max(sess.stepsMax || 0, step || 0);
   sessSave();
 }
@@ -1302,6 +1450,7 @@ function clDownscale(file, cb){
 function pushCookLog(entry){
   try{
     const body = { id: entry.id, k: entry.k, t: entry.t, ts: entry.ts, mins: entry.mins, steps: entry.steps, timers: entry.timers || 0,
+      variant: entry.variant || '',
       rating: entry.rating || 0, tags: (entry.tags || []).join(', '), note: entry.note || '',
       photo: entry.photo ? String(entry.photo).split(',')[1] || '' : '', pending: entry.photoPending ? 1 : 0,
       cover: entry.cover ? 1 : 0 };
@@ -1317,8 +1466,9 @@ function clRetryPush(){
 function openCookLog(){
   clPhoto = null; clRating = 0; clTags = [];
   const r = R[state.id] || {};
-  const stN = (r.st || []).length;
-  document.getElementById('clSum').textContent = (r.t || '') + ' · ' + cookLogMins() + ' мин · все ' + stN + ' шагов' + (sess && sess.timers ? ' · таймер ' + sess.timers + '×' : '');
+  const vv = recipeVariant(r);
+  const stN = activeSteps(r).length;
+  document.getElementById('clSum').textContent = (r.t || '') + (vv ? ' · ' + vv.name : '') + ' · ' + cookLogMins() + ' мин · все ' + stN + ' шагов' + (sess && sess.timers ? ' · таймер ' + sess.timers + '×' : '');
   const prev = document.getElementById('clPhotoPrev'); prev.hidden = true; prev.removeAttribute('src');
   document.getElementById('clPhotoBtn').textContent = '📷 Добавить фото';
   document.getElementById('clPhotoHint').textContent = 'Добавьте фото готового блюда — сейчас или позже';
@@ -1341,8 +1491,10 @@ function closeCookLog(){ document.getElementById('cooklog').hidden = true; }
 function saveCookLog(skip){
   const r = R[state.id] || {};
   if (!skip && sess){
+    const vv = recipeVariant(r);
     const entry = { id: Date.now(), ts: Date.now(), k: r.k || state.id, t: r.t || state.id, mins: cookLogMins(),
-      steps: (r.st || []).length, timers: sess.timers || 0, rating: clRating, tags: clTags.slice(),
+      variant: vv ? vv.name : '', variantId: vv ? vv.id : '',
+      steps: activeSteps(r).length, timers: sess.timers || 0, rating: clRating, tags: clTags.slice(),
       note: (document.getElementById('clNote').value || '').trim(), photo: clPhoto || null,
       photoPending: !clPhoto, cover: !!(clPhoto && clCover), pushed: false };
     const list = clLogs(); list.push(entry);
@@ -1465,18 +1617,18 @@ function inlineTimerLabel(text, matchStart){
   return label;
 }
 function recipeStepTimers(r, step){
-  const a = r && r.stm;
+  const a = activeStmList(r);
   if (!Array.isArray(a)) return [];
   const row = a[step];
   return Array.isArray(row) ? row : [];
 }
 function recipeStepSec(r, step){
-  const a = r && r.sec;
+  const a = activeSecList(r);
   if (!Array.isArray(a)) return '';
   return String(a[step] || '').trim();
 }
 function recipeStepCw(r, step){
-  const a = r && r.cw;
+  const a = activeCwList(r);
   if (!Array.isArray(a)) return [];
   const row = a[step];
   return Array.isArray(row) ? row : [];
@@ -1538,13 +1690,16 @@ let cookStepUseText = '';
 function publishCookState(active){
   try {
     const r = R[state.id] || {};
-    const st = r.st || [];
+    const st = activeSteps(r);
+    const vv = recipeVariant(r);
     fetch(COOK_STATE_WH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         key: cookRecipeKey(),
         dish: r.t || '',
+        variant: vv ? vv.name : '',
+        variant_id: vv ? vv.id : '',
         step: cook.step,
         total: st.length,
         active: active ? 1 : 0,
@@ -1662,7 +1817,7 @@ async function cookReadinessCheck(){
   const step = cook.step;
   const r = R[state.id] || {};
   const dish = r.t || '';
-  const stepText = ((r.st || [])[step]) || '';
+  const stepText = (activeSteps(r)[step]) || '';
   let stream = null;
   let video = null;
   try {
@@ -1829,7 +1984,7 @@ function applyCookCmd(cmd){
   cmd = String(cmd || '').trim();
   if (!cmd) return;
   const r = R[state.id];
-  const st = (r && r.st) || [];
+  const st = activeSteps(r);
   if (cmd === 'next'){
     if (cook.step < st.length - 1) cookStepTo(cook.step + 1);
     return;
@@ -1896,7 +2051,7 @@ function applyCookCmd(cmd){
   if (m){
     const query = m[1].trim();
     const qTokens = ruTokens(query);
-    const rows = (r && r.i) || [];
+    const rows = activeIngredients(r);
     let bestRow = null, bestScore = 0;
     for (let ri = 0; ri < rows.length; ri++){
       const row = rows[ri];
@@ -2103,7 +2258,7 @@ function updateCookVoiceBtn(){
 }
 function stepVoiceLine(idx){
   const r = R[state.id] || {};
-  const st = r.st || [];
+  const st = activeSteps(r);
   let msg = stepSpeech(st[idx], idx, st.length);
   msg += runningOtherTimersSummary(cookRecipeKey(), idx);
   return msg;
@@ -2133,7 +2288,7 @@ function requestCookImages(){
 function cookStepTo(i, opts){
   const r = R[state.id];
   if (!r) return;
-  const st = r.st || [];
+  const st = activeSteps(r);
   const next = Math.min(Math.max(0, i), Math.max(0, st.length - 1));
   const silent = opts && opts.silent;
   const changed = next !== cook.step;
@@ -2195,10 +2350,13 @@ function startCook(){
     state._servFor = state.id;
     state.servings = ((cookSaved().serv || {})[state.id]) || 1;
   }
-  const total = ((R[state.id] || {}).st || []).length;
+  const rec0 = R[state.id] || {};
+  const v0 = recipeVariant(rec0);
+  const total = activeSteps(rec0).length;
   const savedStep = savedCookStep();
   cook.step = Math.min(Math.max(0, savedStep), Math.max(0, total - 1));
-  sessStart(state.id, total, cook.step);
+  sessStart(state.id, total, cook.step, v0 ? v0.id : '');
+  if (sess){ sess.variant = v0 ? v0.name : ''; sessSave(); }
   document.getElementById('cook').classList.add('on');
   updateCookVoiceBtn();
   cookCmdSeen = Date.now();
@@ -2210,15 +2368,15 @@ function startCook(){
   try{
     const dish = (R[state.id] || {}).t || '';
     fetch(COOK_WH_START, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: cookRecipeKey(), dish: dish }) }).catch(() => {});
+      body: JSON.stringify({ key: cookRecipeKey(), dish: dish, variant: v0 ? v0.name : '', variant_id: v0 ? v0.id : '' }) }).catch(() => {});
   }catch(e){}
-  const st = (R[state.id] || {}).st || [];
+  const st = activeSteps(R[state.id] || {});
   const key = cookRecipeKey();
   const idx = cook.step;
   if (cookSpokenList(key).length) speakStepOnce(idx);
   else if (!isCookSpoken(key, idx)){
     markCookSpoken(key, idx);
-    let intro = 'Готовим ' + ((R[state.id] || {}).t || '') + '. ' + stepVoiceLine(idx);
+    let intro = 'Готовим ' + ((R[state.id] || {}).t || '') + (v0 ? ', вариант ' + v0.name : '') + '. ' + stepVoiceLine(idx);
     const sec0 = dur(st[idx] || '');
     if (sec0 && !stepRunningTimer(key, idx)) intro += durSpeech(sec0);
     cookSay(intro);
@@ -2365,7 +2523,7 @@ function updateCookServUi(){
 function repaintCookScaled(){
   const r = R[state.id];
   if (!r) return;
-  const st = r.st || [];
+  const st = activeSteps(r);
   const text = st[cook.step] || '';
   const shown = scaleStepText(text);
   document.getElementById('cookText').innerHTML = paintCookTextHtml(shown, recipeStepTimers(r, cook.step));
@@ -2377,11 +2535,11 @@ function repaintCookScaled(){
 function paintCookUseChips(){
   const r = R[state.id];
   if (!r) return;
-  const text = ((r.st || [])[cook.step]) || '';
+  const text = (activeSteps(r)[cook.step]) || '';
   const low = text.toLowerCase();
   const key = cookRecipeKey();
   const ticked = cookUsedList(key);
-  const used = r.i.map((ing, idx) => ({ ing, idx })).filter(x =>
+  const used = activeIngredients(r).map((ing, idx) => ({ ing, idx })).filter(x =>
     x.ing[0].split(' ').some(w => w.length > 3 && low.includes(w.toLowerCase().replace(/[.,]/g, '')))
   );
   const box = document.getElementById('cookUse');
@@ -2412,11 +2570,12 @@ function paintCookCwChips(){
 }
 
 function paintCook(){
-  const r = R[state.id]; const st = r.st.slice();
+  const r = R[state.id]; const st = activeSteps(r).slice();
+  const curvC = recipeVariant(r);
   cookSave(s => { s.steps = s.steps || {}; s.steps[cookRecipeKey()] = cook.step; });
   saveCookResume();
   sessTouch(cook.step);
-  document.getElementById('cookTitle').textContent = r.t;
+  document.getElementById('cookTitle').textContent = r.t + (curvC ? ' · ' + curvC.name : '');
   document.getElementById('cookPos').textContent = `${cook.step+1} / ${st.length}`;
   document.getElementById('cookBar').style.width = ((cook.step)/(Math.max(1,st.length)))*100 + '%';
   const text = st[cook.step] || '';
@@ -2426,13 +2585,13 @@ function paintCook(){
   if (secEl) secEl.textContent = secName;
   document.getElementById('cookText').innerHTML = paintCookTextHtml(shown, recipeStepTimers(r, cook.step));
   paintCookPhoto();
-  const ic = document.getElementById('cookIcon');
+  const icEl = document.getElementById('cookIcon');
   const an = actionIcon(text);
-  if(an && document.getElementById('cookPhoto').hidden){ ic.src = '/local/kitchen/icons/icon-' + an + '.jpg'; ic.hidden = false; }
-  else if (document.getElementById('cookPhoto').hidden) { ic.hidden = true; }
+  if(an && document.getElementById('cookPhoto').hidden){ icEl.src = '/local/kitchen/icons/icon-' + an + '.jpg'; icEl.hidden = false; }
+  else if (document.getElementById('cookPhoto').hidden) { icEl.hidden = true; }
 
   const low = text.toLowerCase();
-  const used = r.i.map((ing, idx) => ({ ing, idx })).filter(x =>
+  const used = activeIngredients(r).map((ing, idx) => ({ ing, idx })).filter(x =>
     x.ing[0].split(' ').some(w => w.length > 3 && low.includes(w.toLowerCase().replace(/[.,]/g, '')))
   );
   cookStepUseText = used.map(x => x.ing[0] + ' ' + fmtQty(scaleQty(x.ing[1]), x.ing[2])).join(', ');
@@ -2465,6 +2624,11 @@ function go(screen, id){
     if (ix !== null) id = ix;
   }
   if(id!==undefined) state.id = id;
+  if (screen === 'recipe'){
+    const rr = R[state.id] || {};
+    const sv = savedVariantFor(rr.k || state.id, state.id);
+    state.variant = variantByIdLocal(rr, sv) ? sv : '';
+  }
   document.getElementById('cook').classList.remove('on');
   stopCookTick();
   stopCookHaPoll();
@@ -2488,7 +2652,7 @@ document.getElementById('cookClose').onclick = endCook;
 document.getElementById('prev').onclick = ()=>{ if(cook.step>0) cookStepTo(cook.step - 1); };
 document.getElementById('next').onclick = ()=>{
   const r = R[state.id];
-  if(cook.step < r.st.length-1) cookStepTo(cook.step + 1);
+  if(cook.step < activeSteps(r).length-1) cookStepTo(cook.step + 1);
   else { finishCook(); }
 };
 document.getElementById('cookVoiceBtn').onclick = ()=>{

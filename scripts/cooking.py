@@ -3,9 +3,10 @@
 
 Writes /config/www/kitchen/cooking.json atomically (tmp + os.replace) under flock.
 
-CLI: cooking.py <op> <key> <dish_b64>
+CLI: cooking.py <op> <key> <dish_b64> [variant_b64]
   ops: start | done | cancel | clear
   dish_b64: base64 UTF-8 dish title (may be empty for cancel/clear)
+  variant_b64: optional base64 UTF-8 recipe variation name (e.g. "в эйр фраере")
 """
 from __future__ import annotations
 
@@ -66,10 +67,11 @@ def with_lock(mutator):
 
 
 def main() -> int:
-    args = list(sys.argv[1:]) + ["", "", ""]
+    args = list(sys.argv[1:]) + ["", "", "", ""]
     op = (args[0] or "").strip().lower()
     key = (args[1] or "").strip()
     dish = d64(args[2])
+    variant = d64(args[3])
 
     if op == "start":
         ts = int(time.time())
@@ -81,6 +83,7 @@ def main() -> int:
                     "state": "cooking",
                     "key": key,
                     "dish": dish,
+                    "variant": variant,
                     "start": ts,
                     "updated": now_iso(),
                 }
@@ -99,12 +102,14 @@ def main() -> int:
                 prev_start = ts
             prev_key = key or str(cur.get("key") or "")
             prev_dish = dish or str(cur.get("dish") or "")
+            prev_variant = variant or str(cur.get("variant") or "")
             cur.clear()
             cur.update(
                 {
                     "state": "review",
                     "key": prev_key,
                     "dish": prev_dish,
+                    "variant": prev_variant,
                     "start": int(prev_start),
                     "ts": ts,
                     "updated": now_iso(),

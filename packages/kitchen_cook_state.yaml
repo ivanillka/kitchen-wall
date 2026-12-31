@@ -2,7 +2,7 @@
 
 shell_command:
   kitchen_cook_state: >-
-    python3 /config/scripts/cook_state.py '{{ a1 }}' '{{ a2 }}' '{{ a3 }}' '{{ a4 }}' '{{ a5 }}' '{{ a6 }}'
+    python3 /config/scripts/cook_state.py '{{ a1 }}' '{{ a2 }}' '{{ a3 }}' '{{ a4 }}' '{{ a5 }}' '{{ a6 }}' '{{ a7 | default("") }}'
 
 command_line:
   - sensor:
@@ -47,4 +47,5 @@ automation:
           a4: "{{ trigger.json.total | default(0) | int }}"
           a5: "{{ trigger.json.active | default(0) | int }}"
           a6: "{{ (trigger.json.use | default('') | string).encode('utf-8') | base64_encode }}"
+          a7: "{{ (trigger.json.variant | default('') | string).encode('utf-8') | base64_encode }}"
     mode: queued
