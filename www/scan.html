@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="stylesheet" href="ui.css?v=2026-12-23-q">
-<title>Сканер v46</title>
+<title>Сканер v47</title>
 <link rel="stylesheet" href="mascot.css?v=2026-12-23-q">
 <link rel="stylesheet" href="fx.css?v=2026-12-23-q">
 <style>
@@ -259,10 +259,42 @@
   #auditCard .audit-groups{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
   #auditCard .audit-groups .chip.sel{border-color:var(--accent);background:var(--accent-ts)}
   #auditCard .audit-err{font-size:14px;color:var(--bad);margin-top:8px;text-align:center}
+
+  /* compact scan sheet: one strong status line first, no oversized blocks */
+  #stock{padding:10px 12px calc(8px + env(safe-area-inset-bottom))}
+  #stock .shHead{gap:8px;margin-bottom:4px}
+  #stock .shTags{gap:6px;margin-bottom:2px;align-items:center;flex-wrap:nowrap}
+  #stock .shTags .st-pill{margin:0;padding:6px 14px;font-size:15px;font-weight:800;letter-spacing:.1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stock .shTags .group-pill{margin:0 0 0 auto;padding:4px 10px;font-size:11px;flex:0 0 auto}
+  #stock .cardHead{margin-bottom:0;gap:8px}
+  #stock .pname{font-size:18px;line-height:1.15}
+  #stock #sheetCode{font-size:11px;opacity:.6;margin-top:0}
+  #stock .facts{font-size:12px;line-height:1.3;margin-top:1px}
+  #stock #sheetHero{width:44px;height:44px;border-radius:11px}
+  #stock .sheet-hero-emoji{width:44px;height:44px;border-radius:11px;font-size:22px}
+  #stock #sheetHeroImg{width:100%;height:100%}
+  #stock #sheetImg{width:44px;height:44px;border-radius:10px}
+  #stock .shCols{grid-template-columns:1fr 1fr;gap:6px 18px}
+  #stock.st-in .shCols{grid-template-columns:1fr 1fr}
+  #stock .lbl{margin:2px 0 2px;font-size:11px}
+  #stock #qtyMain{margin-top:2px}
+  #stock .qtyrow{grid-template-columns:46px minmax(84px,130px) 46px;gap:8px;justify-content:start}
+  #stock .qtyrow button{font-size:24px;border-radius:12px;min-height:40px}
+  #stock .qwrap input{font-size:20px;min-height:40px;padding:0 30px 0 6px}
+  #stock .qwrap .unit{right:9px;font-size:12px}
+  #stock .packrow{margin-top:5px;gap:5px}
+  #stock .packrow .chip{min-height:36px;padding:6px 12px;font-size:14px}
+  #stock #actionZone{margin-top:0}
+  #stock .heroRow{margin-top:0;gap:6px}
+  #stock #heroRow .btn.hero,#stock #heroRow .btn.primary.hero{min-height:42px;padding:8px 6px;font-size:14.5px;border-radius:12px}
+  #stock .quickActs{margin-top:6px;gap:6px}
+  #stock .quickActs .chip{min-height:38px;padding:7px 12px;font-size:13.5px}
+  #stock #sheetAll{margin-top:6px;min-height:32px;padding:4px 12px;font-size:12px}
+  #stock .sres{margin-top:3px;min-height:14px;font-size:12px}
 </style>
 </head>
 <body>
-<h1>Сканер <span class="ver">v46 · список покупок</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
+<h1>Сканер <span class="ver">v47 · список покупок</span><a class="ver backWall" id="backWall" href="wall.html">‹ Стена</a></h1>
 <div class="sub" id="modeHint" hidden></div>
 <div class="sub" id="status">Наведите на штрихкод или ткните плитку ниже.</div>
 <div class="bagline" id="bagline" hidden></div>
@@ -1079,14 +1111,20 @@ function updateSheetGroupPill(prod){
 }
 
 function stockStateOf(prod){
-  if (!prod) return { k: 'new', text: 'нет в базе: новый продукт', tile: 'нет в базе' };
+  if (!prod) return { k: 'new', text: 'нет в базе · новый продукт', tile: 'нет в базе' };
   const st = stockOf(prod);
   const a = st ? Number(st.a) || 0 : 0;
   if (a > 0){
     const u = st.u || prod.u || 'шт';
-    return { k: 'in', text: 'в базе · в запасе ' + a + ' ' + u };
+    let due = '';
+    if (st.due){
+      due = ' · до ' + fmtDue(st.due);
+      if (st.d != null && st.d < 0) due += ' (просрочено)';
+      else if (st.d === 0) due += ' (сегодня)';
+    }
+    return { k: 'in', text: 'в запасе: ' + a + ' ' + u + due };
   }
-  return { k: 'out', text: 'в базе · в запасе 0' };
+  return { k: 'out', text: 'нет в запасе · в базе' };
 }
 function applySheetState(prod){
   const el = $('sheetState'), sh = $('stock');
@@ -1241,29 +1279,20 @@ function nutriFromCache(pid){
 function sheetFactsHtml(prod, st){
   const f = [];
   if (st && st.a > 0){
-    const u = st.u || (prod && prod.u) || 'шт';
     const kind = prod ? productKind(prod) : "batch";
     if (kind === "bulk"){
-      let line = 'в запасе ≈ ' + st.a + ' ' + u;
-      if (st.due){
-        if (st.d != null && st.d <= 0) line += ' · <span class="warn">пора проверить</span>';
-        else line += ' · проверить до ' + fmtDue(st.due);
-      }
-      f.push(line);
+      if (st.due && st.d != null && st.d <= 0) f.push('<span class="warn">пора проверить</span>');
+      else if (st.due) f.push('проверить до ' + fmtDue(st.due));
     } else {
       const batches = (st.batches || []).filter(b => b.a > 0);
       if (batches.length > 1){
         const parts = batches.slice(0, 3).map(b => b.a + ' до ' + fmtDue(b.due));
-        let line = 'в запасе: ' + st.a + ' ' + u + ' · ' + parts.join(' · ');
+        let line = 'партии: ' + parts.join(' · ');
         if (batches.length > 3) line += ' · …';
         f.push(line);
-      } else {
-        f.push('в запасе: ' + st.a + ' ' + u);
-        if (st.due) f.push('до ' + fmtDue(st.due));
       }
     }
   } else if (prod){
-    f.push('<span class="badge">есть в справочнике · нет в запасе</span>');
     if (prod.d) f.push('срок ' + prod.d + ' дн');
   }
   if (prod){

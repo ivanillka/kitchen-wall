@@ -961,6 +961,27 @@ def check_version_sync() -> list[str]:
     return bump_version.check_sync(wall, check)
 
 
+def check_scan_sheet_compact() -> list[str]:
+    """The scanned-product sheet: one strong status line first, compact blocks, no duplicated stock text."""
+    errors: list[str] = []
+    scan = (WWW / "scan.html").read_text(encoding="utf-8")
+    needles = (
+        "compact scan sheet",
+        "#stock .shTags .st-pill{margin:0;padding:6px 14px;font-size:15px;font-weight:800",
+        "#stock.st-in .shCols{grid-template-columns:1fr 1fr}",
+        "#stock .qtyrow{grid-template-columns:46px minmax(84px,130px) 46px",
+        "text: 'в запасе: ' + a + ' ' + u + due",
+        "due = ' · до ' + fmtDue(st.due);",
+        "#stock #sheetHero{width:44px;height:44px;border-radius:11px}",
+    )
+    for needle in needles:
+        if needle not in scan:
+            errors.append(f"www/scan.html: {needle!r} missing (compact scan sheet)")
+    if "'в запасе: ' + st.a" in scan or "f.push('в запасе: ' + st.a" in scan:
+        errors.append("www/scan.html: sheetFactsHtml still repeats the stock amount already shown in the status pill")
+    return errors
+
+
 def check_match_substitutes() -> list[str]:
     """Ingredient matching tolerates RU/CZ inflections, similar products / other brands, ignores tools and tap water."""
     errors: list[str] = []
@@ -1171,7 +1192,7 @@ def check_openclaw_vision() -> list[str]:
         st = scan.read_text(encoding="utf-8")
         if "visionGroup" not in st:
             errors.append("www/scan.html: visionGroup missing (vision group on sheet)")
-        for needle in ("Сканер v46", "v46 · список покупок"):
+        for needle in ("Сканер v47", "v47 · список покупок"):
             if needle not in st:
                 errors.append(f"www/scan.html: {needle} missing (scanner version bump)")
         for needle in ("visionNutrition", "auditProteinIn"):
@@ -1810,7 +1831,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-28-p"),
+        ("wall.html", "icons.js?v=2026-12-29-a"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -1888,8 +1909,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-28-p"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-p")
+    if 'const WALL_VER = "2026-12-29-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -1978,8 +1999,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-28-p"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-p (smart notices)")
+    if 'const WALL_VER = "2026-12-29-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a (smart notices)")
     return errors
 
 
@@ -2034,8 +2055,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-28-p"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-28-p (routine layer)")
+    if 'const WALL_VER = "2026-12-29-a"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2026-12-29-a (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
@@ -2326,6 +2347,7 @@ CHECKS = [
     ("cook-precook", check_cook_precook),
     ("match-flags", check_match_flags),
     ("version-sync", check_version_sync),
+    ("scan-sheet-compact", check_scan_sheet_compact),
     ("live-refresh", check_live_refresh),
     ("match-substitutes", check_match_substitutes),
     ("wall-smart-actions", check_wall_smart_actions),
