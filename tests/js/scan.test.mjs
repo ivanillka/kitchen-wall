@@ -60,3 +60,30 @@ test('scan: after-bar "add to shopping" works and reports failure', async (t) =>
   assert.equal(b2.textContent, '🛒 Не вышло, ещё раз');
   assert.equal(b2.disabled, false);
 });
+
+test('scan: status line puts stock amount and expiry first, facts do not repeat it', async (t) => {
+  const { win, doc } = await openScan(t, 200);
+  win.eval(`STOCK = [{ id: 1, name: 'Яйца', a: 2, u: 'шт', due: '2027-01-26', d: 27, batches: [{ a: 2, due: '2027-01-26' }] }];
+            PRODUCTS = [{ id: 1, name: 'Яйца', u: 'шт', g: 'Молочное и яйца', k: 143 }];`);
+  const state = (prodExpr) => JSON.parse(win.eval(`JSON.stringify(stockStateOf(${prodExpr}))`));
+  assert.equal(state('PRODUCTS[0]').text, 'в запасе: 2 шт · до 26.01');
+  win.eval("STOCK[0].d = -2;");
+  assert.equal(state('PRODUCTS[0]').text, 'в запасе: 2 шт · до 26.01 (просрочено)');
+  win.eval("STOCK[0].d = 0;");
+  assert.equal(state('PRODUCTS[0]').text, 'в запасе: 2 шт · до 26.01 (сегодня)');
+  win.eval('STOCK = [];');
+  assert.equal(state('PRODUCTS[0]').text, 'нет в запасе · в базе');
+  assert.equal(state('null').text, 'нет в базе · новый продукт');
+
+  win.eval("STOCK = [{ id: 1, name: 'Яйца', a: 2, u: 'шт', due: '2027-01-26', d: 27 }];");
+  const facts = win.eval('sheetFactsHtml(PRODUCTS[0], STOCK[0])');
+  assert.ok(!facts.includes('в запасе'), 'facts must not repeat the stock amount: ' + facts);
+  assert.ok(facts.includes('143'), 'nutrition line kept: ' + facts);
+  win.eval('applySheetState(PRODUCTS[0]);');
+  const pill = doc.getElementById('sheetState');
+  assert.ok(pill.textContent.startsWith('✓ в запасе: 2 шт · до 26.01'), pill.textContent);
+  assert.ok(pill.className.includes('st-pill') && pill.className.includes('in'), pill.className);
+  win.eval("STOCK = []; applySheetState(PRODUCTS[0]);");
+  assert.ok(pill.textContent.startsWith('✕ нет в запасе'), pill.textContent);
+  assert.ok(pill.className.includes('out'), pill.className);
+});

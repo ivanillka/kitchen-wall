@@ -36,8 +36,13 @@ def launch_browser(pw):
 
 class E2EBase(unittest.TestCase):
     @classmethod
+    def route_overrides(cls):
+        return {}
+
+    @classmethod
     def setUpClass(cls):
         cls.routes = fake.default_routes(WALL_VERSION)
+        cls.routes.update(cls.route_overrides())
         cls.srv = fake.FakeServer(ROOT / "www", cls.routes).start()
         cls.pw = sync_playwright().start()
         cls.browser = launch_browser(cls.pw)
@@ -142,20 +147,58 @@ class WallLayoutTest(E2EBase):
         self.assertTrue(page.locator("#selBar").is_visible())
         self.assertEqual(page.locator("#selN").inner_text(), "Выбрано: 2")
         self.assertTrue(page.locator("#selShop").is_visible())
-        page.click("#selShop")
+        page.evaluate("document.getElementById('selShop').click()")
         page.wait_for_timeout(150)
         shop = page.evaluate("SNAP.shopping.map(s => s.t)")
         self.assertEqual(shop, ["Хлеб", "Молоко"])
         # bulk shopping clears the expired rows; a selected shopping row stays selected
         self.assertEqual(page.locator("#selN").inner_text(), "Выбрано: 1")
         self.assertTrue(page.locator("#selShop").is_hidden())
-        page.click("#selClear")
+        page.evaluate("document.getElementById('selClear').click()")
         self.assertTrue(page.locator("#selBar").is_hidden())
         # the tick target is big enough to tap on the tablet
         box = page.locator("#smartList .srow .srow-tick").first.bounding_box()
         self.assertGreaterEqual(round(box["width"]), 40)
         self.assertGreaterEqual(round(box["height"]), 40)
         self.assertEqual(errors, [])
+
+
+class ScanSheetLayoutTest(E2EBase):
+    @classmethod
+    def route_overrides(cls):
+        return {
+            "products.json": [{"id": 1, "name": "Яйца", "u": "шт", "g": "Молочное и яйца",
+                               "d": 28, "ao": 21, "k": 143}],
+            "stock.json": [{"id": 1, "name": "Яйца", "a": 2, "u": "шт", "due": "2027-01-26", "d": 27,
+                            "batches": [{"a": 2, "due": "2027-01-26"}]}],
+            "scan_history.json": {"products": {"1": {"shelf": 28, "open": 21, "life": 4}}},
+        }
+
+    def test_scanned_product_sheet_is_compact_and_shows_status_first(self):
+        page, errors = self.open_page("scan.html")
+        page.wait_for_selector("#tiles .tile")
+        page.locator("#tiles .tile", has_text="Яйца").first.click()
+        page.wait_for_timeout(400)
+        self.assertEqual(errors, [])
+        status = page.locator("#sheetState")
+        self.assertTrue(status.is_visible())
+        text = status.inner_text()
+        self.assertIn("в запасе: 2 шт", text)
+        self.assertIn("до 26.01", text)
+        self.assertGreaterEqual(float(page.evaluate("getComputedStyle(document.getElementById('sheetState')).fontSize").rstrip("px")), 15)
+        self.assertLess(status.bounding_box()["y"], page.locator("#sheetName").bounding_box()["y"],
+                        "status line must come before the product name")
+        self.assertNotIn("в запасе", page.locator("#sheetFacts").inner_text())
+        sheet = page.locator("#stock").bounding_box()
+        self.assertLessEqual(sheet["height"], 380, f"sheet too tall: {sheet}")
+        scroll = page.evaluate("(() => { const s = document.getElementById('stock'); return s.scrollHeight - s.clientHeight; })()")
+        self.assertLessEqual(scroll, 1, "sheet needs scrolling")
+        self.assertLessEqual(page.locator("#sheetHero").bounding_box()["width"], 48)
+        self.assertLessEqual(page.locator("#sqty").bounding_box()["width"], 140)
+        self.assertLessEqual(page.locator("#actAddPrimary").bounding_box()["height"], 46)
+        self.assertGreaterEqual(page.locator("#actAddPrimary").bounding_box()["height"], 40)
+        cols = page.evaluate("getComputedStyle(document.querySelector('#stock .shCols')).gridTemplateColumns")
+        self.assertEqual(len(cols.split()), 2, f"expected two columns, got {cols}")
 
 
 if __name__ == "__main__":

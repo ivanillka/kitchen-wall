@@ -68,6 +68,8 @@ class FakeServer:
                 name = path.rsplit("/", 1)[-1]
                 if path.startswith("/local/kitchen/img/"):
                     return self._send(204, b"", "image/jpeg")
+                if path == "/local/kitchen/zxing.min.js":
+                    return self._send(200, b"", "application/javascript")
                 if name == "wall-token.txt":
                     return self._send(200, b"test-token", "text/plain")
                 if path.startswith("/local/kitchen/") or path.startswith("/kitchen/"):
