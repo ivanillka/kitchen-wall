@@ -270,3 +270,27 @@ test('cook: ?cook=1 on a variant recipe opens the picker; &resume=1&var= resumes
   assert.equal(second.doc.getElementById('cookPos').textContent, '1 / 3');
   assert.ok(second.doc.getElementById('cookTitle').textContent.includes('в эйр фраере'));
 });
+
+
+test('cook: search tokenizes the query and ranks variant-name matches first', async (t) => {
+  const { win, doc } = await openCook(t, {
+    recipes: [structuredClone(VAR_RECIPE), structuredClone(RECIPES[0])],
+    match: structuredClone(MATCH),
+  });
+  win.eval("state.q = 'в фраере'; updateListRows();");
+  const rows = [...doc.querySelectorAll('#rows .card')].map((c) => c.textContent);
+  assert.equal(rows.length, 1);
+  assert.ok(rows[0].includes('Пиканья'));
+  win.eval("state.q = 'фраер'; updateListRows();");
+  assert.equal(doc.querySelectorAll('#rows .card').length, 1);
+  // when another recipe title also mentions the appliance, the variant match still comes first
+  const extra = { k: 'airfryer-chicken', t: 'Куриные ножки в эир фраере', s: '2', tm: {}, tg: ['airfryer'], cu: '',
+    i: [['курица', '1', 'kg', 0]], st: ['шаг 1'] };
+  win.eval(`R.push(${JSON.stringify(extra)}); state.q = 'в фраере'; updateListRows();`);
+  const rows2 = [...doc.querySelectorAll('#rows .card')].map((c) => c.textContent);
+  assert.equal(rows2.length, 2);
+  assert.ok(rows2[0].includes('Пиканья'));
+  win.eval("state.q = 'пиканья в эйр фраере'; updateListRows();");
+  assert.equal(doc.querySelectorAll('#rows .card').length, 1);
+  assert.ok(doc.querySelector('#rows .card').textContent.includes('Пиканья'));
+});
