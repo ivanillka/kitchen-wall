@@ -623,13 +623,36 @@ function savedCookStep(){
 
 function listFiltered(){
   const q = state.q.toLowerCase().trim();
-  return R.filter(r => {
+  const qTokens = q.split(/\s+/).filter(w => w.length >= 2);
+  const base = R.filter(r => {
     if (state.cui && r.cu !== state.cui) return false;
     if (state.tag && !(r.tg||[]).includes(state.tag)) return false;
     if (!q) return true;
     const vtxt = (r.variants||[]).map(v => (v.name||'')+' '+(v.id||'')).join(' ');
-    return (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')+' '+vtxt).toLowerCase().includes(q);
+    const hay = (r.t+' '+(r.tg||[]).join(' ')+' '+r.i.map(i=>i[0]).join(' ')+' '+vtxt).toLowerCase();
+    if (!qTokens.length) return hay.includes(q);
+    return qTokens.every(w => hay.includes(w));
   });
+  if (!q) return base;
+  const scoreOf = r => {
+    const t = String(r.t||'').toLowerCase();
+    const vtxt = (r.variants||[]).map(v => (v.name||'')+' '+(v.id||'')).join(' ').toLowerCase();
+    const ing = r.i.map(i=>i[0]).join(' ').toLowerCase();
+    const tg = (r.tg||[]).join(' ').toLowerCase();
+    let sc = 0;
+    const toks = qTokens.length ? qTokens : [q];
+    toks.forEach(w => {
+      if (vtxt.includes(w)) sc += 4;
+      else if (t.includes(w)) sc += 3;
+      if (t.includes(w)) sc += 1;
+      if (ing.includes(w)) sc += 1;
+      if (tg.includes(w)) sc += 1;
+    });
+    return sc;
+  };
+  return base.map((r, i) => ({ r, i, sc: scoreOf(r) }))
+    .sort((a, b) => (b.sc - a.sc) || (a.i - b.i))
+    .map(x => x.r);
 }
 function fltActiveCount(){ return (state.tag ? 1 : 0) + (state.cui ? 1 : 0); }
 function renderFilterBar(){
