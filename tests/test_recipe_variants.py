@@ -141,7 +141,9 @@ class VariantFindTest(unittest.TestCase):
                "variants": [{"id": "v-eyr-fraere", "name": "в эйр фраере", "st": ["a", "b"]}]}
         other = {"k": "bliny", "t": "Блины", "tm": {"total": "30 min"}, "tg": ["russian"],
                  "i": [["мука", "200", "g", 0]], "st": ["1"]}
-        (self.tmp / "recipes.json").write_text(json.dumps([rec, other], ensure_ascii=False), encoding="utf-8")
+        couch = {"k": "airfryer-chicken", "t": "Куриные ножки в эир фраере", "tm": {"total": "40 min"},
+                 "tg": ["chicken"], "i": [["курица", "1", "kg", 0]], "st": ["1"]}
+        (self.tmp / "recipes.json").write_text(json.dumps([couch, rec, other], ensure_ascii=False), encoding="utf-8")
         rf.PATH = str(self.tmp / "recipes.json")
         rf.OUT = str(self.tmp / "recipe_find.json")
 
@@ -164,7 +166,7 @@ class VariantFindTest(unittest.TestCase):
     def test_variant_name_finds_the_recipe_and_auto_opens_it(self):
         for words in (("найди", "рецепт", "пиканья", "в", "эйр", "фраере"), ("фраере",), ("в", "фраере")):
             text, data = self.run_find(*words)
-            self.assertEqual(data["auto"], "0", (words, data))
+            self.assertEqual(data["auto"], "1", (words, data))
             self.assertEqual(data["matches"][0]["k"], "pikanya")
             self.assertEqual(data["matches"][0]["variant"], "в эйр фраере")
             self.assertIn("вариант: в эйр фраере", text)
