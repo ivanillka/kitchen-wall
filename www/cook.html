@@ -642,9 +642,8 @@ function listFiltered(){
     let sc = 0;
     const toks = qTokens.length ? qTokens : [q];
     toks.forEach(w => {
-      if (vtxt.includes(w)) sc += 4;
-      else if (t.includes(w)) sc += 3;
-      if (t.includes(w)) sc += 1;
+      if (vtxt.includes(w)) sc += 5;
+      if (t.includes(w)) sc += 3;
       if (ing.includes(w)) sc += 1;
       if (tg.includes(w)) sc += 1;
     });

@@ -286,10 +286,13 @@ test('cook: search tokenizes the query and ranks variant-name matches first', as
   // when another recipe title also mentions the appliance, the variant match still comes first
   const extra = { k: 'airfryer-chicken', t: 'Куриные ножки в эир фраере', s: '2', tm: {}, tg: ['airfryer'], cu: '',
     i: [['курица', '1', 'kg', 0]], st: ['шаг 1'] };
-  win.eval(`R.push(${JSON.stringify(extra)}); state.q = 'в фраере'; updateListRows();`);
+  win.eval(`R.unshift(${JSON.stringify(extra)}); state.q = 'фраере'; updateListRows();`);
   const rows2 = [...doc.querySelectorAll('#rows .card')].map((c) => c.textContent);
   assert.equal(rows2.length, 2);
-  assert.ok(rows2[0].includes('Пиканья'));
+  assert.ok(rows2[0].includes('Пиканья'), 'variant match outranks the competitor listed before it: ' + rows2[0].slice(0, 40));
+  win.eval("state.q = 'в фраере'; updateListRows();");
+  assert.equal(doc.querySelectorAll('#rows .card').length, 2);
+  assert.ok(doc.querySelector('#rows .card').textContent.includes('Пиканья'));
   win.eval("state.q = 'пиканья в эйр фраере'; updateListRows();");
   assert.equal(doc.querySelectorAll('#rows .card').length, 1);
   assert.ok(doc.querySelector('#rows .card').textContent.includes('Пиканья'));
