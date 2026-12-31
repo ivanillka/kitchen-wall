@@ -93,6 +93,8 @@ def main() -> int:
         rec = vault / REL_RECIPES / f"{title}.md"
         dish = f"[[{title}]]" if rec.is_file() else title
         sess = f"{e.get('mins', 0)} мин"
+        if e.get("variant"):
+            sess += f" · вариант: {e.get('variant')}"
         if e.get("steps"):
             sess += f" · {e.get('steps')} шагов"
         if e.get("timers"):

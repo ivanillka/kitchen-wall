@@ -118,6 +118,13 @@ def merge(parsed: list[dict], existing: list[dict]) -> tuple[list[dict], dict]:
             old["tm"] = tm
         if not old.get("tg") and r.get("tg"):
             old["tg"] = r["tg"]; changed = True
+        # recipe variations (### Вариант: ...) always follow the vault note
+        if (r.get("variants") or []) != (old.get("variants") or []):
+            if r.get("variants"):
+                old["variants"] = r["variants"]
+            else:
+                old.pop("variants", None)
+            changed = True
         # richer vault parse replaces the stored ingredients/steps (gated: never fewer / never a dump)
         if _body_ok(old, r) and ((r.get("st") or []) != (old.get("st") or []) or (r.get("i") or []) != (old.get("i") or [])):
             old["i"] = r.get("i") or old.get("i")

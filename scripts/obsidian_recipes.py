@@ -613,6 +613,133 @@ def parse_steps(secs: list[tuple[str, str]]) -> tuple[list[str], list[str], list
     return _clean_steps_annotated(secondary_s, secondary_sec, secondary_stm, secondary_cw)
 
 
+VARIANT_SECTION_RE = re.compile(r"(вариац|variation|вариант)", re.I)
+VARIANT_PREFIX_RE = re.compile(r"^(?:вариант|variation|option)\s*[:.\-]\s*(.+)$", re.I)
+VARIANT_SUBHEAD_RE = re.compile(r"^####\s+(.+?)\s*$")
+VAR_ING_RE = re.compile(r"^(ингредиент|состав|продукты|ingredients)", re.I)
+VAR_STEP_RE = re.compile(r"^(технолог|приготовл|шаги|способ|method|steps|инструкц)", re.I)
+VAR_TIME_RE = re.compile(r"^(время|тайминг|time)", re.I)
+VAR_TIME_LINE_RE = re.compile(
+    r"^\s*(?:[-*+]\s+)?\*{0,2}(?:время(?:\s+приготовления)?|тайминг|time)\*{0,2}\s*:\s*\*{0,2}\s*(.+?)\s*$",
+    re.I,
+)
+
+
+def _variant_ings(lines: list[str]) -> list[list]:
+    rows: list[list] = []
+    seen: set[tuple] = set()
+    for line in lines:
+        t = line.strip()
+        if not t or not re.match(r"^(?:[-*+]|\|)", t):
+            continue
+        if t.startswith("|") and re.match(r"^\|[\s:|-]+\|$", t):
+            continue
+        for row in parse_ingredient_line(line, 0):
+            key = (row[0], row[1])
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+    return rows
+
+
+def parse_variants(secs: list[tuple[str, str]]) -> list[dict]:
+    """Recipe variations written under a ## Вариац... section.
+
+    Accepted syntax (see README recipe section):
+      ### Вариант: <name>        heading level 3, name after the colon
+      ### <name>                 bare level-3 heading only when its block has a numbered step list
+    Inside a block: a numbered list ``1. ...`` / ``1) ...`` becomes the variant's ``st``;
+    an optional ``#### Ингредиенты`` (or Состав) bullet list becomes its ``i``;
+    an optional ``**Время:** 25 мин`` line (or ``#### Время`` block) becomes ``tm.total``.
+    Other prose is ignored (it is not a step). Short idea bullets under ## Вариации are not variants.
+    """
+    out: list[dict] = []
+    used_ids: set[str] = set()
+    for title, content in secs:
+        if not VARIANT_SECTION_RE.search(title or ""):
+            continue
+        blocks: list[dict] = []
+        cur = None
+        for raw in content.splitlines():
+            line = raw.rstrip()
+            mh = re.match(r"^###\s+(.+?)\s*$", line)
+            if mh:
+                cur = {"head": clean_heading(mh.group(1)), "lines": []}
+                blocks.append(cur)
+            elif cur is not None:
+                cur["lines"].append(line)
+        for b in blocks:
+            head = b["head"].strip()
+            mp = VARIANT_PREFIX_RE.match(head)
+            explicit = bool(mp)
+            name = link_name((mp.group(1) if mp else head)).strip(" -:\u2014\u2013\t")
+            if not name:
+                continue
+            ing_lines: list[str] = []
+            step_lines: list[str] = []
+            time_val = ""
+            mode = "body"
+            for line in b["lines"]:
+                sm = VARIANT_SUBHEAD_RE.match(line.strip())
+                if sm:
+                    stitle = sm.group(1).strip()
+                    if VAR_ING_RE.match(stitle):
+                        mode = "ing"
+                    elif VAR_STEP_RE.match(stitle):
+                        mode = "steps"
+                    elif VAR_TIME_RE.match(stitle):
+                        mode = "time"
+                    else:
+                        mode = "other"
+                    continue
+                if mode == "ing":
+                    if re.match(r"^\s*\d+[.)]\s+", line):
+                        # ingredients end at the first numbered step even without a #### Технология heading
+                        mode = "steps"
+                        step_lines.append(line)
+                    else:
+                        ing_lines.append(line)
+                    continue
+                if mode == "time":
+                    if line.strip() and not time_val:
+                        time_val = line.strip().strip("*").strip()
+                    continue
+                if mode == "other":
+                    continue
+                tmline = VAR_TIME_LINE_RE.match(line)
+                if tmline and not re.match(r"^\s*\d+[.)]", line):
+                    if not time_val:
+                        time_val = tmline.group(1).strip().strip("*").strip()
+                    continue
+                step_lines.append(line)
+            sraw, sec, stm, cw, _ = _numbered_steps_annotated("\n".join(step_lines), "")
+            st, sec, stm, cw = _clean_steps_annotated(sraw, sec, stm, cw)
+            if not st:
+                continue  # an h3 without a numbered method is just a heading, not a cooking variant
+            _ = explicit
+            vid = slugify(name) or "variant"
+            base_id, n = vid, 2
+            while vid in used_ids:
+                vid = f"{base_id}-{n}"
+                n += 1
+            used_ids.add(vid)
+            v: dict = {"id": vid, "name": name, "st": st}
+            ings = _variant_ings(ing_lines)
+            if ings:
+                v["i"] = ings
+            if time_val:
+                v["tm"] = {"total": time_val}
+            if any(row for row in stm):
+                v["stm"] = stm
+            if any(row for row in cw):
+                v["cw"] = cw
+            if any(str(x).strip() for x in sec):
+                v["sec"] = sec
+            out.append(v)
+    return out
+
+
 def parse_recipe_file(path: pathlib.Path) -> dict | None:
     text = path.read_text(encoding="utf-8", errors="replace")
     fm, body = read_front_matter(text)
@@ -641,6 +768,9 @@ def parse_recipe_file(path: pathlib.Path) -> dict | None:
           "total": str(fm.get("total_time") or "")}
     out: dict = {"k": slugify(title), "t": title, "s": servings, "tm": tm, "tg": tags,
                  "src": "", "i": ing, "st": steps, "_file": path.name}
+    variants = parse_variants(secs)
+    if variants:
+        out["variants"] = variants
     cu_raw = str(fm.get("cuisine") or "").strip()
     cu = CUISINE_MAP.get(cu_raw.lower())
     if not cu:

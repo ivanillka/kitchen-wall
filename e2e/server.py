@@ -66,7 +66,7 @@ class FakeServer:
                 outer.requests.append(("GET", self.path))
                 path = self.path.split("?")[0]
                 name = path.rsplit("/", 1)[-1]
-                if path.startswith("/local/kitchen/img/"):
+                if path.startswith(("/local/kitchen/img/", "/local/kitchen/cook_steps/", "/local/kitchen/icons/")):
                     return self._send(204, b"", "image/jpeg")
                 if path == "/local/kitchen/zxing.min.js":
                     return self._send(200, b"", "application/javascript")

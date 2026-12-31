@@ -235,7 +235,8 @@ def wish_matches(rec: dict, wish: str) -> bool:
     if not words:
         return True
     hay = " ".join([str(rec.get("t", ""))] + [str(x[0]) for x in (rec.get("i") or []) if x and x[0]]
-                   + [str(t) for t in (rec.get("tg") or [])])
+                   + [str(t) for t in (rec.get("tg") or [])]
+                   + [str(v.get("name", "")) for v in (rec.get("variants") or []) if isinstance(v, dict)])
     hay_words = [stem(w) for w in tokens(hay)]
     for w in words:
         if not any(h == w or (len(h) >= 4 and len(w) >= 4 and (h.startswith(w) or w.startswith(h))) for h in hay_words):
@@ -249,7 +250,8 @@ def wish_matches_loose(rec: dict, wish: str) -> bool:
     words = wish_words(wish)
     if not words:
         return True
-    hay = tokens(" ".join([str(rec.get("t", ""))] + [str(x[0]) for x in (rec.get("i") or []) if x and x[0]]))
+    hay = tokens(" ".join([str(rec.get("t", ""))] + [str(x[0]) for x in (rec.get("i") or []) if x and x[0]]
+                          + [str(v.get("name", "")) for v in (rec.get("variants") or []) if isinstance(v, dict)]))
     stems = [stem(w) for w in hay]
     for w in words:
         for h in stems:

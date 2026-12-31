@@ -201,5 +201,60 @@ class ScanSheetLayoutTest(E2EBase):
         self.assertEqual(len(cols.split()), 2, f"expected two columns, got {cols}")
 
 
+VAR_RECIPE = {
+    "k": "pikanya-test", "t": "Пиканья целиком", "s": "4", "tm": {"total": "100 min"},
+    "tg": ["beef"], "cu": "Brazilian",
+    "i": [["пиканья", "1", "kg", 0], ["соль", "2", "tbsp", 0]],
+    "st": ["Базовый шаг один", "Базовый шаг два"],
+    "variants": [{
+        "id": "v-eyr-fraere", "name": "в эйр фраере",
+        "st": ["Фраер шаг один", "Фраер шаг два", "Фраер шаг три"],
+        "i": [["пиканья", "1", "kg", 0], ["соль", "2", "tbsp", 0], ["масло", "1", "tsp", 0]],
+        "tm": {"total": "25 min"},
+    }],
+}
+
+
+class VariantCookTest(E2EBase):
+    @classmethod
+    def route_overrides(cls):
+        return {"recipes.json": [VAR_RECIPE], "match.json": {"ts": "m1", "in_stock_products": 0, "recipes": {}}}
+
+    def test_variant_is_picked_before_cooking_and_drives_the_overlay(self):
+        page, errors = self.open_page("cook.html")
+        page.locator("#rows .card .row").first.click()
+        page.wait_for_selector("#rcpVars")
+        self.assertEqual(page.locator("#rcpVars .chip").count(), 2)
+        self.assertEqual(page.locator(".steplist li").count(), 2)
+        page.locator("#rcpVars .chip", has_text="в эйр фраере").click()
+        page.wait_for_timeout(150)
+        self.assertEqual(page.locator(".steplist li").count(), 3)
+        self.assertEqual(page.locator("#ings li").count(), 3)
+        page.click("#startCook")
+        self.assertTrue(page.locator("#precook").is_visible())
+        self.assertTrue(page.locator("#pcVar").is_visible())
+        self.assertEqual(page.locator("#pcVarChips .chip").count(), 2)
+        self.assertEqual(page.locator("#pcVarChips .chip.on").inner_text(), "в эйр фраере")
+        self.assertEqual(page.locator("#pcIng li").count(), 3)
+        self.assertFalse(page.locator("#cook").is_visible())
+        page.click("#pcGo")
+        page.wait_for_timeout(200)
+        self.assertTrue(page.locator("#cook").is_visible())
+        self.assertEqual(page.locator("#cookPos").inner_text(), "1 / 3")
+        self.assertIn("в эйр фраере", page.locator("#cookTitle").inner_text())
+        self.assertIn("Фраер шаг один", page.locator("#cookText").inner_text())
+        self.assertEqual(page.evaluate("document.documentElement.scrollWidth - window.innerWidth <= 1"), True)
+        self.assertEqual(errors, [])
+
+    def test_wall_style_cook_link_opens_the_picker_instead_of_cooking(self):
+        page, errors = self.open_page("cook.html")
+        page.goto(f"{self.srv.url}/kitchen/cook.html?cook=1#pikanya-test", wait_until="load")
+        page.wait_for_timeout(600)
+        self.assertTrue(page.locator("#precook").is_visible())
+        self.assertFalse(page.locator("#cook").is_visible())
+        self.assertEqual(page.locator("#pcVarChips .chip").count(), 2)
+        self.assertEqual(errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()

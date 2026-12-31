@@ -21,7 +21,7 @@ export async function loadPage(name, opts = {}) {
   const calls = [];
   const routes = opts.routes || {};
   const dom = new JSDOM(html, {
-    url: 'https://kitchen.test/kitchen/' + name,
+    url: opts.url || ('https://kitchen.test/kitchen/' + name),
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     virtualConsole: vc,

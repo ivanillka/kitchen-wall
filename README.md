@@ -44,6 +44,43 @@ prep/cook/total stays in the existing `tm` object):
   dim 🍳 chips in the cook overlay (not scaled, not tappable).
 - **Sections**: a line `==Соус==` (any number of `=` around the title) starts a new method section → `sec`
   per step; caption in cooking mode and a muted heading in the recipe step list.
+
+### Recipe variations (optional)
+
+A recipe note can offer alternative methods in a `## Вариации` section. Each variant is an `###` heading
+and its own numbered step list:
+
+```markdown
+## Вариации
+
+- **Бразильская на шампуре**: a one-line idea (not a cooking variant).
+
+### Вариант: в эйр фраере
+Optional prose intro paragraph (not a step).
+
+**Время:** 25 мин
+
+#### Ингредиенты
+- пиканья - 1 кг
+- масло - 1 ч. л.
+
+1. Нарезать стейки поперёк волокон.
+2. Прогреть корзину до 200 °C.
+3. Готовить 12 минут.
+```
+
+- The heading is `### Вариант: <name>` (level 3, name after the colon) or a bare `### <name>` directly
+  under `## Вариации`; a bare heading only counts when its block has a numbered list (`1.` or `1)`).
+  Headings without numbered steps and the short idea bullets are ignored.
+- `st` is the variant's numbered steps; prose lines before the list are not steps. Optional
+  `#### Ингредиенты` (or `Состав`) bullets become the variant's `i`, an optional `**Время:** ...` line (or
+  `#### Время` block) becomes `tm.total`. Variants may omit ingredients/time and reuse the base ones.
+- The parser keeps the base `st` as before and appends `variants: [{id, name, st, i?, tm?}]` (`id` is a
+  slug of the name, e.g. `v-eyr-fraere`); recipes without variants get no `variants` key.
+- `cook.html` shows "Базовый" plus each variant on the recipe page and in the pre-cook card; the chosen
+  variant drives steps, step count, timers, ingredient chips and the cooking session; the cook journal /
+  `cook_state.json` / `cooking.json` record the variant. Search (list search, voice `recipe_find.py`,
+  library wish matching) also matches variant names.
 | `scripts/scan_history.py` | Build median shelf / life / open-day stats from Grocy `stock_log` into `scan_history.json` for the scanner. Run every 10 min from laptop cron, e.g. `python3 scripts/scan_history.py --grocy URL --key-file PATH --ssh ha` (optional `--out` for a local copy) |
 | `scripts/cook_log.py`, `sync_cook_log.py` + `packages/kitchen_cook_log.yaml` | Cooking journal: `cook.html` posts the end-of-session entry (steps passed + enough time) to a webhook; HA upserts it in `/config/www/kitchen/cook_log.jsonl` and stores the photo in `cook_photos/`; the laptop sync renders `03-Knowledge/Food/Cooking log.md` in the vault |
 | `scripts/cooking.py` + `packages/kitchen_cooking.yaml` | Cooking mode state in `cooking.json`: `cook.html` signals start/cancel; the wall banner shows an active cook timer and, after done/journal, a one-time **ingredient review** sheet (`#cookReview`) to consume/inventory/open matched stock |

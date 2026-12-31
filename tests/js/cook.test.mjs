@@ -167,3 +167,106 @@ test('cook: match update refreshes MATCH via refreshRecipes', async (t) => {
   assert.equal(win.eval('MATCH.ts'), 'm2');
   await sleep(10);
 });
+
+
+const VAR_RECIPE = {
+  k: 'pikanya', t: 'Пиканья целиком', s: '4', tm: { total: '100 min' }, tg: ['beef'], cu: 'Brazilian',
+  i: [['пиканья', '1', 'kg', 0], ['соль', '2', 'tbsp', 0]],
+  st: ['Базовый шаг один', 'Базовый шаг два'],
+  variants: [{
+    id: 'v-eyr-fraere', name: 'в эйр фраере',
+    st: ['Фраер шаг один', 'Фраер шаг два', 'Фраер шаг три'],
+    i: [['пиканья', '1', 'kg', 0], ['соль', '2', 'tbsp', 0], ['масло', '1', 'tsp', 0]],
+    tm: { total: '25 min' },
+  }],
+};
+
+test('cook: variants picker switches steps and ingredients, search matches variant name', async (t) => {
+  const { win, doc } = await openCook(t, {
+    recipes: [structuredClone(RECIPES[0]), structuredClone(VAR_RECIPE)],
+    match: structuredClone(MATCH),
+  });
+  win.eval("state.q = 'фраер'; updateListRows();");
+  assert.equal(doc.querySelectorAll('#rows .card').length, 1);
+  assert.ok(doc.getElementById('rows').textContent.includes('Пиканья'));
+  win.eval("state.q = ''; updateListRows();");
+  win.eval("go('recipe', 1)");
+  const chips = [...doc.querySelectorAll('#rcpVars .chip')].map((b) => b.textContent);
+  assert.deepEqual(chips, ['Базовый', 'в эйр фраере']);
+  assert.equal(doc.querySelector('#rcpVars .chip.on').textContent, 'Базовый');
+  assert.equal(doc.querySelectorAll('.steplist li').length, 2);
+  assert.equal(doc.querySelectorAll('#ings li').length, 2);
+  doc.querySelectorAll('#rcpVars .chip')[1].click();
+  assert.equal(win.eval('state.variant'), 'v-eyr-fraere');
+  assert.equal(doc.querySelector('#rcpVars .chip.on').textContent, 'в эйр фраере');
+  assert.equal(doc.querySelectorAll('.steplist li').length, 3);
+  assert.ok(doc.querySelector('.steplist').textContent.includes('Фраер шаг один'));
+  assert.equal(doc.querySelectorAll('#ings li').length, 3);
+  const hidx = [...doc.querySelectorAll('h2')].findIndex((h) => h.textContent.startsWith('Шаги'));
+  assert.ok(doc.querySelectorAll('h2')[hidx].textContent.includes('в эйр фраере'));
+  // switching back to base restores base steps and ingredients
+  doc.querySelectorAll('#rcpVars .chip')[0].click();
+  assert.equal(win.eval('state.variant'), '');
+  assert.equal(doc.querySelectorAll('.steplist li').length, 2);
+  assert.equal(doc.querySelectorAll('#ings li').length, 2);
+});
+
+test('cook: variant picker appears in the pre-cook card and drives the cooking session', async (t) => {
+  const { win, doc } = await openCook(t, {
+    recipes: [structuredClone(VAR_RECIPE)],
+    match: { ts: 'm1', in_stock_products: 0, recipes: {} },
+  });
+  win.eval("go('recipe', 0)");
+  doc.getElementById('startCook').click();
+  assert.ok(doc.getElementById('precook').classList.contains('on'));
+  assert.equal(doc.getElementById('pcVar').hidden, false);
+  assert.deepEqual([...doc.querySelectorAll('#pcVarChips .chip')].map((b) => b.textContent), ['Базовый', 'в эйр фраере']);
+  assert.equal(doc.getElementById('cook').classList.contains('on'), false);
+  doc.querySelectorAll('#pcVarChips .chip')[1].click();
+  assert.equal(win.eval('state.variant'), 'v-eyr-fraere');
+  assert.equal(doc.querySelectorAll('#pcIng li').length, 3);
+  doc.getElementById('pcGo').click();
+  assert.equal(doc.getElementById('cook').classList.contains('on'), true);
+  assert.equal(doc.getElementById('cookPos').textContent, '1 / 3');
+  assert.ok(doc.getElementById('cookTitle').textContent.includes('в эйр фраере'));
+  assert.ok(doc.getElementById('cookText').textContent.includes('Фраер шаг один'));
+  const sess = JSON.parse(win.localStorage.getItem('kw_cook_session'));
+  assert.equal(sess.variantId, 'v-eyr-fraere');
+  assert.equal(sess.variant, 'в эйр фраере');
+  assert.equal(sess.total, 3);
+  // the journal / cook log records the variation
+  win.eval('openCookLog()');
+  assert.ok(doc.getElementById('clSum').textContent.includes('в эйр фраере'));
+  assert.ok(doc.getElementById('clSum').textContent.includes('все 3 шагов'));
+  win.eval('saveCookLog(false)');
+  const logs = JSON.parse(win.localStorage.getItem('kw_cook_log'));
+  assert.equal(logs[logs.length - 1].variant, 'в эйр фраере');
+  assert.equal(logs[logs.length - 1].steps, 3);
+  assert.equal(doc.getElementById('cook').classList.contains('on'), false);
+});
+
+test('cook: ?cook=1 on a variant recipe opens the picker; &resume=1&var= resumes cooking directly', async (t) => {
+  const routes = () => ({
+    'recipes.json': () => [structuredClone(VAR_RECIPE)],
+    'match.json': () => ({}),
+    'cook_timers.json': {}, 'last_add.json': {}, 'cook_state.json': {}, 'cook_cmd.json': {}, 'vision.json': {},
+    'cooking.json': {},
+  });
+  const first = await loadPage('cook.html', {
+    routes: routes(),
+    url: 'https://kitchen.test/kitchen/cook.html?cook=1#pikanya',
+  });
+  t.after(() => first.dom.window.close());
+  assert.equal(first.win.eval("document.getElementById('precook').classList.contains('on')"), true);
+  assert.equal(first.win.eval("document.getElementById('cook').classList.contains('on')"), false);
+  assert.equal(first.win.eval('state.variant'), '');
+
+  const second = await loadPage('cook.html', {
+    routes: routes(),
+    url: 'https://kitchen.test/kitchen/cook.html?cook=1&resume=1&var=v-eyr-fraere#pikanya',
+  });
+  t.after(() => second.dom.window.close());
+  assert.equal(second.win.eval("document.getElementById('cook').classList.contains('on')"), true);
+  assert.equal(second.doc.getElementById('cookPos').textContent, '1 / 3');
+  assert.ok(second.doc.getElementById('cookTitle').textContent.includes('в эйр фраере'));
+});
