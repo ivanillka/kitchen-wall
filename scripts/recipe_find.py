@@ -33,7 +33,9 @@ def main():
             elif w2 in tg: score += 4
             elif w2 in ing: score += 2
             if w2 and w2 in vnames:
-                score += 10
+                # a variation name is an explicit, specific match: it should outrank a recipe whose
+                # title merely mentions the same appliance word (e.g. "в эир фраере" in another title)
+                score += 15
                 if not vhit:
                     for v in variants:
                         if isinstance(v, dict) and w2 in (norm(v.get("name", "")) + " " + norm(v.get("id", ""))):
