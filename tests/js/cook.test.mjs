@@ -297,3 +297,28 @@ test('cook: search tokenizes the query and ranks variant-name matches first', as
   assert.equal(doc.querySelectorAll('#rows .card').length, 1);
   assert.ok(doc.querySelector('#rows .card').textContent.includes('Пиканья'));
 });
+
+
+test('cook: refreshRecipes revalidates with ETag and skips work on 304', async (t) => {
+  const { win, doc } = await openCook(t, {
+    recipes: structuredClone(RECIPES),
+    match: structuredClone(MATCH),
+  });
+  win.eval(`COOK_ETAG.recipes = '"r1"'; COOK_ETAG.match = '"m1"';`);
+  const calls = [];
+  win.fetch = (url, init) => {
+    calls.push({ url: String(url), h: (init && init.headers) || {} });
+    return Promise.resolve({ status: 304, ok: false, headers: { get: () => null }, json: async () => { throw new Error('no parse on 304'); } });
+  };
+  const changed = await win.eval('refreshRecipes()');
+  assert.equal(changed, false);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].h['If-None-Match'], '"r1"');
+  assert.equal(calls[1].h['If-None-Match'], '"m1"');
+  // hidden document -> no polling request
+  calls.length = 0;
+  Object.defineProperty(doc, 'hidden', { value: true, configurable: true });
+  const hiddenRes = await win.eval('refreshRecipes()');
+  assert.equal(hiddenRes, false);
+  assert.equal(calls.length, 0);
+});

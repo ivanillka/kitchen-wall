@@ -199,6 +199,16 @@ prints a report on problems; `--quiet` prints nothing when healthy (watchdog mod
 - Bump `wall` together with `WALL_VER` (`scripts/bump_version.py <ver>`) and also set `v` to the same value
   for old clients and health checks. Bump only `scan` or `cook` when those pages change.
 
+Polling and tablet efficiency:
+
+- `wall.html` and `cook.html` revalidate `recipes.json` / `match.json` / `cooking.json` / `cook_timers.json` with
+  `If-None-Match` (the HA static handler answers `304 Not Modified` with 0 bytes). The wall checks the small
+  `match.json` first and fetches the 400 KB `recipes.json` only when `match.ts` changes (plus a 5-minute fallback).
+- Wall polling and its 1-second UI timers pause while the screen is off (`document.hidden` or
+  `sensor.kitchen_wall_screen == off`) and resume on `visibilitychange`.
+- The map and storage iframes load lazily when their screen is opened; the baby camera image is only requested
+  while its screen is visible, and a failed snapshot backs off for 60 s instead of retrying on every render.
+
 Real-browser layout checks run in CI on a 1007x602 viewport (Playwright Chromium against a tiny fake HA server):
 
 ```bash
