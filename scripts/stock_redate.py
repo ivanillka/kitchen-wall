@@ -41,7 +41,49 @@ def api(path, method="GET", payload=None):
         return json.loads(body) if body.strip() else None
 
 
+STOCK = pathlib.Path(os.environ.get("STOCK_JSON_OUT", "/config/www/kitchen/stock.json"))
+
+
+def patch_stock_due(pid):
+    """Rebuild the product's stock.json snapshot row from Grocy (wall shows it immediately)."""
+    try:
+        import datetime
+        if pid is None or not STOCK.exists():
+            return
+        data = json.loads(STOCK.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return
+        ents = api(f"stock/products/{pid}/entries") or []
+        agg = {}
+        for e in ents:
+            due = str(e.get("best_before_date") or "")[:10]
+            agg[due] = agg.get(due, 0.0) + float(e.get("amount") or 0)
+        today = datetime.date.today()
+        batches = []
+        for due, a in sorted(agg.items()):
+            batches.append({
+                "a": round(a, 3),
+                "due": due or None,
+                "d": (datetime.date.fromisoformat(due) - today).days if due else None,
+            })
+        for x in data:
+            if isinstance(x, dict) and str(x.get("id")) == str(pid):
+                if batches:
+                    x["batches"] = batches
+                    x["due"] = batches[0]["due"]
+                    x["d"] = batches[0]["d"]
+                    x["a"] = round(sum(b["a"] for b in batches), 3)
+                break
+        tmp = STOCK.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, STOCK)
+    except Exception:
+        pass
+
+
 def write_result(ok, **kw):
+    if ok and kw.get("product_id") is not None:
+        patch_stock_due(kw.get("product_id"))
     res = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "action": "redate", "ok": ok, **kw}
     try:
         OUT.write_text(json.dumps(res, ensure_ascii=False))

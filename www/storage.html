@@ -75,6 +75,13 @@
   .edhead { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; margin-bottom:4px; }
   .edhead button { margin-left:auto; min-width:44px; min-height:44px; font-size:18px; }
   .edmeta { color:var(--dim); font-size:13px; margin-bottom:12px; }
+  .edpic { display:flex; justify-content:center; margin:2px 0 12px; }
+  .edpic[hidden] { display:none !important; }
+  .edpic img { max-width:min(100%, 240px); max-height:160px; object-fit:contain; border-radius:14px; background:#fff; padding:6px; }
+  .eddue { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .eddue[hidden] { display:none !important; }
+  .eddue .edlbl { flex:0 0 100%; margin:0; }
+  .eddue input { flex:1; min-width:120px; min-height:40px; padding:0 10px; background:#101a25; border:1px solid var(--line); border-radius:10px; color:var(--ink); font:inherit; }
   .edqty { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
   .edqty button { min-width:56px; min-height:52px; font-size:24px; }
   .edqty input { flex:1; min-width:0; min-height:48px; text-align:center; font-size:22px; font-weight:700; background:#101a25; border:1px solid var(--line); border-radius:12px; color:var(--ink); }
@@ -130,6 +137,12 @@
   <div class="edcard" role="dialog" aria-modal="true" aria-labelledby="edname">
     <div class="edhead"><span id="edname"></span><button type="button" id="edx" title="Закрыть">✕</button></div>
     <div class="edmeta" id="edmeta"></div>
+    <div class="edpic" id="edpic" hidden><img id="edpicimg" alt=""></div>
+    <div class="eddue" id="eddueRow" hidden>
+      <span class="edlbl">Срок годности:</span>
+      <input type="date" id="eddueval" aria-label="Срок годности">
+      <button type="button" id="edduesave">Сохранить срок</button>
+    </div>
     <div class="edqty">
       <button type="button" id="edminus" title="Меньше">−</button>
       <input id="edqty" type="number" inputmode="decimal" step="1" min="0" aria-label="Количество">
@@ -172,18 +185,19 @@ const LOCS = [
   {id:14, name:"Верхний шкаф · левый", icon:"🚪"}
 ];
 
-let PRODUCTS=[], STOCK=[], LAST=null, showGhost=true, takeMode=false, takeUndoT=null;
+let PRODUCTS=[], STOCK=[], LAST=null, showGhost=true, takeMode=false, takeUndoT=null, IMG={};
 
 function dueClass(d){ if(d==null) return ""; return d<3?"red":(d<7?"amber":""); }
 function groupColor(g){ return GROUPS[g] || "#9aa7b5"; }
 
 async function load(){
-  const [p,s,la] = await Promise.all([
+  const [p,s,la,imgm] = await Promise.all([
     fetch("products.json",{cache:"no-store"}).then(r=>r.json()),
     fetch("stock.json",{cache:"no-store"}).then(r=>r.json()),
-    fetch("last_add.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)
+    fetch("last_add.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>null),
+    fetch("product_img.json?ts=" + Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():({})).catch(()=>({}))
   ]);
-  PRODUCTS=p; STOCK=s; LAST=la;
+  PRODUCTS=p; STOCK=s; LAST=la; IMG=imgm || {};
   const stockById = {}; s.forEach(x=>stockById[x.id]=x);
   renderLegend(); renderGrid(stockById); renderBanner(stockById); buildGroupSelect();
 }
@@ -303,11 +317,32 @@ function edOpen(pid){
     if (L.id === p.loc) b.className = "cur";
     b.onclick = () => edMove(L); lc.appendChild(b);
   });
+  const im = IMG[String(p.id)];
+  const ep = $("#edpic"), ei = $("#edpicimg");
+  if (ep && ei) { if (im) { ei.src = im; ep.hidden = false; } else { ei.removeAttribute("src"); ep.hidden = true; } }
+  const dd = $("#eddueRow"), dv = $("#eddueval");
+  if (dd && dv) { dd.hidden = !st; dv.value = st && st.due ? String(st.due).slice(0, 10) : ""; }
   $("#edplan").href = "kitchen.html?find=" + encodeURIComponent(p.id);
   edMsg("");
   $("#ed").hidden = false;
 }
 function edClose(){ $("#ed").hidden = true; ED = null; EDBUSY = false; }
+const edDueSave = $("#edduesave");
+if (edDueSave) edDueSave.addEventListener("click", async () => {
+  if (!ED) return;
+  const inp = $("#eddueval");
+  const val = String(inp.value || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { edMsg("Укажи дату", "err"); return; }
+  const barcode = (ED.p.b && ED.p.b[0]) ? String(ED.p.b[0]) : "";
+  edMsg("Сохраняю срок…");
+  edDueSave.disabled = true;
+  try {
+    const out = await whPost("/api/webhook/kitchen_redate_9b3f6c2a71d4", { barcode, name: ED.p.name, date: val }, j => j.action === "redate");
+    if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+    await edReload("✓ срок изменён");
+  } catch(e){ edMsg(String(e.message || e), "err"); }
+  edDueSave.disabled = false;
+});
 async function edReload(msg){
   await load();
   if (ED){

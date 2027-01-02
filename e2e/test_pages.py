@@ -190,15 +190,24 @@ class ScanSheetLayoutTest(E2EBase):
                         "status line must come before the product name")
         self.assertNotIn("в запасе", page.locator("#sheetFacts").inner_text())
         sheet = page.locator("#stock").bounding_box()
-        self.assertLessEqual(sheet["height"], 380, f"sheet too tall: {sheet}")
+        self.assertLessEqual(sheet["height"], 450, f"sheet too tall: {sheet}")
         scroll = page.evaluate("(() => { const s = document.getElementById('stock'); return s.scrollHeight - s.clientHeight; })()")
         self.assertLessEqual(scroll, 1, "sheet needs scrolling")
         self.assertLessEqual(page.locator("#sheetHero").bounding_box()["width"], 48)
         self.assertLessEqual(page.locator("#sqty").bounding_box()["width"], 140)
-        self.assertLessEqual(page.locator("#actAddPrimary").bounding_box()["height"], 46)
-        self.assertGreaterEqual(page.locator("#actAddPrimary").bounding_box()["height"], 40)
+        # 2027-01-02 live design: primary action is full width and 64px tall, secondary row 52px below both columns
+        primary = page.locator("#actAddPrimary").bounding_box()
+        self.assertGreaterEqual(primary["height"], 56)
+        self.assertLessEqual(primary["height"], 70)
+        self.assertGreaterEqual(primary["width"], 900)
+        self.assertLessEqual(page.locator("#actEat").bounding_box()["height"], 56)
+        self.assertGreaterEqual(page.locator("#actEat").bounding_box()["height"], 46)
         cols = page.evaluate("getComputedStyle(document.querySelector('#stock .shCols')).gridTemplateColumns")
         self.assertEqual(len(cols.split()), 2, f"expected two columns, got {cols}")
+        qty_bottom = page.locator("#qtyMain").bounding_box()["y"] + page.locator("#qtyMain").bounding_box()["height"]
+        self.assertGreater(primary["y"], qty_bottom, "action zone must sit below the quantity block, full width")
+        self.assertTrue(page.locator("#newHint").is_hidden())
+        self.assertTrue(page.locator("#newHintTitle").count() == 1)
 
 
 VAR_RECIPE = {
