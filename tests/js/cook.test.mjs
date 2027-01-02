@@ -322,3 +322,18 @@ test('cook: refreshRecipes revalidates with ETag and skips work on 304', async (
   assert.equal(hiddenRes, false);
   assert.equal(calls.length, 0);
 });
+
+
+test('cook: cards hide tags, show one stock indicator and empty state actions', async (t) => {
+  const { win, doc } = await openCook(t);
+  const first = doc.querySelector('#rows .card');
+  assert.ok(first.querySelector('.m'));
+  assert.ok(!first.querySelector('.m').textContent.includes('russian'));
+  const badge = doc.querySelector('#rows .mbadge');
+  assert.ok(badge && badge.querySelector('i'));
+  const q = doc.getElementById('q');
+  q.value = 'нетакого';
+  q.dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.ok(doc.getElementById('emptyResetFlt'));
+  assert.ok(doc.getElementById('emptyClearQ'));
+});

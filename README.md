@@ -209,6 +209,16 @@ Recipe payloads:
   files, so the browser downloads each subset once (the font files are identical across weights).
 - Only the idle mascot strip is fetched at boot; other state strips load on first use.
 
+Visual pass:
+
+- Bottom nav has five tabs (Kitchen, Baby, Storage, Map, More); Apps, Media, Settings, sound and help live in the
+  More sheet. The top bar keeps the clock/date plus mic, notifications and idle toggle.
+- Primary actions use the accent blue; status pills are neutral with a coloured dot; expiry stays warm/red only
+  where attention is needed. Wall list metadata is 13px, titles 16px; sheets share 18px headings and 44px buttons.
+- Notice cards stack under the top bar (auto-hide 8 s). The mascot dims in sheets and while idle.
+- Recipe cards use 56px thumbs, two-line titles, a single stock indicator with a mini bar, no tag row, and an
+  empty state with reset/clear actions; skeleton rows show while the list loads.
+
 Polling and tablet efficiency:
 
 - `wall.html` and `cook.html` revalidate `recipes.json` / `match.json` / `cooking.json` / `cook_timers.json` with

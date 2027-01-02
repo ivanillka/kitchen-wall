@@ -210,3 +210,23 @@ test('wall: live catalog loads recipes_wall.json and never requests full recipes
   const t1 = win.eval('SNAP.recipeCatalog.bliny.t');
   assert.equal(t1, 'Блины');
 });
+
+
+test('wall: five-tab nav keeps apps/media/settings in the More sheet and dims the mascot for sheets', async (t) => {
+  const { win, doc } = await openWall(t);
+  const nav = [...doc.querySelectorAll('#nav button')];
+  assert.deepEqual(nav.map((b) => b.dataset.scr), ['kitchen', 'baby', 'storage', 'map', 'more']);
+  assert.equal(doc.querySelectorAll('#top .iconbtn').length, 3);
+  assert.ok(doc.querySelector('#moreMenu #btnFx'));
+  assert.ok(doc.querySelector('#moreMenu #btnHelp'));
+  nav[4].click();
+  assert.equal(doc.getElementById('moreMenu').hidden, false);
+  doc.querySelector('#moreMenu .more-item[data-go="apps"]').click();
+  assert.equal(doc.getElementById('moreMenu').hidden, true);
+  assert.ok(doc.getElementById('scr-apps').classList.contains('on'));
+  assert.ok(doc.querySelector('#nav button[data-scr="more"]').classList.contains('on'));
+  win.eval("show('settings')");
+  assert.ok(doc.querySelector('#nav button[data-scr="more"]').classList.contains('on'));
+  win.eval("document.body.classList.remove('sheet-open'); document.getElementById('expireSheet').classList.add('on'); syncSheetDim();");
+  assert.ok(doc.body.classList.contains('sheet-open'));
+});

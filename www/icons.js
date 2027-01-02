@@ -1,6 +1,7 @@
 /* sprite symbol ids: i-hat, i-timer, i-scan, … */
 (function () {
   var ICONS = {
+    more: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>',
     hat:
       '<path d="M6 12a4 4 0 1 1 2-7.5 5 5 0 0 1 8 0A4 4 0 1 1 18 12v6a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M6 16h12"/>',
     scan:

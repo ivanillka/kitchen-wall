@@ -15,9 +15,9 @@
 </script>
 
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2027-01-02-i">
-<link rel="stylesheet" href="mascot.css?v=2027-01-02-i">
-<link rel="stylesheet" href="fx.css?v=2027-01-02-i">
+<link rel="stylesheet" href="ui.css?v=2027-01-02-j">
+<link rel="stylesheet" href="mascot.css?v=2027-01-02-j">
+<link rel="stylesheet" href="fx.css?v=2027-01-02-j">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1447,6 +1447,78 @@
   #noticeDeck .nt{padding:12px 14px; gap:10px 12px;}
   #noticeDeck .nt-t{font-size:15.5px; font-weight:650; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   #noticeDeck .nt-s{font-size:13.5px; line-height:1.35; color:rgba(226,226,233,.84);}
+
+  /* ---------- visual pass: hierarchy, calm colour, legibility ---------- */
+  header#top{gap:6px 10px; padding:6px 14px; background:rgba(11,13,16,.96);}
+  .brand .logo{width:32px; height:32px; border-radius:9px;}
+  .brand .t{font-size:14px; letter-spacing:.06em;}
+  .brand .s{display:none;}
+  .clock b{font-size:20px;}
+  .clock span{font-size:12px; color:var(--mut);}
+  .pills{gap:6px;}
+  .pill{font-size:12px; min-height:32px; padding:4px 9px;}
+  .iconbtn{width:40px; height:40px; min-width:40px; border-radius:12px; font-size:17px;}
+  #nav{gap:6px; padding:5px 12px; border-top:1px solid var(--line); background:rgba(15,18,22,.94); position:relative; z-index:46;}
+  nav#nav button{flex:1 1 0; gap:8px; min-height:52px; border-radius:14px; font-size:12.5px; letter-spacing:.01em; color:var(--mut);}
+  nav#nav button .e{font-size:20px;}
+  nav#nav button .e .ico{width:22px; height:22px;}
+  nav#nav button.on{color:var(--accent); background:rgba(168,200,255,.10); border-color:transparent; box-shadow:inset 0 -2px 0 var(--accent);}
+  #moreMenu{position:fixed; inset:0; z-index:88; display:flex; align-items:flex-end; justify-content:center; background:rgba(4,7,11,.62);}
+  #moreMenu[hidden]{display:none !important;}
+  #moreMenu .more-box{width:min(440px,100%); margin:0 0 calc(70px + env(safe-area-inset-bottom)); background:var(--card); border:1px solid var(--line); border-radius:20px; padding:12px; box-shadow:0 18px 50px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:6px;}
+  #moreMenu .more-title{font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:4px 8px 2px;}
+  #moreMenu .more-item{display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:0 12px; border-radius:12px; border:1px solid transparent; background:transparent; color:var(--fg); font:inherit; font-size:15px; font-weight:600; text-align:left; cursor:pointer;}
+  #moreMenu .more-item:active{background:var(--card2);}
+  #moreMenu .more-item .e{width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; color:var(--accent); font-size:16px; font-weight:700;}
+  #moreMenu .more-item .e .ico{width:22px; height:22px;}
+  #moreMenu .more-item.muted{color:var(--dim);}
+  #moreMenu .more-sep{height:1px; background:var(--line); margin:4px 6px;}
+  #moreMenu .more-close{width:100%; min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--mut); font:inherit; font-size:14px; font-weight:600; cursor:pointer; margin-top:2px;}
+  #mascot{z-index:44;}
+  body[data-scr="idle"] #mascot{opacity:.85;}
+  body.sheet-open #mascot{opacity:.15; pointer-events:none;}
+  #expireSheet .expire-card{width:min(520px,92vw); padding:20px 20px 16px; border-radius:20px; background:var(--card); border:1px solid var(--line); box-shadow:0 18px 50px rgba(0,0,0,.5);}
+  #expireSheet .expire-title{font-size:18px; font-weight:650; line-height:1.3;}
+  #expireSheet .expire-meta{font-size:13px; color:var(--mut); margin:6px 0 14px;}
+  #expireSheet .expire-pic img{max-width:180px; max-height:120px; border-radius:12px; padding:4px;}
+  #expireSheet .expire-acts{grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px;}
+  #expireSheet .expire-act{min-height:44px; height:44px; border-radius:12px; font-size:13.5px; background:var(--card2); border:1px solid var(--line); color:var(--fg);}
+  #expireSheet .expire-act.blue{background:var(--accent); border-color:transparent; color:var(--on-primary); font-weight:700;}
+  #expireSheet .expire-act.red{background:transparent; border-color:rgba(255,179,173,.5); color:var(--red);}
+  #expireSheet .expire-act.sage{background:transparent; border-color:var(--line2); color:var(--fg);}
+  #expireSheet .expire-cancel{min-height:44px; font-size:14px; color:var(--mut);}
+  #takeSheet .take-box, #cookReview .ui-sheet{width:min(640px,94vw); border-radius:20px 20px 0 0; background:var(--card); border:1px solid var(--line);}
+  .take-head h3, #cookReview .cr-head h3, .flt-head{font-size:18px; font-weight:650; letter-spacing:0;}
+  .take-head .take-sub, #cookReview .cr-head .cr-sub{font-size:13px; color:var(--mut);}
+  #noticeDeck{top:calc(var(--chrome-top) + 8px); bottom:auto; z-index:47; width:min(560px,92vw); gap:8px;}
+  #noticeDeck .nt{grid-template-columns:36px minmax(0,1fr) 28px; padding:10px 12px; border-radius:16px; box-shadow:0 10px 26px rgba(0,0,0,.35); background:var(--card);}
+  #noticeDeck .nt-info, #noticeDeck .nt-warn, #noticeDeck .nt-alert, #noticeDeck .nt-ok{background:var(--card);}
+  #noticeDeck .nt-info{border-left:3px solid var(--accent);}
+  #noticeDeck .nt-warn{border-left:3px solid var(--amber);}
+  #noticeDeck .nt-alert{border-left:3px solid var(--red);}
+  #noticeDeck .nt-ok{border-left:3px solid var(--green);}
+  #noticeDeck .nt-s{font-size:13px; color:var(--mut);}
+  #noticeDeck .nt-btn{font-size:13px; min-height:40px; border-radius:10px;}
+  .srow-pill{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:5px 10px; background:var(--card2); border:1px solid var(--line); color:var(--mut);}
+  .srow-pill::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--dim); flex:0 0 auto;}
+  .srow-pill.hot, .srow-pill.warn, .srow-pill.buy, .srow-pill.done-buy{background:var(--card2); color:var(--mut);}
+  .srow-pill.hot::before{background:var(--red);}
+  .srow-pill.warn::before{background:var(--amber);}
+  .srow-pill.buy::before{background:var(--accent);}
+  .srow-pill.done-buy::before{background:var(--green);}
+  .srow-meta{font-size:13px; color:var(--mut);}
+  .srow-title{font-size:16px; line-height:1.25;}
+  .k-rec .m{font-size:13.5px; color:var(--mut);}
+  .k-muted{font-size:13px; color:var(--mut);}
+  .menu-hero .mh-meta{font-size:13px; color:var(--mut);}
+  .ui-chip{font-size:12.5px; min-height:30px;}
+  .empty, .smart-empty, .ui-empty{padding:22px 16px; border:1px dashed var(--line); border-radius:16px; background:var(--card); color:var(--mut); font-size:14px; text-align:center;}
+  .empty-state{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .empty-ico{font-size:28px; line-height:1; opacity:.9;}
+  .empty-t{font-size:16px; font-weight:650; color:var(--fg);}
+  .empty-s{font-size:13.5px; color:var(--mut); max-width:360px; line-height:1.35;}
+  .empty-acts{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;}
+  .empty-acts .k-btn{min-height:42px; padding:0 14px; border-radius:12px; font-size:13.5px;}
 </style>
 </head>
 <body>
@@ -1471,8 +1543,6 @@
       <button type="button" class="pill door" id="pillDoor" style="display:none" title="Дверь холодильника открыта · что взял?">🚪 дверь открыта</button>
       <span class="pill guest" id="pillGuest" style="display:none">👤 гость</span>
       <span class="pill demo" id="pillMode">● демо-данные</span>
-      <button class="iconbtn" id="btnFx" title="Звук и вибрация" type="button"></button>
-      <button class="iconbtn" id="btnHelp" title="Что я умею">❓</button>
       <button class="iconbtn" id="btnMic" title="Голос: скажите вопрос (нажмите ещё раз, чтобы отправить)">🎤</button>
       <button class="iconbtn announce-wrap" id="btnAnnounce" title="Журнал уведомлений">🔔<span id="noticeCount" hidden>0</span></button>
       <button class="iconbtn" id="btnSleep" title="Спящий режим (часы)">☾</button>
@@ -1526,7 +1596,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2027-01-02-i"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2027-01-02-j"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1598,7 +1668,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2027-01-02-i"></a>
+          <a class="k-btn outline" href="scan.html?v=2027-01-02-j"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1848,12 +1918,22 @@
   <nav id="nav">
     <button data-scr="kitchen" class="on"><span class="e"></span>Кухня</button>
     <button data-scr="baby"><span class="e"></span>Малыш</button>
-    <button data-scr="apps"><span class="e"></span>Приложения</button>
-    <button data-scr="map"><span class="e"></span>Карта</button>
     <button data-scr="storage"><span class="e"></span>Хранение</button>
-    <button data-scr="media"><span class="e"></span>Медиа</button>
-    <button data-scr="settings"><span class="e"></span>Настройки</button>
+    <button data-scr="map"><span class="e"></span>Карта</button>
+    <button data-scr="more"><span class="e"></span>Ещё</button>
   </nav>
+  <div id="moreMenu" hidden>
+    <div class="more-box" role="dialog" aria-modal="true" aria-label="Ещё">
+      <div class="more-title">Ещё</div>
+      <button type="button" class="more-item" data-go="apps"><span class="e" data-ic="apps"></span><span class="ml">Приложения</span></button>
+      <button type="button" class="more-item" data-go="media"><span class="e" data-ic="media"></span><span class="ml">Медиа</span></button>
+      <button type="button" class="more-item" data-go="settings"><span class="e" data-ic="gear"></span><span class="ml">Настройки</span></button>
+      <div class="more-sep"></div>
+      <button type="button" class="more-item" id="btnFx" title="Звук и вибрация"><span class="e"></span><span class="ml">Звук и вибрация</span></button>
+      <button type="button" class="more-item" id="btnHelp" title="Что я умею"><span class="e">?</span><span class="ml">Что я умею</span></button>
+      <button type="button" class="more-close" id="moreClose">Закрыть</button>
+    </div>
+  </div>
 
   <div id="appview">
     <div class="abar"><button class="aback" id="appback">← Назад</button><div class="atitle" id="apptitle"></div></div>
@@ -1974,9 +2054,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2027-01-02-i"></script>
-<script src="fx.js?v=2027-01-02-i"></script>
-<script src="icons.js?v=2027-01-02-i"></script>
+<script src="mascot.js?v=2027-01-02-j"></script>
+<script src="fx.js?v=2027-01-02-j"></script>
+<script src="icons.js?v=2027-01-02-j"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2036,10 +2116,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2027-01-02-i", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2027-01-02-j", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2027-01-02-i", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2027-01-02-j", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -2690,7 +2770,7 @@ function applyTpl(){
   document.body.dataset.tpl = tplFor(current || "kitchen", st);
 }
 function tplScreens(){
-  return [...document.querySelectorAll("#nav button")].map(b => ({ id: b.dataset.scr, label: ((b.lastChild && b.lastChild.textContent) || b.textContent || "").trim() })).filter(s => s.id !== "settings");
+  return [...document.querySelectorAll("#nav button")].map(b => ({ id: b.dataset.scr, label: ((b.lastChild && b.lastChild.textContent) || b.textContent || "").trim() })).filter(s => s.id !== "settings" && s.id !== "more");
 }
 const MASCOT_HIDDEN_KEY = "kw_mascot_hidden";
 function mascotHidden(){
@@ -3258,7 +3338,7 @@ const Notice = (function(){
   let cur = null, curEl = null, count = 1;
   function act(id, fn){ if (id && typeof fn === "function") actRegistry[id] = fn; }
   function actGet(id){ return id && actRegistry[id] ? actRegistry[id] : null; }
-  let endAt = 0, ttlMs = 9000, paused = false, pauseLeft = 0, pauseT = 0;
+  let endAt = 0, ttlMs = 8000, paused = false, pauseLeft = 0, pauseT = 0;
   let barIv = null, hideT = null;
 
   function deckEl(){ return $("#noticeDeck"); }
@@ -3329,7 +3409,7 @@ const Notice = (function(){
   }
   function resetTimer(){
     if (!cur) return;
-    ttlMs = cur.ttl || 9000;
+    ttlMs = cur.ttl || 8000;
     endAt = Date.now() + ttlMs;
     pauseLeft = ttlMs;
     scheduleHide();
@@ -4175,9 +4255,13 @@ function show(scr, opts){
   if (scr !== current) closeCamZoom();
   if (scr !== current && window.FX && FX.swoosh && opts.swoosh !== false) FX.swoosh();
   current = scr;
+  if (typeof window.__nwCamSync === "function") window.__nwCamSync();
   mascotAwake = false;
+  closeMoreMenu();
   document.querySelectorAll("section.screen").forEach(s => s.classList.toggle("on", s.id === "scr-" + scr));
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === scr));
+  const navScr = (scr === "apps" || scr === "media" || scr === "settings" || scr === "help") ? "more" : scr;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.scr === navScr));
+  document.body.dataset.scr = scr;
   const brandT = document.querySelector("#top .brand .t");
   if (brandT) brandT.textContent = scr === "baby" ? "МАЛЫШ" : "КУХНЯ";
   if (scr === "idle") mascotTipsStart(); else mascotTipsStop();
@@ -4188,7 +4272,18 @@ function show(scr, opts){
   if (scr === "settings") { renderTplSettings(); renderRoutineSettings(); renderFridgeSettings(); }
   applyTpl();
   Mascot.sync();
-  if (typeof window.__nwCamSync === "function") window.__nwCamSync();
+  if (typeof syncSheetDim === "function") syncSheetDim();
+}
+function openMoreMenu(){ const m = $("#moreMenu"); if (m) m.hidden = false; if (window.FX && FX.tap) FX.tap(); }
+function closeMoreMenu(){ const m = $("#moreMenu"); if (m && !m.hidden) m.hidden = true; }
+function syncSheetDim(){
+  const open = ["expireSheet", "takeSheet", "cookReview", "noticeLog", "card", "moreMenu"].some(id => {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    if (id === "moreMenu") return !el.hidden;
+    return el.classList.contains("on");
+  });
+  document.body.classList.toggle("sheet-open", open);
 }
 function modePill(){
   const p = $("#pillMode");
@@ -4604,7 +4699,12 @@ function renderShopping(){
   if (sc) sc.textContent = active.length ? (active.length + " купить") : "0 купить";
   const showN = 5;
   let shown = 0;
-  if (!SNAP.shopping.length) box.appendChild(el("div", "empty", "список пуст"));
+  if (!SNAP.shopping.length) {
+    const em = el("div", "empty empty-state");
+    em.innerHTML = '<div class="empty-ico">🛒</div><div class="empty-t">Список покупок пуст</div><div class="empty-s">Добавь продукт или открой рецепт: ингредиенты можно отправить в список одной кнопкой.</div><div class="empty-acts"><button type="button" class="k-btn outline" id="emptyShopScan">Сканер</button><a class="k-btn solid" href="cook.html">Рецепты</a></div>';
+    box.appendChild(em);
+    const sb = $("#emptyShopScan"); if (sb) sb.addEventListener("click", () => { location.href = "scan.html"; });
+  }
   SNAP.shopping.forEach(s => {
     if (shown >= showN) return;
     shown++;
@@ -6623,8 +6723,26 @@ async function fetchCard(){
   } catch (e) {}
 }
 
+/* ---------- sheet dim observer ---------- */
+["expireSheet", "takeSheet", "cookReview", "noticeLog", "card", "moreMenu"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el && window.MutationObserver) new MutationObserver(syncSheetDim).observe(el, { attributes: true, attributeFilter: ["class", "hidden"] });
+});
+
 /* ---------- init ---------- */
-document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.scr)));
+document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.scr === "more") { openMoreMenu(); return; }
+  closeMoreMenu();
+  show(b.dataset.scr);
+}));
+(function initMoreMenu(){
+  const m = $("#moreMenu"); if (!m) return;
+  m.addEventListener("click", ev => { if (ev.target === m) closeMoreMenu(); });
+  m.querySelectorAll(".more-item[data-go]").forEach(b => b.addEventListener("click", () => {
+    const go = b.dataset.go; closeMoreMenu(); show(go);
+  }));
+  const mc = $("#moreClose"); if (mc) mc.addEventListener("click", closeMoreMenu);
+})();
 document.querySelectorAll("section.screen").forEach(s => {
   if (s.id === "scr-idle") s.addEventListener("click", () => show("kitchen"));
 });
@@ -6632,7 +6750,9 @@ function syncFxBtn(){
   const b = $("#btnFx");
   if (!b || !window.FX) return;
   const on = FX.isOn();
-  b.innerHTML = ic("speak");
+  const icoEl = b.querySelector(".e");
+  if (icoEl) icoEl.innerHTML = ic("speak");
+  else b.innerHTML = ic("speak");
   b.classList.toggle("muted", !on);
   b.title = on ? "Звук и вибрация включены" : "Звук и вибрация выключены";
 }
@@ -6658,6 +6778,7 @@ function initWallChromeIcons(){
   const navIco = {
     kitchen: ic("home", "sm"), baby: ic("baby", "sm"), apps: ic("apps", "sm"),
     map: ic("map", "sm"), storage: ic("fridge", "sm"), media: ic("media", "sm"), settings: ic("gear", "sm"),
+    more: ic("more", "sm"),
   };
   document.querySelectorAll("#nav button").forEach(b => {
     const span = b.querySelector(".e");
@@ -6993,7 +7114,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2027-01-02-i";
+const WALL_VER = "2027-01-02-j";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";
