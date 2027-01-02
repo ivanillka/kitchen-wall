@@ -26,9 +26,14 @@ MATCH = {
 }
 
 
+def wall_recipes(recipes):
+    return [{"k": r.get("k"), "t": r.get("t"), "tm": r.get("tm"), "i": r.get("i")} for r in recipes]
+
+
 def default_routes(wall_version: str) -> dict:
     return {
         "recipes.json": RECIPES,
+        "recipes_wall.json": wall_recipes(RECIPES),
         "match.json": MATCH,
         "stock.json": [],
         "products.json": [],

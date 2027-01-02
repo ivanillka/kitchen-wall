@@ -1006,7 +1006,8 @@ def check_polling_efficiency() -> list[str]:
                    'if (scr === "map")', 'if (scr === "baby") renderBaby();',
                    "if (wallSleeping()) return;", 'fetchJsonEtag("match.json", "match")',
                    'fetchJsonEtag("recipes.json", "recipes")', "forceRecipes",
-                   "if (wallSleeping() || _liveLoading) return;", "finally { _liveLoading = false; }"):
+                   "if (wallSleeping() || _liveLoading) return;", "finally { _liveLoading = false; }",
+                   "fetchWallRecipes", "recipes_wall.json"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle!r} missing (polling efficiency)")
     if 'recipes.json?ts=' in wall or 'match.json?ts=' in wall:
@@ -1017,6 +1018,10 @@ def check_polling_efficiency() -> list[str]:
         errors.append("www/wall.html: LAN->Nabu secure-context redirect should run in <head> before CSS/HTML")
     if "<script>\n/* Audio capture" not in wall:
         errors.append("www/wall.html: early LAN->Nabu redirect must be wrapped in <script> in <head>")
+    ui_css = (WWW / "ui.css").read_text(encoding="utf-8") if (WWW / "ui.css").is_file() else ""
+    for w in ("500", "600", "700"):
+        if f"manrope-{w}-" in ui_css:
+            errors.append(f"www/ui.css: weight {w} references a duplicate font file instead of the shared 400 files")
     for needle in ("function fetchJsonEtag", "If-None-Match", "if (document.hidden) return false",
                    "fetchJsonEtag(DATA_URL, 'recipes')", "fetchJsonEtag('/local/kitchen/match.json', 'match')"):
         if needle not in cook:
@@ -1166,7 +1171,7 @@ def check_design_system() -> list[str]:
     """Stitch Kitchen Wall design tokens: local Manrope fonts, editorial palette, no remote fonts."""
     errors: list[str] = []
     ui = (WWW / "ui.css").read_text(encoding="utf-8")
-    for needle in ("font-family:'Manrope'", 'fonts/manrope-600-cyrillic.woff2', '--font:"Manrope"',
+    for needle in ("font-family:'Manrope'", 'fonts/manrope-400-cyrillic.woff2', '--font:"Manrope"',
                    "--on-primary:#003062", "--bg:#111318"):
         if needle not in ui:
             errors.append(f"www/ui.css: {needle} missing (design system fonts/tokens)")
@@ -1978,7 +1983,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2027-01-02-h"),
+        ("wall.html", "icons.js?v=2027-01-02-i"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -2056,8 +2061,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2027-01-02-h"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-h")
+    if 'const WALL_VER = "2027-01-02-i"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-i")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -2146,8 +2151,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2027-01-02-h"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-h (smart notices)")
+    if 'const WALL_VER = "2027-01-02-i"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-i (smart notices)")
     return errors
 
 
@@ -2202,8 +2207,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2027-01-02-h"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-h (routine layer)")
+    if 'const WALL_VER = "2027-01-02-i"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-i (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")

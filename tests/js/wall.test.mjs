@@ -14,6 +14,7 @@ async function openWall(t, store) {
   const page = await loadPage('wall.html', {
     routes: {
       'recipes.json': () => data.recipes,
+      'recipes_wall.json': () => data.recipes.map((r) => ({ k: r.k, t: r.t, tm: r.tm, i: r.i })),
       'match.json': () => data.match,
       'stock.json': { items: [] },
       'products.json': [],
@@ -188,4 +189,24 @@ test('wall: recipe title lists reuse the loaded catalog instead of refetching re
   assert.deepEqual(Array.from(titles), ['Блины', 'Панир']);
   const recipes = await win.eval('ensureCookRecipes()');
   assert.equal(Array.from(recipes).length, 2);
+});
+
+
+test('wall: live catalog loads recipes_wall.json and never requests full recipes.json', async (t) => {
+  const page = await openWall(t);
+  const { win, calls } = page;
+  win.fetch = (url, init) => {
+    calls.push({ url: String(url), method: (init && init.method) || 'GET' });
+    const u = String(url);
+    if (u.includes('recipes_wall.json')) return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, json: async () => [{ k: 'bliny', t: 'Блины', tm: { total: '35 min' }, i: [['мука', '200', 'g', 0]] }] });
+    if (u.includes('match.json')) return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ts: 'm2', recipes: { bliny: { h: 1, t: 7, p: 14 } } }) });
+    if (u.includes('stock.json')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: [] }) });
+    if (u.includes('version.json')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ v: 'test' }) });
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+  };
+  await win.eval('loadLive()');
+  assert.ok(calls.some((c) => c.url.includes('recipes_wall.json')));
+  assert.ok(!calls.some((c) => /\/recipes\.json/.test(c.url)), 'full recipes.json must not be fetched by the wall');
+  const t1 = win.eval('SNAP.recipeCatalog.bliny.t');
+  assert.equal(t1, 'Блины');
 });

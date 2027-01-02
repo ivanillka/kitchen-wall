@@ -199,6 +199,16 @@ prints a report on problems; `--quiet` prints nothing when healthy (watchdog mod
 - Bump `wall` together with `WALL_VER` (`scripts/bump_version.py <ver>`) and also set `v` to the same value
   for old clients and health checks. Bump only `scan` or `cook` when those pages change.
 
+Recipe payloads:
+
+- The wall reads `recipes_wall.json`: a compact index with `k`, `t`, `tm` and `i` only
+  (`scripts/sync_recipes.py` writes it from the merged library, ~4x smaller than `recipes.json`);
+  `cook.html` and the recipe tools keep using the full `recipes.json`. If `recipes_wall.json` is
+  missing, the wall falls back to `recipes.json`.
+- `ui.css` declares Manrope weights 400-700 but points all of them at the same three 400 subset
+  files, so the browser downloads each subset once (the font files are identical across weights).
+- Only the idle mascot strip is fetched at boot; other state strips load on first use.
+
 Polling and tablet efficiency:
 
 - `wall.html` and `cook.html` revalidate `recipes.json` / `match.json` / `cooking.json` / `cook_timers.json` with
