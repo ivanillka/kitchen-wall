@@ -15,9 +15,9 @@
 </script>
 
 <title>Kitchen Wall — v1</title>
-<link rel="stylesheet" href="ui.css?v=2027-01-02-f">
-<link rel="stylesheet" href="mascot.css?v=2027-01-02-f">
-<link rel="stylesheet" href="fx.css?v=2027-01-02-f">
+<link rel="stylesheet" href="ui.css?v=2027-01-02-g">
+<link rel="stylesheet" href="mascot.css?v=2027-01-02-g">
+<link rel="stylesheet" href="fx.css?v=2027-01-02-g">
 <style>
   :root{
     --bg:#111318; --bg2:#1A1C21; --card:#1E2025; --card2:#282A2F;
@@ -1519,7 +1519,7 @@
           </div>
           <div class="nw-quick">
             <a class="nw-q" id="nowQCook" href="cook.html"></a>
-            <a class="nw-q" id="nowQScan" href="scan.html?v=2027-01-02-f"></a>
+            <a class="nw-q" id="nowQScan" href="scan.html?v=2027-01-02-g"></a>
             <button class="nw-q" id="nowQTimers" type="button"></button>
             <button class="nw-q" id="nowQLamp" type="button"></button>
             <button class="nw-q" id="nowQIdea" type="button"></button>
@@ -1591,7 +1591,7 @@
         </div>
         <div class="ct-tile ct-dim k-foot-tile k-foot">
           <a class="k-btn solid" href="cook.html"></a>
-          <a class="k-btn outline" href="scan.html?v=2027-01-02-f"></a>
+          <a class="k-btn outline" href="scan.html?v=2027-01-02-g"></a>
           <button type="button" class="k-btn outline" id="btnKitchenTimers"></button>
         </div>
       </div>
@@ -1962,9 +1962,9 @@
 
 <div id="camZoom" class="cam-zoom" aria-hidden="true"><div class="cam-zoom-in"><img id="camZoomImg" alt="Камера" hidden><div class="cam-zoom-cap" id="camZoomCap">Камера Tapo · живой кадр · нажми, чтобы закрыть</div></div></div>
 
-<script src="mascot.js?v=2027-01-02-f"></script>
-<script src="fx.js?v=2027-01-02-f"></script>
-<script src="icons.js?v=2027-01-02-f"></script>
+<script src="mascot.js?v=2027-01-02-g"></script>
+<script src="fx.js?v=2027-01-02-g"></script>
+<script src="icons.js?v=2027-01-02-g"></script>
 <script>
 // drag / selection guards (wall stays put when a finger slides across it)
 document.addEventListener('dragstart', e => e.preventDefault());
@@ -2024,10 +2024,10 @@ const SNAP = {
     {e:"🎬", t:"Jellyfin", ds:"Фильмы и сериалы", url:"http://homeassistant.local:8096", tag:"local"},
     {e:"🥫", t:"Grocy", ds:"Склад, сроки, рецепты", url:"http://homeassistant.local:9192", tag:"local"},
     {e:"🏠", t:"Home Assistant", ds:"Умный дом", url:"http://homeassistant.local:8123", tag:"local"},
-    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2027-01-02-f", tag:"local"},
+    {e:"📷", t:"Сканер", ds:"Штрихкод · фото · съел", url:"scan.html?v=2027-01-02-g", tag:"local"},
     {e:"📖", t:"Поварёнок", ds:"Пошаговые рецепты", url:"cook.html", tag:"local"},
     {e:"🧮", t:"Пересчёт", ds:"Инвентаризация по локации", url:"recount.html", tag:"local"},
-    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2027-01-02-f", tag:"local"},
+    {e:"🧬", t:"Анатомия", ds:"как устроена Kitchen Wall", url:"anatomy.html?v=2027-01-02-g", tag:"local"},
     {e:"⚙️", t:"n8n", ds:"Автоматизации", url:"https://your-host.your-tailnet.ts.net:9443/", tag:"tailnet"},
     {e:"🛡", t:"VPS Guard", ds:"Бэкапы и проверки", url:"https://your-host.your-tailnet.ts.net:9453/", tag:"tailnet"},
     {e:"🤖", t:"OpenClaw", ds:"Шлюз ассистента", url:"https://your-host.your-tailnet.ts.net/", tag:"tailnet"}
@@ -3024,17 +3024,23 @@ function shopExtrasVisible(on) {
   box.hidden = !show;
   box.classList.toggle("on", show);
 }
-function ensureAllRecipes() {
-  if (window._allRecipes) return Promise.resolve(window._allRecipes);
-  return fetch("/local/kitchen/recipes.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : []).then(arr => {
-    const titles = (arr || []).map(x => x && x.t).filter(Boolean);
-    titles.sort((a, b) => a.localeCompare(b, "ru"));
-    window._allRecipes = titles;
-    return window._allRecipes;
-  }).catch(() => {
-    window._allRecipes = [];
-    return window._allRecipes;
-  });
+function recipeCatalogValues(){
+  const cat = SNAP.recipeCatalog;
+  if (!cat || typeof cat !== "object") return [];
+  return Object.values(cat).filter(r => r && typeof r === "object");
+}
+async function ensureAllRecipes() {
+  if (window._allRecipes) return window._allRecipes;
+  for (let i = 0; i < 60 && _liveLoading; i++) await new Promise(r => setTimeout(r, 100));
+  let list = recipeCatalogValues();
+  if (!list.length){
+    const rr = await fetchJsonEtag("/local/kitchen/recipes.json", "recipes");
+    list = Array.isArray(rr.data) ? rr.data : [];
+  }
+  const titles = list.map(x => x && x.t).filter(Boolean);
+  titles.sort((a, b) => a.localeCompare(b, "ru"));
+  window._allRecipes = titles;
+  return titles;
 }
 function renderShopExtras() {
   const whoRow = $("#shopWhoRow");
@@ -5472,19 +5478,21 @@ function announce(text, up){
 }
 
 /* ---------- polling helpers: ETag revalidation + sleep gating ---------- */
-const _ETAG = {};
+const _ETAG = {}, _JSON_CACHE = {};
 async function fetchJsonEtag(url, key){
   const headers = {};
   if (key && _ETAG[key]) headers["If-None-Match"] = _ETAG[key];
   try{
     const r = await fetch(url, {cache: "no-store", headers: headers});
-    if (r.status === 304) return {unchanged: true, data: null};
+    if (r.status === 304) return {unchanged: true, data: key && (key in _JSON_CACHE) ? _JSON_CACHE[key] : null};
     if (!r.ok) return {unchanged: false, data: null};
     if (key && r.headers && r.headers.get){
       const et = r.headers.get("etag");
       if (et) _ETAG[key] = et;
     }
-    return {unchanged: false, data: await r.json()};
+    const data = await r.json();
+    if (key) _JSON_CACHE[key] = data;
+    return {unchanged: false, data: data};
   }catch(e){ return {unchanged: false, data: null}; }
 }
 function wallSleeping(){
@@ -5497,10 +5505,9 @@ function wallSleeping(){
 }
 
 /* ---------- LIVE data (when served from HA) ---------- */
-let _liveLoading = false;
+let _liveLoading = true;
 async function loadLive(){
-  if (!/^https?:$/.test(location.protocol)) return;
-  _liveLoading = true;
+  if (!/^https?:$/.test(location.protocol)){ _liveLoading = false; return; }
   try {
     const [stock, mres, rres, products, shopMeta, weekMenu] = await Promise.all([
       fetch("stock.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
@@ -5510,8 +5517,8 @@ async function loadLive(){
       fetch("/local/kitchen/shopping_meta.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
       fetch("/local/kitchen/week_menu.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null)
     ]);
-    const match = (mres && !mres.unchanged) ? mres.data : null;
-    const recipes = (rres && !rres.unchanged) ? rres.data : null;
+    const match = mres ? mres.data : null;
+    const recipes = rres ? rres.data : null;
     WEEK_MENU = weekMenu;
     if (shopMeta) { SNAP.shopMeta = shopMeta; shopMetaEnsure(); }
     if (!stock || !match) return;
@@ -6091,10 +6098,13 @@ function cookIngSuggest(ing){
 }
 async function ensureCookRecipes(){
   if (_cookRecipes) return _cookRecipes;
-  try{
-    const arr = await fetch("/local/kitchen/recipes.json?ts=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
-    _cookRecipes = Array.isArray(arr) ? arr : [];
-  } catch(e){ _cookRecipes = []; }
+  for (let i = 0; i < 60 && _liveLoading; i++) await new Promise(r => setTimeout(r, 100));
+  let list = recipeCatalogValues();
+  if (!list.length){
+    const rr = await fetchJsonEtag("/local/kitchen/recipes.json", "recipes");
+    list = Array.isArray(rr.data) ? rr.data : [];
+  }
+  _cookRecipes = Array.isArray(list) ? list : [];
   return _cookRecipes;
 }
 async function openCookReview(){
@@ -6922,7 +6932,7 @@ Mascot.mount({
   onMove: mascotOnMove
 });
 /* cache-bust: /local static files are served with max-age 31 days → poll version.json and self-reload */
-const WALL_VER = "2027-01-02-f";
+const WALL_VER = "2027-01-02-g";
 function babyCamEntityPic(){
   const cst = HA.states && HA.states["camera.baby_c210"];
   if (!cst || cst.state === "unavailable" || !cst.attributes) return "";

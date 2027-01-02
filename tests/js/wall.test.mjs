@@ -178,3 +178,14 @@ test('wall: map and storage iframes load lazily on demand', async (t) => {
   win.eval("show('map')");
   assert.ok(mapFrame.getAttribute('src').startsWith('map.html'));
 });
+
+
+test('wall: recipe title lists reuse the loaded catalog instead of refetching recipes.json', async (t) => {
+  const { win } = await openWall(t);
+  win.eval("window._allRecipes = null; _cookRecipes = null; SNAP.recipeCatalog = { panir: { k: 'panir', t: 'Панир' }, bliny: { k: 'bliny', t: 'Блины' } };");
+  win.fetch = () => { throw new Error('must not fetch recipes.json when the catalog is already loaded'); };
+  const titles = await win.eval('ensureAllRecipes()');
+  assert.deepEqual(Array.from(titles), ['Блины', 'Панир']);
+  const recipes = await win.eval('ensureCookRecipes()');
+  assert.equal(Array.from(recipes).length, 2);
+});
