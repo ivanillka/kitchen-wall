@@ -291,6 +291,21 @@
   #stock .quickActs .chip{min-height:38px;padding:7px 12px;font-size:13.5px}
   #stock #sheetAll{margin-top:6px;min-height:32px;padding:4px 12px;font-size:12px}
   #stock .sres{margin-top:3px;min-height:14px;font-size:12px}
+  /* 2027-01-02: sheet polish - dim scrim, full-width dominant primary button, new-product hint */
+  #stock.on::before{content:'';position:fixed;inset:0;background:rgba(4,8,16,.62);z-index:-1;pointer-events:none}
+  #stock .newhint{margin:4px 0 8px;padding:10px 12px;border:1px solid #6b5616;border-radius:12px;background:rgba(107,86,22,.18)}
+  #stock .newhint.ok{border-color:#1e5c47;background:rgba(30,92,71,.18)}
+  #stock .newhint .nh-t{font-size:15px;font-weight:800;color:#fde68a;line-height:1.2}
+  #stock .newhint.ok .nh-t{color:#86efac}
+  #stock .newhint .nh-s{font-size:13px;color:var(--muted);line-height:1.3;margin-top:2px}
+  #stock #actionZone{margin-top:8px;width:100%}
+  #stock .heroRow{grid-template-columns:1fr 1fr;gap:8px}
+  #stock .heroRow.single{grid-template-columns:1fr}
+  #stock #heroRow .btn.primary.hero{grid-column:1/-1;min-height:64px;font-size:21px;font-weight:800;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #stock #heroRow .btn.hero:not(.primary){min-height:52px;font-size:16px}
+  #sphoto.photo-primary{min-height:52px;font-size:16px;font-weight:700}
+  #stock #snameMsg{font-size:13.5px;line-height:1.3}
+  #stock .quickActs .chip{min-height:42px;font-size:14.5px}
 </style>
 </head>
 <body>
@@ -375,7 +390,7 @@
       <div class="cardHead no-side-emoji">
         <div class="emoji" id="sheetEmoji">🍅</div>
         <div class="shNameWrap">
-          <div class="pname" id="sheetName">—</div>
+          <div class="pname" id="sheetName">-</div>
           <div class="sheet-code" id="sheetCode" hidden></div>
           <div class="facts" id="sheetFacts"></div>
         </div>
@@ -387,6 +402,10 @@
       <img id="sheetHeroImg" alt="" hidden>
       <div id="sheetHeroEmoji" class="sheet-hero-emoji ct-dim" hidden>🍽️</div>
     </div>
+  </div>
+  <div class="newhint" id="newHint" hidden>
+    <div class="nh-t" id="newHintTitle">Штрихкод не найден в справочнике</div>
+    <div class="nh-s" id="newHintSub">Нажмите «📷 Распознать по фото» - прочитаю упаковку, или впишите название сами.</div>
   </div>
   <div class="shCols">
     <div class="shCol shColL">
@@ -433,6 +452,8 @@
         </div>
         <button class="btn primary" id="editSave" type="button">Сохранить</button>
       </div>
+    </div>
+  </div>
       <div class="actionZone" id="actionZone">
         <p class="takeNostock" id="takeNoStock" hidden>в запасе нет</p>
         <div class="heroRow" id="heroRow">
@@ -459,8 +480,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
   <div hidden aria-hidden="true">
     <button type="button" id="sadd">＋ В запас</button>
     <button type="button" id="sopen">📂 Уже открыл(а)</button>
@@ -582,7 +601,7 @@ let current = null;
 let lastCode = '';
 let qstep = 1, qmin = 0.5, qbulk = false;
 let lastSaved = null, closeTimer = null;
-const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 — завтраки, чай, кофе",6:"Шкаф 3 — консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 — банки и химия",11:"Пол — кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
+const LOCS = {3:"Холодильник",4:"Морозилка",5:"Шкаф 2 - завтраки, чай, кофе",6:"Шкаф 3 - консервы, масла",7:"Стеллаж 1",8:"Стеллаж 2",9:"Стеллаж 3",10:"Стеллаж 4 - банки и химия",11:"Пол - кладовка",12:"Прочее",13:"Над холодильником",14:"Верхний шкаф · левый"};
 let chosenLoc = 3;
 let visionGroup = '';
 let visionNutrition = null;
@@ -1443,6 +1462,7 @@ function applyDecisionCard(prod){
   const inStock = prod && st && st.a > 0;
   const bulk = prod && productKind(prod) === "bulk";
   const az = $('actionZone');
+  const nh = $('newHint'); if (nh) nh.hidden = true;
   if (az) az.classList.remove('delight-pop');
   const ids = ['actEat','actOpen','actAdd','actAddPrimary','actRemove','actEdit','actRecount','actMore','actRefill','actEditDate','openToggle','takeNoStock','actMorePhoto','actShop'];
   ids.forEach(id => { const el = $(id); if (el) el.hidden = true; });
@@ -1506,6 +1526,11 @@ function applyDecisionCard(prod){
     if (az) az.classList.add('delight-pop');
     updateSheetGroupPill(prod);
   } else {
+    if (nh){
+      nh.hidden = false; nh.classList.remove('ok');
+      if ($('newHintTitle')) $('newHintTitle').textContent = lastCode ? ('Штрихкод ' + lastCode + ' не найден в справочнике') : 'Новый продукт';
+      if ($('newHintSub')) $('newHintSub').textContent = 'Нажмите «📷 Распознать по фото» - прочитаю упаковку, или впишите название сами.';
+    }
     $('sheetFacts').textContent = $('sheetFacts').textContent || 'Сохраню в справочник: группа и срок подберутся сами';
     setEditPanel(false);
     $('editSave').hidden = true;
@@ -1596,7 +1621,7 @@ async function openSheet(prod, nameOverride, code, off){
     if (off.brand) $('sheetFacts').textContent = 'Open Food Facts · ' + off.brand + (off.group ? ' · ' + off.group.g + ' → ' + (LOCS[off.group.l] || '') : '');
     if (off.qty && off.qty.amount) $('sheetFacts').textContent += ' · упаковка ' + off.qty.amount + ' ' + (UNAME[off.qty.unit] || '');
     if (off.nutrition){ visionNutrition = off.nutrition; const nl = fmtNutriLine(off.nutrition); if (nl) $('sheetFacts').textContent += ' · ' + nl; }
-    if (off.sim){ const sh = $('simHint'); sh.hidden = false; sh.textContent = 'Похоже на «' + off.sim.name + '» — нажмите, если это он'; sh.onclick = () => openSheet(off.sim, null, lastCode); }
+    if (off.sim){ const sh = $('simHint'); sh.hidden = false; sh.textContent = 'Похоже на «' + off.sim.name + '» - нажмите, если это он'; sh.onclick = () => openSheet(off.sim, null, lastCode); }
   }
   updDueIn();
   if (typeof saveScanDraft === 'function') saveScanDraft();
@@ -1639,7 +1664,15 @@ $('sqty').addEventListener('input', () => { touchActivity(); updateQtyLabels(); 
 $('sqty').addEventListener('change', () => { updateQtyLabels(); try{ saveScanDraft(); }catch(e){} });
 $('sqty').addEventListener('focus', () => { try{ $('sqty').select(); }catch(e){} });
 
+let snameUserAt = 0;
+function newHintMsg(title, sub, ok){
+  const nh = $('newHint'); if (!nh || nh.hidden) return;
+  nh.classList.toggle('ok', !!ok);
+  if (title != null && $('newHintTitle')) $('newHintTitle').textContent = title;
+  if (sub != null && $('newHintSub')) $('newHintSub').textContent = sub;
+}
 $('sname').addEventListener('input', () => {
+  snameUserAt = Date.now();
   if (current) return;
   const p = BY_NAME[($('sname').value || '').trim().toLowerCase()];
   if (p){ const nm = $('sname').value; openSheet(p, null, lastCode); $('sname').value = nm; }
@@ -1750,9 +1783,9 @@ function grabCamFrameB64(){
 async function requestVision(b64, onSlow){
   const started = Date.now();
   await fetch('/api/webhook/kitchen_vision_a214cca0641c', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: b64})});
-  for (let i = 0; i < 90; i++){
+  for (let i = 0; i < 30; i++){
     await new Promise(r => setTimeout(r, 700));
-    if (i === 8 && typeof onSlow === 'function') onSlow();
+    if (i === 6 && typeof onSlow === 'function') onSlow();
     try{
       const j = await (await fetch('/local/kitchen/vision.json?ts=' + Date.now(), {cache:'no-store'})).json();
       if (j && j.ts && tsMs(j) >= started - 3000) return j;
@@ -1761,27 +1794,31 @@ async function requestVision(b64, onSlow){
   return null;
 }
 async function autoVisionIdentify(b64, code){
-  $('status').textContent = 'Смотрю фото с камеры…';
+  const started = Date.now();
+  newHintMsg('Смотрю фото с камеры…', 'Распознаю упаковку - это 5–20 секунд.');
   sheetVisionMsg('Смотрю фото с камеры…', '');
   let v = null;
   try{
-    v = await requestVision(b64, () => { $('status').textContent = 'Распознаю фото…'; sheetVisionMsg('Распознаю фото…', ''); });
+    v = await requestVision(b64, () => { newHintMsg('Распознаю упаковку…', 'обычно 5–20 с'); sheetVisionMsg('Распознаю фото…', ''); });
   }catch(e){
-    sheetVisionMsg('Фото не прочитано: ' + (e.message || e), 'err');
+    const em = 'Фото не прочитано: ' + (e.message || e);
+    sheetVisionMsg(em, 'err');
+    newHintMsg('Не распознал упаковку', 'Впишите название вручную или нажмите «📷 Распознать по фото».');
     return;
   }
   if (!$('stock').classList.contains('on') || current) return;
-  if (!v){
-    const msg = 'Распознавание не ответило: впишите название вручную';
-    $('status').textContent = msg; sheetVisionMsg(msg, 'err');
+  if (snameUserAt >= started && ($('sname').value || '').trim()){
+    newHintMsg('Название уже вписано вручную', 'Нажмите «＋ Добавить», если всё верно.');
     return;
   }
-  if (!v.ok){
-    const msg = 'Не удалось распознать: впишите название вручную.';
+  if (!v || !v.ok || !(v.name || '').trim()){
+    const msg = 'Не распознал - впишите название вручную.';
     $('status').textContent = msg; sheetVisionMsg(msg, 'err');
+    newHintMsg('Не распознал упаковку', 'Впишите название вручную или нажмите «📷 Распознать по фото».');
     return;
   }
   await applyVision(v.name || '', code, true, v);
+  newHintMsg('Похоже на: ' + v.name, 'Проверьте название и нажмите «＋ Добавить».', true);
 }
 async function lookup(code, frameB64){
   lastCode = code;
@@ -1810,10 +1847,12 @@ async function lookup(code, frameB64){
     const liveFrame = (!nm && frameB64) ? frameB64 : ((!nm && loopOn) ? grabCamFrameB64() : '');
     $('status').textContent = nm ? ('Нашёл в Open Food Facts: ' + nm + ' · проверьте название') : (liveFrame ? 'Нет в базе: смотрю фото с камеры…' : 'Новый продукт: 📷 сфотографируйте упаковку или впишите название.');
     await openSheet(null, nm, code, off);
-    if (liveFrame) await autoVisionIdentify(liveFrame, code);
+    if (nm && !liveFrame) newHintMsg('Из Open Food Facts: ' + nm, 'Проверьте название и нажмите «＋ Добавить».', true);
+    if (liveFrame && !nm) await autoVisionIdentify(liveFrame, code);
   }catch(e){
     $('status').textContent = '\u041d\u0435\u0442 \u0441\u0435\u0442\u0438 \u2014 \ud83d\udcf7 \u0441\u0444\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0438\u0440\u0443\u0439\u0442\u0435 \u0443\u043f\u0430\u043a\u043e\u0432\u043a\u0443 \u0438\u043b\u0438 \u0432\u043f\u0438\u0448\u0438\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435.';
-    openSheet(null, '', code);
+    await openSheet(null, '', code);
+    newHintMsg('Нет сети - справочник недоступен', 'Впишите название вручную или нажмите «📷 Распознать по фото».');
   }
 }
 
@@ -1891,9 +1930,9 @@ async function startLive(){
   }catch(e){
     const nm = (e && e.name) || 'ошибка';
     const hint = (nm === 'NotReadableError' || nm === 'AbortError')
-      ? ' — камера занята или недоступна: закрой другое приложение с камерой либо перезапусти планшет'
+      ? ' - камера занята или недоступна: закрой другое приложение с камерой либо перезапусти планшет'
       : (nm === 'NotAllowedError'
-        ? ' — разреши камеру для этого приложения в настройках планшета'
+        ? ' - разреши камеру для этого приложения в настройках планшета'
         : '');
     $('status').innerHTML = '<span style="color:var(--bad)">Камера недоступна:</span> ' + nm + hint +
       ' <button type="button" id="camRetry" class="btn" style="width:auto;padding:6px 12px;font-size:13px;margin-left:6px">🔄 Перезапустить камеру</button>';
@@ -1901,7 +1940,7 @@ async function startLive(){
     if (rb) rb.onclick = () => { try{ rb.disabled = true; }catch(e){} $('status').textContent = 'Запускаю камеру…'; setTimeout(() => startLive(), 350); };
     if (nm === 'NotReadableError' && !startLive._retried){
       startLive._retried = true;
-      setTimeout(() => { try{ const el = document.getElementById('camRetry'); if (el) el.disabled = true; }catch(e2){} $('status').textContent = 'Камера занята — пробую ещё раз…'; startLive(); }, 1600);
+      setTimeout(() => { try{ const el = document.getElementById('camRetry'); if (el) el.disabled = true; }catch(e2){} $('status').textContent = 'Камера занята - пробую ещё раз…'; startLive(); }, 1600);
     }
   }
 }
@@ -1985,7 +2024,7 @@ $('file').onchange = async (ev) => {
   }
   setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} }, 2000);
   if (code){ $('preview').hidden = true; lookup(code, photoB64); }
-  else { $('manual').classList.add('on'); $('status').textContent = 'Не распознал — введите цифры под штрихкодом.'; }
+  else { $('manual').classList.add('on'); $('status').textContent = 'Не распознал - введите цифры под штрихкодом.'; }
 };
 
 // ---------- photo product recognition ----------
@@ -2033,6 +2072,14 @@ function visionStatusLine(nm){
 }
 async function applyVision(nm, keepCode, stayInSheet, v){
   nm = (nm || '').trim();
+  if (!nm){
+    const msg = 'Не распознал название - впишите вручную.';
+    $('status').textContent = msg;
+    sheetVisionMsg(msg, 'err');
+    newHintMsg('Не распознал упаковку', 'Впишите название вручную или нажмите «📷 Распознать по фото».');
+    try{ $('sname').focus(); }catch(e){}
+    return;
+  }
   const p = BY_NAME[nm.toLowerCase()];
   if (p){ $('status').textContent = 'Похоже на: ' + p.name; openSheet(p, null, keepCode); return; }
   if (stayInSheet){
@@ -2044,6 +2091,7 @@ async function applyVision(nm, keepCode, stayInSheet, v){
     const msg = visionStatusLine(nm);
     $('status').textContent = msg;
     sheetVisionMsg(msg, 'ok');
+    newHintMsg('Похоже на: ' + nm, 'Проверьте название и нажмите «＋ Добавить».', true);
     try{ $('sname').focus(); }catch(e){}
     return;
   }
@@ -2087,8 +2135,10 @@ $('vpfile').onchange = async (ev) => {
   ev.target.value = '';
   const keepCode = lastCode;
   const stayInSheet = $('stock').classList.contains('on') && !current;
+  const started = Date.now();
   $('status').textContent = 'Смотрю фото…';
   sheetVisionMsg('Смотрю фото…', '');
+  newHintMsg('Смотрю фото…', 'Распознаю упаковку - это 5–20 секунд.');
   try{
     clearLastPhoto();
     lastPhotoDataUrl = URL.createObjectURL(f);
@@ -2099,6 +2149,7 @@ $('vpfile').onchange = async (ev) => {
       const msg = 'Распознавание не ответило: впишите название вручную';
       $('status').textContent = msg;
       sheetVisionMsg(msg, 'err');
+      newHintMsg('Не распознал упаковку', 'Впишите название вручную или попробуйте другое фото.');
       if (!stayInSheet) openSheet(null, '', keepCode);
       return;
     }
@@ -2106,14 +2157,21 @@ $('vpfile').onchange = async (ev) => {
       const msg = 'Не удалось распознать: впишите название вручную.';
       $('status').textContent = msg;
       sheetVisionMsg(msg, 'err');
+      newHintMsg('Не распознал упаковку', 'Впишите название вручную или попробуйте другое фото.');
       if (!stayInSheet) openSheet(null, '', keepCode);
       return;
     }
-    applyVision(v.name || '', keepCode, stayInSheet, v);
+    if (stayInSheet && snameUserAt >= started && ($('sname').value || '').trim()){
+      newHintMsg('Название уже вписано вручную - оставил ваше', 'Нажмите «＋ Добавить», если всё верно.');
+    } else {
+      await applyVision(v.name || '', keepCode, stayInSheet, v);
+      if (stayInSheet && (v.name || '').trim()) newHintMsg('Похоже на: ' + v.name, 'Проверьте название и нажмите «＋ Добавить».', true);
+    }
   }catch(e){
     const msg = 'Фото не прочитано: ' + (e.message || e);
     $('status').textContent = msg;
     sheetVisionMsg(msg, 'err');
+    newHintMsg('Фото не прочитано', 'Попробуйте ещё раз или впишите название вручную.');
   }
 };
 
@@ -2371,7 +2429,7 @@ async function saveStock(openMode, opts){
     const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; if(window.FX && FX.err) FX.err(); if (btn) btn.disabled = false; leg.disabled = false; return; }
     const out = await pollLastAdd(started, j => openMode ? j.action === 'open' : (j.action !== 'undo' && j.action !== 'open'));
-    if (!out){ res.textContent = 'Сохранено, но ответ не получен — проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
+    if (!out){ res.textContent = 'Сохранено, но ответ не получен - проверьте Grocy'; if (btn) btn.disabled = false; leg.disabled = false; return; }
     if (out.ok){
       Routine.log(openMode ? "opened" : "added");
       if (!openMode && current && productKind(current) === "batch") setLastAmt(current, amount);
@@ -2546,7 +2604,7 @@ async function doConsume(amt){
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('actEat').disabled = false; return; }
     const out = await pollLastAdd(started, j => j.action === 'consume');
     $('actEat').disabled = false;
-    if (!out){ res.textContent = 'Ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
+    if (!out){ res.textContent = 'Ответа нет - проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
       Routine.log("used");
       await loadStockNow();
@@ -2625,7 +2683,7 @@ $('sinv').onclick = async () => {
     if (!r.ok){ res.textContent = 'Webhook: ' + r.status; res.className = 'sres err'; $('sinv').disabled = false; return; }
     const out = await pollLastAdd(started, j => j.action === 'inventory');
     $('sinv').disabled = false;
-    if (!out){ res.textContent = 'Пересчёт отправлен, но ответа нет — проверьте Grocy'; res.className = 'sres err'; return; }
+    if (!out){ res.textContent = 'Пересчёт отправлен, но ответа нет - проверьте Grocy'; res.className = 'sres err'; return; }
     if (out.ok){
       await loadStockNow();
       res.textContent = '✓ Пересчёт: ' + out.name + ' → ' + out.left + (out.before !== null && out.before !== undefined ? ' (было ' + out.before + ')' : '');
@@ -2777,7 +2835,7 @@ $('locbtn').onclick = () => {
   $('mapbox').hidden = false;
   ensurePlan().then(k => {
     if (k) renderPlan();
-    else { $('mapsub').textContent = 'План кухни недоступен — выберите место кнопкой'; $('mapchips').innerHTML = ''; renderMapChips(); }
+    else { $('mapsub').textContent = 'План кухни недоступен - выберите место кнопкой'; $('mapchips').innerHTML = ''; renderMapChips(); }
   });
 };
 $('mapcancel').onclick = () => { $('mapbox').hidden = true; };

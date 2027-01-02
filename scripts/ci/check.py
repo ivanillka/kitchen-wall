@@ -973,6 +973,8 @@ def check_scan_sheet_compact() -> list[str]:
         "text: 'в запасе: ' + a + ' ' + u + due",
         "due = ' · до ' + fmtDue(st.due);",
         "#stock #sheetHero{width:44px;height:44px;border-radius:11px}",
+        "/* 2027-01-02: sheet polish", "#stock .newhint", "id=\"newHint\"",
+        "#stock #heroRow .btn.primary.hero{grid-column:1/-1;min-height:64px",
     )
     for needle in needles:
         if needle not in scan:
