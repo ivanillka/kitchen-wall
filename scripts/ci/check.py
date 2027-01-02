@@ -958,7 +958,17 @@ def check_version_sync() -> list[str]:
     import bump_version  # noqa: PLC0415 - local helper script
     wall = (WWW / "wall.html").read_text(encoding="utf-8")
     check = pathlib.Path(__file__).read_text(encoding="utf-8")
-    return bump_version.check_sync(wall, check)
+    errors = bump_version.check_sync(wall, check)
+    # version.json is per-page: only the "wall" key may reload the wall (scan/cook bumps must not)
+    if 'j.wall && j.wall !== WALL_VER' not in wall:
+        errors.append("www/wall.html: version poll must compare the per-page wall key (j.wall)")
+    if 'j.v && j.v !== WALL_VER' in wall:
+        errors.append("www/wall.html: version poll still reloads on the legacy global j.v key")
+    if 'function pageVer(' not in wall or 'pageVer("scan")' not in wall:
+        errors.append("www/wall.html: pageVer(\"scan\") link helper missing (per-page scan version)")
+    if "const PAGE_VERS = { wall: WALL_VER, scan: \"\", cook: \"\" }" not in wall:
+        errors.append("www/wall.html: PAGE_VERS map missing")
+    return errors
 
 
 def check_scan_sheet_compact() -> list[str]:
@@ -1934,7 +1944,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2026-12-31-a"),
+        ("wall.html", "icons.js?v=2027-01-02-c"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -2012,8 +2022,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2026-12-31-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a")
+    if 'const WALL_VER = "2027-01-02-c"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-c")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -2102,8 +2112,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2026-12-31-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a (smart notices)")
+    if 'const WALL_VER = "2027-01-02-c"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-c (smart notices)")
     return errors
 
 
@@ -2158,8 +2168,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2026-12-31-a"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2026-12-31-a (routine layer)")
+    if 'const WALL_VER = "2027-01-02-c"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-c (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")

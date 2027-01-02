@@ -94,6 +94,26 @@ class HaHealthTest(unittest.TestCase):
         problems, _ = hh.collect(self.url, now=self.now)
         self.assertTrue(any("does not match" in p for p in problems), problems)
 
+    def test_per_page_version_schema_accepts_scan_cook_bumps(self):
+        files = self.good_files()
+        files["/local/kitchen/version.json"] = json.dumps({
+            "v": "2099-01-01-a", "wall": "2026-12-28-p",
+            "scan": "2099-01-02-b", "cook": "2099-01-03-c",
+        })
+        Handler.files = files
+        problems, _ = hh.collect(self.url, now=self.now)
+        self.assertEqual(problems, [])
+
+    def test_per_page_schema_flags_wall_mismatch_even_if_legacy_v_matches(self):
+        files = self.good_files()
+        files["/local/kitchen/version.json"] = json.dumps({
+            "v": "2026-12-28-p", "wall": "2026-12-27-a",
+            "scan": "2099-01-02-b", "cook": "2099-01-03-c",
+        })
+        Handler.files = files
+        problems, _ = hh.collect(self.url, now=self.now)
+        self.assertTrue(any("wall='2026-12-27-a'" in p for p in problems), problems)
+
     def test_evaluate_local_flags_stale_match(self):
         files = self.good_files()
         old = (self.now - timedelta(minutes=200)).strftime("%Y-%m-%dT%H:%M:%S")
