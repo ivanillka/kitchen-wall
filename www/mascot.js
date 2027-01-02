@@ -11,14 +11,14 @@
     /* Calm timings on purpose: the tablet is looked at from across the kitchen, so the strips run at
        half speed and idle ping-pongs through the five body frames (frame 6 is the blink, the rig
        blinks on its own schedule; seq drops it from the loop). */
-    idle: { src: "mascot/idle.png", frames: 6, fps: 3, seq: [0, 1, 2, 3, 4, 3, 2, 1] },
-    listening: { src: "mascot/listening.png", frames: 6, fps: 6 },
-    thinking: { src: "mascot/thinking.png", frames: 6, fps: 4 },
-    responding: { src: "mascot/responding.png", frames: 6, fps: 7 },
-    error: { src: "mascot/error.png", frames: 4, fps: 4 },
-    happy: { src: "mascot/happy.png", frames: 4, fps: 8 },
-    sleepy: { src: "mascot/sleepy.png", frames: 4, fps: 2 },
-    drag: { src: "mascot/drag.png", frames: 2, fps: 5 }
+    idle: { src: "mascot/idle.webp", frames: 6, fps: 3, seq: [0, 1, 2, 3, 4, 3, 2, 1] },
+    listening: { src: "mascot/listening.webp", frames: 6, fps: 6 },
+    thinking: { src: "mascot/thinking.webp", frames: 6, fps: 4 },
+    responding: { src: "mascot/responding.webp", frames: 6, fps: 7 },
+    error: { src: "mascot/error.webp", frames: 4, fps: 4 },
+    happy: { src: "mascot/happy.webp", frames: 4, fps: 8 },
+    sleepy: { src: "mascot/sleepy.webp", frames: 4, fps: 2 },
+    drag: { src: "mascot/drag.webp", frames: 2, fps: 5 }
   };
   var sprKey = "", sprT = null;
   var talkLevel = null;
@@ -268,7 +268,7 @@
 
   function stopSprite() {
     sprKey = "";
-    if (sprT) { cancelAnimationFrame(sprT); sprT = null; }
+    if (sprT) { clearTimeout(sprT); sprT = null; }
     var strip = elStrip();
     if (strip) {
       strip.style.backgroundImage = "none";
@@ -292,11 +292,11 @@
     if (!spr || !strip) return;
     if (sprKey === sp.src && !restart) return;
     sprKey = sp.src;
-    if (sprT) { cancelAnimationFrame(sprT); sprT = null; }
+    if (sprT) { clearTimeout(sprT); sprT = null; }
     strip.style.backgroundImage = 'url("' + sp.src + '")';
     strip.style.width = (sp.frames * MASCOT_SZ) + "px";
     strip.style.height = MASCOT_SZ + "px";
-    var f = 0, shown = -1, last = 0, acc = 0, step = 1000 / (sp.fps || 6);
+    var f = 0, shown = -1, step = 1000 / (sp.fps || 6);
     var seq = (sp.seq && sp.seq.length) ? sp.seq : null;
     var pos = 0;
     function showFrame(idx) {
@@ -304,27 +304,22 @@
       shown = idx;
       strip.style.transform = "translateX(-" + (idx * MASCOT_SZ) + "px)";
     }
-    function tick(ts) {
+    /* Timer-driven frames: a 60 fps rAF loop just to advance a 2-3 fps sprite
+       kept the tablet WebView busy all day; setTimeout wakes only when the next frame is due. */
+    function advance() {
       if (sprKey !== sp.src) return;
       if (talkLevel != null && sp === SPRITES.responding) {
-        f = talkFrameIndex(talkLevel, sp.frames);
-        showFrame(f);
-        sprT = requestAnimationFrame(tick);
+        showFrame(talkFrameIndex(talkLevel, sp.frames));
+        sprT = setTimeout(advance, 80);
         return;
       }
-      if (!last) last = ts;
-      acc += ts - last;
-      last = ts;
-      if (acc >= step) {
-        acc = acc % step;
-        if (seq) { pos = (pos + 1) % seq.length; f = seq[pos]; }
-        else { f = (f + 1) % sp.frames; }
-        showFrame(f);
-      }
-      sprT = requestAnimationFrame(tick);
+      if (seq) { pos = (pos + 1) % seq.length; f = seq[pos]; }
+      else { f = (f + 1) % sp.frames; }
+      showFrame(f);
+      sprT = setTimeout(advance, step);
     }
     showFrame(seq ? seq[0] : 0);
-    sprT = requestAnimationFrame(tick);
+    sprT = setTimeout(advance, step);
   }
 
   function setTalk(level) {
@@ -596,7 +591,7 @@
       window.addEventListener("orientationchange", function () {
         setTimeout(onResize, 100);
       });
-      setInterval(tickGazeDecay, 400);
+      setInterval(function () { if (lastMoveTs) tickGazeDecay(); }, 400);
     }
     restorePos();
     scheduleBlink();
