@@ -154,8 +154,8 @@
   }
 
   function ensureSprite(sp, onReady, onFail) {
-    if (sp.failed) { onFail(); return; }
-    if (sp._ready) { onReady(); return; }
+    if (sp.failed) { if (onFail) onFail(); return; }
+    if (sp._ready) { if (onReady) onReady(); return; }
     if (sp._loading) {
       sp._waiters = sp._waiters || [];
       sp._waiters.push({ ok: onReady, bad: onFail });
@@ -166,18 +166,18 @@
     img.onload = function () {
       sp._ready = true;
       sp._loading = false;
-      onReady();
+      if (onReady) onReady();
       if (sp._waiters) {
-        sp._waiters.forEach(function (w) { w.ok(); });
+        sp._waiters.forEach(function (w) { if (w.ok) w.ok(); });
         sp._waiters = null;
       }
     };
     img.onerror = function () {
       sp.failed = true;
       sp._loading = false;
-      onFail();
+      if (onFail) onFail();
       if (sp._waiters) {
-        sp._waiters.forEach(function (w) { w.bad(); });
+        sp._waiters.forEach(function (w) { if (w.bad) w.bad(); });
         sp._waiters = null;
       }
     };
@@ -340,7 +340,7 @@
   function preloadSprites() {
     /* Only the idle strip is fetched at boot; other states load on demand in applySprite(). */
     var sp = SPRITES.idle;
-    if (sp && !sp.failed && !sp._ready) ensureSprite(sp, null, null);
+    if (sp && !sp.failed && !sp._ready) ensureSprite(sp, function () {}, function () {});
   }
 
   function sync() {
