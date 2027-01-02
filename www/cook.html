@@ -439,43 +439,57 @@ function initCookChromeIcons(){
 
 // ---------- load ----------
 let _recipesSig = "";
+const COOK_ETAG = {};
+async function fetchJsonEtag(url, key){
+  const headers = {};
+  if (key && COOK_ETAG[key]) headers["If-None-Match"] = COOK_ETAG[key];
+  try{
+    const r = await fetch(url, {cache: "no-store", headers: headers});
+    if (r.status === 304) return {unchanged: true, data: null};
+    if (!r.ok) return {unchanged: false, data: null};
+    if (key && r.headers && r.headers.get){
+      const et = r.headers.get("etag");
+      if (et) COOK_ETAG[key] = et;
+    }
+    return {unchanged: false, data: await r.json()};
+  }catch(e){ return {unchanged: false, data: null}; }
+}
 function recipesSig(arr){
   return (Array.isArray(arr) ? arr.length : 0) + ":" + (Array.isArray(arr) ? arr.map(r => (r && r.k) || "").join(",") : "");
 }
 async function refreshRecipes(){
   try{
-    const r = await fetch(DATA_URL + '?v=' + Date.now(), {cache:'no-store'});
-    if(!r.ok) return false;
-    const arr = await r.json();
-    if(!Array.isArray(arr)) return false;
-    const sig = recipesSig(arr);
+    if (document.hidden) return false;
     let changed = false;
-    if (sig !== _recipesSig){
-      const curKey = (state.screen === 'recipe' && R[state.id]) ? (R[state.id].k || null) : null;
-      R = arr; _recipesSig = sig;
-      try{ localStorage.setItem('recipes_v1', JSON.stringify(R)); }catch(e){}
-      changed = true;
-      const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
-      if (state.screen === 'list'){
-        const inSearch = document.activeElement && document.activeElement.id === 'q';
-        const sc = window.scrollY || 0;
-        if (!inSearch){ renderList(); window.scrollTo(0, sc); }
-      } else if (curKey && state.screen === 'recipe'){
-        const ix = resolveRecipeId(curKey);
-        if (ix !== null){ state.id = ix; if (!cookOn) renderRecipe(); }
-      }
-    }
-    try{
-      const mr = await fetch('/local/kitchen/match.json?v=' + Date.now(), {cache:'no-store'});
-      if (mr.ok){
-        const m = await mr.json();
-        if (m && (!MATCH || m.ts !== MATCH.ts)){
-          MATCH = m;
-          const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
-          if (!changed && state.screen === 'recipe' && !cookOn) renderRecipe();
+    const rres = await fetchJsonEtag(DATA_URL, 'recipes');
+    if (!rres.unchanged){
+      if (!rres.data || !Array.isArray(rres.data)) return false;
+      const arr = rres.data;
+      const sig = recipesSig(arr);
+      if (sig !== _recipesSig){
+        const curKey = (state.screen === 'recipe' && R[state.id]) ? (R[state.id].k || null) : null;
+        R = arr; _recipesSig = sig;
+        try{ localStorage.setItem('recipes_v1', JSON.stringify(R)); }catch(e){}
+        changed = true;
+        const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
+        if (state.screen === 'list'){
+          const inSearch = document.activeElement && document.activeElement.id === 'q';
+          const sc = window.scrollY || 0;
+          if (!inSearch){ renderList(); window.scrollTo(0, sc); }
+        } else if (curKey && state.screen === 'recipe'){
+          const ix = resolveRecipeId(curKey);
+          if (ix !== null){ state.id = ix; if (!cookOn) renderRecipe(); }
         }
       }
-    }catch(e){}
+    }
+    const mres = await fetchJsonEtag('/local/kitchen/match.json', 'match');
+    if (mres.unchanged) return changed;
+    const m = mres.data;
+    if (m && (!MATCH || m.ts !== MATCH.ts)){
+      MATCH = m;
+      const cookOn = !!(document.getElementById('cook') && document.getElementById('cook').classList.contains('on'));
+      if (!changed && state.screen === 'recipe' && !cookOn) renderRecipe();
+    }
     return changed;
   }catch(e){ return false; }
 }
@@ -491,17 +505,17 @@ async function boot(){
     try{ R = JSON.parse(cached); }catch(e){}
   }
   try{
-    const r = await fetch(DATA_URL + '?v=' + Date.now());
-    if(r.ok){
-      R = await r.json();
+    const rr = await fetchJsonEtag(DATA_URL, 'recipes');
+    if(!rr.unchanged && Array.isArray(rr.data)){
+      R = rr.data;
       _recipesSig = recipesSig(R);
       localStorage.setItem('recipes_v1', JSON.stringify(R));
     }
   }catch(e){ /* offline — keep cache */ }
   if (!_recipesSig) _recipesSig = recipesSig(R);
   try{
-    const mr = await fetch('/local/kitchen/match.json?v=' + Date.now());
-    if(mr.ok){ MATCH = await mr.json(); }
+    const mr = await fetchJsonEtag('/local/kitchen/match.json', 'match');
+    if(!mr.unchanged && mr.data){ MATCH = mr.data; }
   }catch(e){ /* no stock snapshot yet */ }
   const _qp = new URLSearchParams(location.search);
   const wantCook = _qp.get('cook') === '1';
@@ -2106,8 +2120,10 @@ function applyCookCmd(cmd){
   }
 }
 function cookCmdApply(){
-  fetch(COOK_CMD_FILE + '?ts=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
-    if (!j || !j.ts || j.ts <= cookCmdSeen) return;
+  fetchJsonEtag(COOK_CMD_FILE, 'cmd').then(res => {
+    if (res.unchanged || !res.data) return;
+    const j = res.data;
+    if (!j.ts || j.ts <= cookCmdSeen) return;
     cookCmdSeen = j.ts;
     if (!document.getElementById('cook').classList.contains('on')) return;
     applyCookCmd(String(j.cmd || ''));
@@ -2124,8 +2140,9 @@ function stopCookCmdPoll(){
 function syncCookTimersFromHa(){
   if (!document.getElementById('cook').classList.contains('on')) return;
   const key = cookRecipeKey();
-  fetch('/local/kitchen/cook_timers.json?ts=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
-    if (!data || !key) return;
+  fetchJsonEtag('/local/kitchen/cook_timers.json', 'timers').then(res => {
+    const data = res.data;
+    if (res.unchanged || !data || !key) return;
     const haTimers = Array.isArray(data.timers) ? data.timers : [];
     const due = data.due && data.due.id ? data.due : null;
     const haIds = new Set();

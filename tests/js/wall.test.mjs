@@ -119,3 +119,62 @@ test('wall: refreshRecipesLight picks up new recipes and match scores', async (t
   assert.equal(after.count, 2);
   assert.equal(after.rows[0], 'Новый суп');
 });
+
+
+test('wall: polling revalidates big JSON with ETag and pauses while the screen is off', async (t) => {
+  const { win } = await openWall(t);
+  const calls = [];
+  win.eval(`_ETAG.match = '"m-etag"'; _ETAG.recipes = '"r-etag"';`);
+  win.fetch = (url, init) => {
+    const u = String(url);
+    calls.push({ url: u, h: (init && init.headers) || {} });
+    if (u.includes('match.json')) {
+      // unchanged match: 304, zero body
+      return Promise.resolve({ status: 304, ok: false, headers: { get: () => null }, json: async () => { throw new Error('must not parse 304'); } });
+    }
+    throw new Error('recipes.json must not be fetched when match is unchanged: ' + u);
+  };
+  await win.eval('refreshRecipesLight()');
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.includes('match.json'));
+  assert.equal(calls[0].h['If-None-Match'], '"m-etag"');
+
+  // screen off in HA states -> no request at all
+  calls.length = 0;
+  win.eval('HA.states = HA.states || {}; HA.states["sensor.kitchen_wall_screen"] = { state: "off" };');
+  await win.eval('refreshRecipesLight()');
+  assert.equal(calls.length, 0);
+  win.eval('HA.states["sensor.kitchen_wall_screen"] = { state: "on" };');
+
+  // match changed (ts new) -> recipe revalidation is requested with its own ETag
+  win.fetch = (url, init) => {
+    const u = String(url);
+    calls.push({ url: u, h: (init && init.headers) || {} });
+    if (u.includes('match.json')) {
+      return Promise.resolve({ status: 200, ok: true, headers: { get: () => '"m2"' },
+        json: async () => ({ ts: 'm2', recipes: { bliny: { h: 1, t: 7, p: 14 }, panir: { h: 2, t: 3, p: 80 } } }) });
+    }
+    if (u.includes('recipes.json')) {
+      return Promise.resolve({ status: 304, ok: false, headers: { get: () => null }, json: async () => { throw new Error('no parse'); } });
+    }
+    return Promise.resolve({ status: 404, ok: false, headers: { get: () => null }, json: async () => null });
+  };
+  calls.length = 0;
+  await win.eval('refreshRecipesLight()');
+  assert.ok(calls.some((c) => c.url.includes('recipes.json') && c.h['If-None-Match'] === '"r-etag"'), JSON.stringify(calls));
+  assert.equal(win.eval('_matchSig'), 'm2');
+});
+
+test('wall: map and storage iframes load lazily on demand', async (t) => {
+  const { win, doc } = await openWall(t);
+  const mapFrame = doc.querySelector('#scr-map iframe');
+  const storageFrame = doc.getElementById('storageFrame');
+  assert.equal(mapFrame.getAttribute('src'), null);
+  assert.equal(mapFrame.getAttribute('data-src'), 'map.html');
+  assert.equal(storageFrame.getAttribute('src'), null);
+  assert.equal(storageFrame.getAttribute('data-src'), 'storage.html');
+  win.eval("show('storage')");
+  assert.ok(storageFrame.getAttribute('src').startsWith('storage.html'));
+  win.eval("show('map')");
+  assert.ok(mapFrame.getAttribute('src').startsWith('map.html'));
+});
