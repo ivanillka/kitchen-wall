@@ -1011,6 +1011,8 @@ def check_polling_efficiency() -> list[str]:
         errors.append("www/wall.html: old cache-busting recipes/match poll still present")
     if wall.find("window.isSecureContext") > wall.find("<style>"):
         errors.append("www/wall.html: LAN->Nabu secure-context redirect should run in <head> before CSS/HTML")
+    if "<script>\n/* Audio capture" not in wall:
+        errors.append("www/wall.html: early LAN->Nabu redirect must be wrapped in <script> in <head>")
     for needle in ("function fetchJsonEtag", "If-None-Match", "if (document.hidden) return false",
                    "fetchJsonEtag(DATA_URL, 'recipes')", "fetchJsonEtag('/local/kitchen/match.json', 'match')"):
         if needle not in cook:
@@ -1970,7 +1972,7 @@ def check_chrome_icons() -> list[str]:
     if ".ico.sm" not in ui:
         errors.append("www/ui.css: .ico.sm missing")
     for name, ver in (
-        ("wall.html", "icons.js?v=2027-01-02-e"),
+        ("wall.html", "icons.js?v=2027-01-02-f"),
         ("cook.html", "icons.js?v=2026-12-24-f"),
     ):
         text = (WWW / name).read_text(encoding="utf-8")
@@ -2048,8 +2050,8 @@ def check_dashboard_redesign() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (dashboard redesign)")
-    if 'const WALL_VER = "2027-01-02-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-e")
+    if 'const WALL_VER = "2027-01-02-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-f")
     for needle in (
         'id="purchasesModule"',
         "renderSmartList",
@@ -2138,8 +2140,8 @@ def check_smart_notices() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart notices)")
-    if 'const WALL_VER = "2027-01-02-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-e (smart notices)")
+    if 'const WALL_VER = "2027-01-02-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-f (smart notices)")
     return errors
 
 
@@ -2194,8 +2196,8 @@ def check_routine_layer() -> list[str]:
     ):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (routine layer)")
-    if 'const WALL_VER = "2027-01-02-e"' not in wall:
-        errors.append("www/wall.html: WALL_VER must be 2027-01-02-e (routine layer)")
+    if 'const WALL_VER = "2027-01-02-f"' not in wall:
+        errors.append("www/wall.html: WALL_VER must be 2027-01-02-f (routine layer)")
     if '<div class="tpl-head">\n        <h2>Оформление</h2>' not in wall:
         errors.append("www/wall.html: settings tpl-head wrapper missing before Оформление (screens leak out of main, nav pushed off-screen)")
     scan = (WWW / "scan.html").read_text(encoding="utf-8")
