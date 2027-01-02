@@ -217,6 +217,35 @@
   .pc-var{margin:2px 0 8px}
   .pc-var .chips{margin-top:6px}
   .pc-var .chip{min-height:40px}
+
+  /* ---------- visual pass: recipe cards, filters, empty state ---------- */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin:10px 0;}
+  .row{gap:12px;}
+  .row .t{font-size:16px; font-weight:600; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .row .m{font-size:13px; color:var(--mut); margin-top:4px; line-height:1.3;}
+  .thumb{width:56px; height:56px; flex:0 0 56px; border-radius:12px;}
+  .row > div:last-child{font-size:20px !important; color:var(--dim) !important; line-height:1;}
+  .mbadge{display:inline-flex; align-items:center; gap:8px; margin-top:7px; padding:4px 10px; border-radius:999px; font-size:12.5px; color:var(--mut); background:var(--card2); border:1px solid var(--line);}
+  .mbadge i{display:inline-block; width:44px; height:4px; border-radius:999px; background:var(--line); position:relative; overflow:hidden;}
+  .mbadge i::after{content:""; position:absolute; inset:0; width:var(--p,0%); border-radius:999px; background:var(--dim);}
+  .mbadge.ok, .mbadge.mid, .mbadge.low{color:var(--mut); background:var(--card2); border-color:var(--line);}
+  .mbadge.ok i::after{background:var(--green);}
+  .mbadge.mid i::after{background:var(--amber);}
+  .mbadge.low i::after{background:var(--red);}
+  .flt-btn{min-height:44px; font-size:14px; padding:0 14px; border-radius:12px; font-weight:600;}
+  .flt-btn.on{background:var(--accent); border-color:transparent; color:var(--on-primary); font-weight:700;}
+  .flt-n{font-size:13px; color:var(--mut);}
+  .flt-box{width:min(640px,94vw); border-radius:20px 20px 0 0; border:1px solid var(--line);}
+  .flt-head{font-size:18px; font-weight:650;}
+  .btn{min-height:44px; border-radius:12px;}
+  .sk-row{height:82px; border-radius:16px; background:var(--card); border:1px solid var(--line); margin:10px 0;}
+  .empty{padding:22px 16px; border:1px dashed var(--line); border-radius:16px; background:var(--card); color:var(--mut); font-size:14px; text-align:center;}
+  .empty-state{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .empty-ico{font-size:28px; line-height:1; opacity:.9;}
+  .empty-t{font-size:16px; font-weight:650; color:var(--fg);}
+  .empty-s{font-size:13.5px; color:var(--mut); max-width:360px; line-height:1.35;}
+  .empty-acts{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;}
+  .empty-acts .chip{min-height:42px; padding:0 14px; font-size:13.5px;}
 </style>
 </head>
 <body>
@@ -553,7 +582,7 @@ function matchBadge(r){
   if(!MATCH.in_stock_products) return '';
   const m = MATCH.recipes[r.k];
   const cls = m.p >= 70 ? 'ok' : m.p >= 40 ? 'mid' : 'low';
-  return `<span class="mbadge ${cls}">${m.h} из ${m.t} есть</span>`;
+  return `<span class="mbadge ${cls}" title="${m.h} из ${m.t} ингредиентов в наличии"><i aria-hidden="true" style="--p:${m.p}%"></i><span>${m.h} из ${m.t} есть</span></span>`;
 }
 
 // ---------- list ----------
@@ -701,7 +730,11 @@ function renderFilterSheet(){
 function updateListRows(){
   const rows = document.getElementById('rows'); if (!rows) return;
   const l = listFiltered();
-  rows.innerHTML = l.length ? l.map(r=>rowHtml(r)).join('') : '<div class="empty">Ничего не нашлось</div>';
+  rows.innerHTML = l.length ? l.map(r=>rowHtml(r)).join('') : '<div class="empty empty-state"><div class="empty-ico">🍳</div><div class="empty-t">Ничего не нашлось</div><div class="empty-s">Измени запрос или сбрось фильтры.</div><div class="empty-acts"><button type="button" class="chip" id="emptyResetFlt">Сбросить фильтры</button><button type="button" class="chip" id="emptyClearQ">Очистить поиск</button></div></div>';
+  const erf = document.getElementById('emptyResetFlt');
+  if (erf) erf.onclick = () => { state.tag = ''; state.cui = ''; updateListRows(); };
+  const ecq = document.getElementById('emptyClearQ');
+  if (ecq) ecq.onclick = () => { state.q = ''; const qi = document.getElementById('q'); if (qi) qi.value = ''; updateListRows(); };
   attachRows();
   const n = document.getElementById('fltN'); if (n) n.textContent = l.length + ' из ' + R.length;
   const foot = document.getElementById('listFoot'); if (foot) foot.textContent = l.length + ' из ' + R.length + ' рецептов';
@@ -749,7 +782,7 @@ function renderList(){
       <span class="flt-n" id="fltN"></span>
     </div>
     ${(!MATCH || !MATCH.in_stock_products) ? '<div class="stockbanner">Запасы в Grocy пока пусты. Бейдж «есть N из M» появится, как только появятся продукты в наличии.</div>' : ''}
-    <div id="rows"></div>
+    <div id="rows"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>
     <button class="btn" id="openCookLogBtn" type="button" style="margin:14px 0 4px">📓 Журнал готовки${clLogs().length ? ' (' + clLogs().length + ')' : ''}</button>
     <div class="muted" style="text-align:center;padding:18px 0;font-size:13px" id="listFoot"></div>`;
   const q = document.getElementById('q');
@@ -769,7 +802,7 @@ function rowHtml(r){
      <img class="thumb" loading="lazy" src="/local/kitchen/img/${r.k}.jpg" alt="" onerror="this.style.display='none'">
      <div style="flex:1">
        <div class="t">${esc(r.t)}</div>
-       <div class="m">${tm? esc(tm)+' · ':''}${r.i.length} ингр. · ${r.st.length} шагов${(r.variants||[]).length?' · '+r.variants.length+' вар.':''}${r.tg&&r.tg.length?' · '+esc(r.tg.slice(0,3).join(', ')):''}</div>
+       <div class="m">${tm? esc(tm)+' · ':''}${r.i.length} ингр. · ${r.st.length} шагов${(r.variants||[]).length?' · '+r.variants.length+' вар.':''}</div>
        ${matchBadge(r)}
      </div>
      <div style="font-size:22px;color:var(--muted)">›</div>
