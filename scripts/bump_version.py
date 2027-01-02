@@ -4,6 +4,8 @@
 The wall version is the single string WALL_VER in www/wall.html. It is also baked into
 every ?v= asset reference in wall.html (cache busting) and into the check.py needles that
 assert the current version. Bumping by hand is how the cache-busting rule used to break.
+On the deployed HA wall root, write version.json with per-page keys: {"wall": <ver>, "scan": "...",
+"cook": "...", "v": <ver>}; only the "wall" key reloads the wall.
 
 Usage:
   python3 scripts/bump_version.py            # print the current version

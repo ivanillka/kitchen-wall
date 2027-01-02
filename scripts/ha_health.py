@@ -66,9 +66,11 @@ def evaluate_local(wall_html: str, recipes, match, version, now: datetime | None
     ver = m.group(1) if m else ""
     if not ver:
         problems.append("wall.html: WALL_VER not found")
-    live_ver = str((version or {}).get("v") or "") if isinstance(version, dict) else ""
+    ver_obj = version if isinstance(version, dict) else {}
+    # per-page schema: {"wall": "...", "scan": "...", "cook": "..."}; legacy {"v": "..."} still accepted
+    live_ver = str(ver_obj.get("wall") or ver_obj.get("v") or "")
     if ver and live_ver != ver:
-        problems.append(f"version.json v={live_ver!r} does not match live WALL_VER {ver!r}")
+        problems.append(f"version.json wall={live_ver!r} does not match live WALL_VER {ver!r}")
     if not isinstance(recipes, list) or not recipes:
         problems.append("recipes.json is empty or not a list")
         recipes = []

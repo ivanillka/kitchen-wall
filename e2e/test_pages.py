@@ -265,5 +265,30 @@ class VariantCookTest(E2EBase):
         self.assertEqual(errors, [])
 
 
+class VersionContractTest(E2EBase):
+    @classmethod
+    def route_overrides(cls):
+        return {}
+
+    def test_scan_or_cook_version_bump_does_not_reload_wall(self):
+        # a fresh scan/cook version, a legacy global v bump, while wall matches WALL_VERSION
+        self.routes["version.json"] = {
+            "v": "2099-01-01-a", "wall": WALL_VERSION,
+            "scan": "2099-01-02-b", "cook": "2099-01-03-c",
+        }
+        page, errors = self.open_page("wall.html")
+        navs = []
+        page.on("framenavigated", lambda f: navs.append(f.url) if f == page.main_frame else None)
+        page.wait_for_timeout(1500)
+        self.assertEqual(errors, [])
+        self.assertEqual(navs, [], "wall reloaded because of scan/cook/legacy version keys")
+        self.assertIn(WALL_VERSION, page.title())
+        hrefs = page.eval_on_selector_all('a[href^="scan.html?v="]', "els => els.map(e => e.getAttribute('href'))")
+        self.assertTrue(hrefs, "no versioned scan links found")
+        self.assertTrue(all("v=2099-01-02-b" in h for h in hrefs), hrefs)
+        self.assertEqual(page.evaluate('pageVer("scan")'), "2099-01-02-b")
+        self.assertEqual(page.evaluate('pageVer("cook")'), "2099-01-03-c")
+
+
 if __name__ == "__main__":
     unittest.main()

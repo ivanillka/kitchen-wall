@@ -185,6 +185,20 @@ python3 scripts/ha_health.py [--quiet]          # live check: static files, matc
 `check.py` runs `version-sync` too, so a half-bumped wall version fails CI. `ha_health.py` exits non-zero and
 prints a report on problems; `--quiet` prints nothing when healthy (watchdog mode for a cron job).
 
+`version.json` on the wall root is **per-page**:
+
+```json
+{"wall": "2027-01-02-c", "scan": "2027-01-02-b", "cook": "2026-12-31-a", "v": "2027-01-02-c"}
+```
+
+- `wall.html` polls it (immediately on boot and every 60 s) and reloads itself **only** when `wall` differs
+  from its `WALL_VER`; a `scan`/`cook` bump never reloads the wall, and the legacy global `v` is ignored for
+  wall reloads. `ha_health.py` and the `version-sync` gate check the same contract.
+- The wall rewrites its versioned scanner links from `scan` and exposes `pageVer("scan"|"cook")`, so a
+  scanner/cook deploy only bumps its own key and the links pick up the new `?v=` on the next wall poll.
+- Bump `wall` together with `WALL_VER` (`scripts/bump_version.py <ver>`) and also set `v` to the same value
+  for old clients and health checks. Bump only `scan` or `cook` when those pages change.
+
 Real-browser layout checks run in CI on a 1007x602 viewport (Playwright Chromium against a tiny fake HA server):
 
 ```bash
