@@ -33,6 +33,21 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import obsidian_recipes  # noqa: E402
 
 REMOTE_PATH = "/config/www/kitchen/recipes.json"
+REMOTE_WALL_PATH = "/config/www/kitchen/recipes_wall.json"
+
+
+def wall_index(recipes: list[dict]) -> list[dict]:
+    """Lightweight recipe index for wall.html: titles, timings and ingredient rows only
+    (no steps, tags or source metadata), reads by recipeRowFromKey and the cook review."""
+    out = []
+    for r in recipes or []:
+        item = {"k": r.get("k"), "t": r.get("t")}
+        if r.get("tm"):
+            item["tm"] = r["tm"]
+        if r.get("i"):
+            item["i"] = r["i"]
+        out.append(item)
+    return out
 
 
 def fetch_existing(ha_url: str, ssh_host: str) -> list[dict]:
@@ -148,6 +163,16 @@ def upload_b64(data: list[dict], ssh_host: str) -> None:
     print(f"uploaded {out.stdout.decode().strip()} bytes to {ssh_host}:{REMOTE_PATH}")
 
 
+def upload_wall_index(data: list[dict], ssh_host: str) -> None:
+    import base64
+    payload = base64.b64encode(json.dumps(wall_index(data), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    cmd = f"base64 -d > {REMOTE_WALL_PATH}.tmp && mv {REMOTE_WALL_PATH}.tmp {REMOTE_WALL_PATH} && wc -c < {REMOTE_WALL_PATH}"
+    out = subprocess.run(["ssh", ssh_host, cmd], input=payload, capture_output=True, timeout=180)
+    if out.returncode != 0:
+        raise RuntimeError(f"wall index upload failed: {out.stderr.decode(errors='ignore')[:300]}")
+    print(f"uploaded {out.stdout.decode().strip()} bytes to {ssh_host}:{REMOTE_WALL_PATH}")
+
+
 def trigger_rebuild(ha_url: str, token_file: str) -> str:
     token = ""
     p = pathlib.Path(token_file).expanduser()
@@ -204,6 +229,7 @@ def main(argv: list[str]) -> int:
         print("--ssh is empty: parsed only, nothing uploaded", file=sys.stderr)
         return 2
     upload_b64(merged, args.ssh_host)
+    upload_wall_index(merged, args.ssh_host)
     print(trigger_rebuild(args.ha, args.token))
     return 0
 

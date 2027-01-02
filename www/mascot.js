@@ -338,16 +338,9 @@
   }
 
   function preloadSprites() {
-    var names = Object.keys(SPRITES);
-    var i = 0;
-    function next() {
-      if (i >= names.length) return;
-      var sp = SPRITES[names[i++]];
-      if (!sp.failed && !sp._ready) {
-        ensureSprite(sp, next, next);
-      } else next();
-    }
-    next();
+    /* Only the idle strip is fetched at boot; other states load on demand in applySprite(). */
+    var sp = SPRITES.idle;
+    if (sp && !sp.failed && !sp._ready) ensureSprite(sp, null, null);
   }
 
   function sync() {

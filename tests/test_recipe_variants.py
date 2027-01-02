@@ -246,3 +246,18 @@ class VariantPayloadScriptsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WallRecipeIndexTest(unittest.TestCase):
+    def test_wall_index_keeps_only_fields_the_wall_uses(self):
+        recipes = [
+            {"k": "bliny", "t": "Блины", "s": "4", "tm": {"total": "35 min"},
+             "tg": ["russian"], "cu": "Russian", "src": "vault",
+             "i": [["мука", "200", "g", 0]], "st": ["шаг 1", "шаг 2"], "variants": []},
+            {"k": "empty", "t": "Пусто"},
+        ]
+        lite = sr.wall_index(recipes)
+        self.assertEqual(lite[0], {"k": "bliny", "t": "Блины", "tm": {"total": "35 min"},
+                                   "i": [["мука", "200", "g", 0]]})
+        self.assertEqual(lite[1], {"k": "empty", "t": "Пусто"})
+        self.assertNotIn("st", lite[0])
