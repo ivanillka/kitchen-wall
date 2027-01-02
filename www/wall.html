@@ -1143,6 +1143,13 @@
     background:radial-gradient(120% 140% at 85% 15%, rgba(96,146,226,.22) 0%, rgba(24,27,32,.98) 72%);
     padding:18px 18px 14px; box-shadow:0 18px 40px rgba(0,0,0,.45);
   }
+  #expireSheet .expire-pic{display:flex; justify-content:center; margin:0 0 10px;}
+  #expireSheet .expire-pic[hidden]{display:none !important;}
+  #expireSheet .expire-pic img{max-width:min(100%, 220px); max-height:150px; object-fit:contain; border-radius:14px; background:#fff; padding:6px;}
+  #expireSheet .expire-date{display:flex; gap:8px; align-items:center; margin:0 0 10px;}
+  #expireSheet .expire-date[hidden]{display:none !important;}
+  #expireSheet .expire-date input{flex:1; min-height:40px; padding:0 10px; border-radius:12px; border:1px solid var(--line); background:var(--surface-low); color:var(--fg); font:inherit;}
+  #expireSheet .expire-date button{min-height:40px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:var(--surface-high); color:var(--fg); font:inherit; font-weight:600;}
   #expireSheet .expire-title{font-size:17px; font-weight:650; line-height:1.25;}
   #expireSheet .expire-meta{font-size:12.5px; color:var(--ct-mut); margin-top:4px; margin-bottom:12px;}
   #expireSheet .expire-acts{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:10px;}
@@ -1907,9 +1914,14 @@
 
   <div id="expireSheet" aria-hidden="true">
     <div class="expire-card" role="dialog" aria-labelledby="expireSheetTitle">
+      <div class="expire-pic" id="expireSheetPic" hidden></div>
       <div class="expire-title" id="expireSheetTitle">…</div>
       <div class="expire-meta" id="expireSheetMeta"></div>
       <div class="expire-amt" id="expireAmtRow" hidden></div>
+      <div class="expire-date" id="expireDateRow" hidden>
+        <input type="date" id="expireDateVal" aria-label="Новый срок">
+        <button type="button" id="expireDateSave">Сохранить срок</button>
+      </div>
       <div class="expire-acts" id="expireActs"></div>
       <div class="expire-tip" id="expireTipBox" hidden></div>
       <button type="button" class="expire-cancel" id="expireCancel">Отмена</button>
@@ -5024,6 +5036,7 @@ function expireTipFor(name){
 function renderSmartSheet(){
   const sh = $("#expireSheet"); const it = _expireSheetItem;
   if (!sh || !it) return;
+  const drow = $("#expireDateRow"); if (drow) drow.hidden = true;
   const kind = _sheetKind;
   const title = kind === "shop" ? (it.t || it.name || "") : (it.name || it.t || "");
   const t = $("#expireSheetTitle"); if (t) t.textContent = title;
@@ -5031,6 +5044,19 @@ function renderSmartSheet(){
   if (m) m.textContent = kind === "shop"
     ? (it.due ? ("купить · до " + fmtDueChip(String(it.due).slice(0, 10))) : "в списке покупок")
     : (smartAmtLine(it) + (expireStateLine(it.d) ? " · " + expireStateLine(it.d) : ""));
+  const pic = $("#expireSheetPic");
+  if (pic) {
+    pic.innerHTML = ""; pic.hidden = true;
+    if (kind === "expire") {
+      const src = (SNAP.productImg || {})[String(it.id)];
+      if (src) {
+        const im = document.createElement("img");
+        im.src = src; im.alt = title; im.loading = "lazy";
+        im.addEventListener("error", () => { pic.hidden = true; pic.innerHTML = ""; });
+        pic.appendChild(im); pic.hidden = false;
+      }
+    }
+  }
   const tb = $("#expireTipBox"); if (tb) { tb.hidden = true; tb.textContent = ""; }
   const amtRow = $("#expireAmtRow");
   if (amtRow){
@@ -5085,6 +5111,13 @@ function renderSmartSheet(){
       toast("Добавлено в покупки ✓"); closeExpireSheet(); renderSmartList();
       if (window.FX && FX.tap) FX.tap();
     }, "expireShop");
+    addBtn("✎ Срок", "blue", () => {
+      const row = $("#expireDateRow"), inp = $("#expireDateVal");
+      if (!row || !inp) return;
+      inp.value = it.due ? String(it.due).slice(0, 10) : "";
+      row.hidden = false;
+      try { inp.focus(); } catch(e){}
+    }, "expireSetDate");
   } else {
     addBtn("✓ Куплено", "sage", () => { completeShopItem(it); closeExpireSheet(); }, "shopDone");
     addBtn("🗑 Убрать из списка", "red", () => { removeShopItem(it); closeExpireSheet(); }, "shopDel");
@@ -5509,17 +5542,19 @@ let _liveLoading = true;
 async function loadLive(){
   if (!/^https?:$/.test(location.protocol)){ _liveLoading = false; return; }
   try {
-    const [stock, mres, rres, products, shopMeta, weekMenu] = await Promise.all([
+    const [stock, mres, rres, products, shopMeta, weekMenu, productImg] = await Promise.all([
       fetch("stock.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
       fetchJsonEtag("match.json", "match"),
       fetchJsonEtag("recipes.json", "recipes"),
       fetch("products.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
       fetch("/local/kitchen/shopping_meta.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
-      fetch("/local/kitchen/week_menu.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null)
+      fetch("/local/kitchen/week_menu.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null),
+      fetch("/local/kitchen/product_img.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : null)
     ]);
     const match = mres ? mres.data : null;
     const recipes = rres ? rres.data : null;
     WEEK_MENU = weekMenu;
+    if (productImg) SNAP.productImg = productImg;
     if (shopMeta) { SNAP.shopMeta = shopMeta; shopMetaEnsure(); }
     if (!stock || !match) return;
     SNAP.stock = stock;
@@ -5731,6 +5766,27 @@ function expireSheetInit(){
   sh.addEventListener("click", ev => { if (ev.target === sh) closeExpireSheet(); });
   const cancel = $("#expireCancel");
   if (cancel) cancel.addEventListener("click", () => { closeExpireSheet(); if (window.FX && window.FX.tap) FX.tap(); });
+  const dsave = $("#expireDateSave");
+  if (dsave) dsave.addEventListener("click", async () => {
+    const it = _expireSheetItem, inp = $("#expireDateVal");
+    if (!it || !inp) return;
+    const val = String(inp.value || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { toast("Укажи дату"); return; }
+    const started = Date.now();
+    dsave.disabled = true;
+    try {
+      const r = await fetch("/api/webhook/kitchen_redate_9b3f6c2a71d4", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barcode: stockBarcodeFor(it), name: it.name, date: val }) });
+      if (!r.ok) throw new Error("webhook " + r.status);
+      const out = await takeWhPoll(j => j.action === "redate", started);
+      if (!out || !out.ok) throw new Error((out && out.error) || "нет ответа");
+      await refreshStockFromHa();
+      toast("Срок: " + fmtDueChip(val) + " ✓");
+      closeExpireSheet();
+      if (window.FX && FX.done) FX.done();
+    } catch(e){ toast(String(e.message || e)); }
+    dsave.disabled = false;
+  });
 }
 function takeInit(){
   const sh = $("#takeSheet"); if (!sh) return;

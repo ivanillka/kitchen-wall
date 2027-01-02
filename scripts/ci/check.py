@@ -1152,7 +1152,9 @@ def check_wall_smart_actions() -> list[str]:
                    "shopDone", "shopDel", "expireUsed", "expireThrown", "expireShop",
                    "cookConsumePlan", "cookConvertQty", "✏ кол-во", "row._consume.amount", "tbsp: 15", "Math.max(a, b)",
                    "isSpiceItem", "SPICE_RE", "pieceGramsFor", "PIECE_GRAMS", "cookIsSpiceIng", "совет: по вкусу", "✓ использовано",
-                   "expireAmtRow", "_sheetAmt", "expireAmtAll", "sheetAmtNow()"):
+                   "expireAmtRow", "_sheetAmt", "expireAmtAll", "sheetAmtNow()",
+                   "expireSheetPic", "expireDateRow", "expireDateSave", "expireSetDate",
+                   "product_img.json", "SNAP.productImg"):
         if needle not in wall:
             errors.append(f"www/wall.html: {needle} missing (smart item actions)")
     return errors
